@@ -1,0 +1,68 @@
+# ── Orion .gitignore ──────────────────────────────────────────────
+# Rule #1: personal data NEVER goes in git. Memories, profile, voice
+# recordings, transcripts and logs live in ~/Library/Application Support/Orion/
+# The patterns below are a second line of defense in case something lands here.
+
+# Personal data (defense in depth)
+data/
+memory/
+profile/
+recordings/
+transcripts/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.wav
+*.m4a
+*.caf
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets.*
+
+# Model weights (downloaded at setup, never committed)
+models/
+*.onnx
+*.gguf
+*.safetensors
+*.mlmodelc/
+*.mlpackage/
+*.bin
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Xcode / Swift
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.build/
+.swiftpm/
+*.xcarchive
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Node
+node_modules/
+
+# Logs
+logs/
+*.log

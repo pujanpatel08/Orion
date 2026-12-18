@@ -1,0 +1,25 @@
+# Orion
+
+A personal, Jarvis-style AI assistant that lives on my Mac. Talk or type to it ("hey Orion"), and it answers, does things on the Mac, runs scheduled automations, and learns how I work and talk over time. It runs entirely on local, free, open models; Claude Code takes the heavy lifting on my existing subscription.
+
+**Status:** planning. Nothing is built yet.
+
+- Design: [docs/superpowers/specs/2026-12-18-orion-design.md](docs/superpowers/specs/2026-12-18-orion-design.md)
+- Research: [docs/research/2026-12-18-stack-research.md](docs/research/2026-12-18-stack-research.md)
+
+## The idea in one picture
+
+```
+"hey Orion"  ─►  Orion.app (Swift: popup · menubar · voice · Mac permissions)
+                      │  local WebSocket
+                      ▼
+                 brain (Python: agent · memory · scheduler · safety rules)
+                      │
+     Apple on-device model · Qwen3.5-9B via Ollama · Claude Code (hard tasks)
+```
+
+## Ground rules
+
+- **$0 to run.** Local models first; free cloud tiers are optional and off by default.
+- **Personal data never touches git.** Memories, profile, voice and logs live in `~/Library/Application Support/Orion/`.
+- **Nothing irreversible without asking.** Sends, deletes and purchases always need a confirmation; some are never allowed.
