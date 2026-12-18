@@ -1,0 +1,676 @@
+{
+  "meta" : {
+    "fluidaudio" : {
+      "commit" : "a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb",
+      "source" : "vendor\/FluidAudio checkout of the tag; manifest patched by fetch_fluidaudio.sh to drop the optional NeMo binary target",
+      "tag" : "v0.18.7",
+      "traits" : [
+        "TTS"
+      ]
+    },
+    "harness" : "voicebench (spikes\/m0-bench\/voice)",
+    "machine" : {
+      "cpu" : "Apple M5",
+      "hw_model" : "Mac17,2",
+      "memsize_gb" : 24,
+      "ncpu" : 10,
+      "os" : "27.3 (26C62)"
+    },
+    "test_audio" : "macOS `say` voices (Daniel en_GB, Samantha en_US, Reed en_US), 16 kHz mono PCM16. Synthetic speech is only a stand-in for the owner's voice; WER on it says little about real use.",
+    "timing_notes" : "All times are wall clock on a monotonic clock (CLOCK_UPTIME_RAW) inside one process per stage. 'first_load' is the first model load in the process (includes a CoreML\/ANE compile unless the OS compile cache for this executable already has it; 'included_download' flags loads that also downloaded). 'second_load' reloads in the same process after the warm runs. Warm stats exclude the first inference.",
+    "updated" : "2026-12-18T13:20:53.026-05:00"
+  },
+  "stages" : {
+    "tts-kokoro" : {
+      "first_use_per_voice" : [
+        {
+          "total_ms" : 95.590000000000003,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "total_ms" : 38.655000000000001,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        }
+      ],
+      "loads" : [
+        {
+          "downloaded_mb" : 0,
+          "included_download" : false,
+          "label" : "kokoro first_load",
+          "ms" : 166.249
+        },
+        {
+          "downloaded_mb" : 0,
+          "included_download" : false,
+          "label" : "kokoro second_load",
+          "ms" : 162.92699999999999
+        }
+      ],
+      "memory" : [
+        {
+          "label" : "start",
+          "phys_footprint_mb" : 2.657,
+          "resident_max_mb" : 7.0309999999999997,
+          "resident_mb" : 7.0309999999999997
+        },
+        {
+          "label" : "after_first_load",
+          "phys_footprint_mb" : 54.954000000000001,
+          "resident_max_mb" : 76.296999999999997,
+          "resident_mb" : 63.890999999999998
+        },
+        {
+          "label" : "after_warm_runs",
+          "phys_footprint_mb" : 200.93899999999999,
+          "resident_max_mb" : 507.875,
+          "resident_mb" : 507.875
+        },
+        {
+          "label" : "after_second_load",
+          "phys_footprint_mb" : 189.95400000000001,
+          "resident_max_mb" : 507.875,
+          "resident_mb" : 194.35900000000001
+        }
+      ],
+      "model" : {
+        "compute_units" : "KokoroAneComputeUnits.default",
+        "fluidaudio_variant" : "KokoroAneManager(version: .v3), defaults",
+        "folded_generator" : "default (true)",
+        "hf_repo" : "FluidInference\/kokoro-82m-coreml (ANE-v3)",
+        "name" : "Kokoro-82M (Apache-2.0)"
+      },
+      "power" : {
+        "battery" : "-InternalBattery-0 \t100%; discharging; 7:15 remaining present: true",
+        "source" : "Battery Power"
+      },
+      "records" : [
+        {
+          "audio_s" : 2.2749999999999999,
+          "latency_ms" : 38.494999999999997,
+          "rep" : 0,
+          "rtfx" : 59.098999999999997,
+          "sentence_idx" : 0,
+          "stage_total_ms" : 39.560000000000002,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 2.2749999999999999,
+          "latency_ms" : 38.253,
+          "rep" : 1,
+          "rtfx" : 59.472999999999999,
+          "sentence_idx" : 0,
+          "stage_total_ms" : 39.292000000000002,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 2.2749999999999999,
+          "latency_ms" : 38.170000000000002,
+          "rep" : 2,
+          "rtfx" : 59.600999999999999,
+          "sentence_idx" : 0,
+          "stage_total_ms" : 39.216000000000001,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 2.2749999999999999,
+          "latency_ms" : 38.081000000000003,
+          "rep" : 3,
+          "rtfx" : 59.741,
+          "sentence_idx" : 0,
+          "stage_total_ms" : 39.079000000000001,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 2.2749999999999999,
+          "latency_ms" : 38.087000000000003,
+          "rep" : 4,
+          "rtfx" : 59.731000000000002,
+          "sentence_idx" : 0,
+          "stage_total_ms" : 39.142000000000003,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 4.1500000000000004,
+          "latency_ms" : 119.547,
+          "rep" : 0,
+          "rtfx" : 34.713999999999999,
+          "sentence_idx" : 1,
+          "stage_total_ms" : 121.849,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 4.1500000000000004,
+          "latency_ms" : 67.173000000000002,
+          "rep" : 1,
+          "rtfx" : 61.780999999999999,
+          "sentence_idx" : 1,
+          "stage_total_ms" : 69.257000000000005,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 4.1500000000000004,
+          "latency_ms" : 67.221999999999994,
+          "rep" : 2,
+          "rtfx" : 61.735999999999997,
+          "sentence_idx" : 1,
+          "stage_total_ms" : 69.260999999999996,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 4.1500000000000004,
+          "latency_ms" : 66.998000000000005,
+          "rep" : 3,
+          "rtfx" : 61.942,
+          "sentence_idx" : 1,
+          "stage_total_ms" : 69.058000000000007,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 4.1500000000000004,
+          "latency_ms" : 66.918999999999997,
+          "rep" : 4,
+          "rtfx" : 62.015999999999998,
+          "sentence_idx" : 1,
+          "stage_total_ms" : 68.989000000000004,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 3.4500000000000002,
+          "latency_ms" : 105.735,
+          "rep" : 0,
+          "rtfx" : 32.628999999999998,
+          "sentence_idx" : 2,
+          "stage_total_ms" : 106.09399999999999,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 3.4500000000000002,
+          "latency_ms" : 55.280999999999999,
+          "rep" : 1,
+          "rtfx" : 62.408999999999999,
+          "sentence_idx" : 2,
+          "stage_total_ms" : 55.676000000000002,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 3.4500000000000002,
+          "latency_ms" : 54.892000000000003,
+          "rep" : 2,
+          "rtfx" : 62.850999999999999,
+          "sentence_idx" : 2,
+          "stage_total_ms" : 55.295000000000002,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 3.4500000000000002,
+          "latency_ms" : 54.878999999999998,
+          "rep" : 3,
+          "rtfx" : 62.865000000000002,
+          "sentence_idx" : 2,
+          "stage_total_ms" : 55.280000000000001,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 3.4500000000000002,
+          "latency_ms" : 54.866999999999997,
+          "rep" : 4,
+          "rtfx" : 62.878999999999998,
+          "sentence_idx" : 2,
+          "stage_total_ms" : 55.326999999999998,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 6.125,
+          "latency_ms" : 191.75399999999999,
+          "rep" : 0,
+          "rtfx" : 31.942,
+          "sentence_idx" : 3,
+          "stage_total_ms" : 189.58600000000001,
+          "used_fast_vocoder" : false,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 6.125,
+          "latency_ms" : 183.83699999999999,
+          "rep" : 1,
+          "rtfx" : 33.317,
+          "sentence_idx" : 3,
+          "stage_total_ms" : 181.70500000000001,
+          "used_fast_vocoder" : false,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 6.125,
+          "latency_ms" : 182.63399999999999,
+          "rep" : 2,
+          "rtfx" : 33.536999999999999,
+          "sentence_idx" : 3,
+          "stage_total_ms" : 181.26499999999999,
+          "used_fast_vocoder" : false,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 6.125,
+          "latency_ms" : 182.13800000000001,
+          "rep" : 3,
+          "rtfx" : 33.628,
+          "sentence_idx" : 3,
+          "stage_total_ms" : 180.58099999999999,
+          "used_fast_vocoder" : false,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 6.125,
+          "latency_ms" : 180.56200000000001,
+          "rep" : 4,
+          "rtfx" : 33.921999999999997,
+          "sentence_idx" : 3,
+          "stage_total_ms" : 179.46199999999999,
+          "used_fast_vocoder" : false,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 5.1749999999999998,
+          "latency_ms" : 145.51400000000001,
+          "rep" : 0,
+          "rtfx" : 35.563000000000002,
+          "sentence_idx" : 4,
+          "stage_total_ms" : 147.57300000000001,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 5.1749999999999998,
+          "latency_ms" : 93.778000000000006,
+          "rep" : 1,
+          "rtfx" : 55.183999999999997,
+          "sentence_idx" : 4,
+          "stage_total_ms" : 95.054000000000002,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 5.1749999999999998,
+          "latency_ms" : 92.831000000000003,
+          "rep" : 2,
+          "rtfx" : 55.747,
+          "sentence_idx" : 4,
+          "stage_total_ms" : 94.079999999999998,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 5.1749999999999998,
+          "latency_ms" : 92.521000000000001,
+          "rep" : 3,
+          "rtfx" : 55.933,
+          "sentence_idx" : 4,
+          "stage_total_ms" : 93.793999999999997,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 5.1749999999999998,
+          "latency_ms" : 92.593999999999994,
+          "rep" : 4,
+          "rtfx" : 55.889000000000003,
+          "sentence_idx" : 4,
+          "stage_total_ms" : 93.921000000000006,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_george"
+        },
+        {
+          "audio_s" : 2.2749999999999999,
+          "latency_ms" : 38.081000000000003,
+          "rep" : 0,
+          "rtfx" : 59.741999999999997,
+          "sentence_idx" : 0,
+          "stage_total_ms" : 39.125999999999998,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 2.2749999999999999,
+          "latency_ms" : 38.027000000000001,
+          "rep" : 1,
+          "rtfx" : 59.825000000000003,
+          "sentence_idx" : 0,
+          "stage_total_ms" : 39.063000000000002,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 2.2749999999999999,
+          "latency_ms" : 37.978999999999999,
+          "rep" : 2,
+          "rtfx" : 59.901000000000003,
+          "sentence_idx" : 0,
+          "stage_total_ms" : 39.018000000000001,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 2.2749999999999999,
+          "latency_ms" : 38.017000000000003,
+          "rep" : 3,
+          "rtfx" : 59.841000000000001,
+          "sentence_idx" : 0,
+          "stage_total_ms" : 39.054000000000002,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 2.2749999999999999,
+          "latency_ms" : 37.991,
+          "rep" : 4,
+          "rtfx" : 59.883000000000003,
+          "sentence_idx" : 0,
+          "stage_total_ms" : 39.043999999999997,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 3.8250000000000002,
+          "latency_ms" : 112.122,
+          "rep" : 0,
+          "rtfx" : 34.115000000000002,
+          "sentence_idx" : 1,
+          "stage_total_ms" : 114.244,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 3.8250000000000002,
+          "latency_ms" : 60.832999999999998,
+          "rep" : 1,
+          "rtfx" : 62.877000000000002,
+          "sentence_idx" : 1,
+          "stage_total_ms" : 62.747,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 3.8250000000000002,
+          "latency_ms" : 60.609999999999999,
+          "rep" : 2,
+          "rtfx" : 63.109000000000002,
+          "sentence_idx" : 1,
+          "stage_total_ms" : 62.472999999999999,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 3.8250000000000002,
+          "latency_ms" : 60.491,
+          "rep" : 3,
+          "rtfx" : 63.232999999999997,
+          "sentence_idx" : 1,
+          "stage_total_ms" : 62.399999999999999,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 3.8250000000000002,
+          "latency_ms" : 60.398000000000003,
+          "rep" : 4,
+          "rtfx" : 63.329999999999998,
+          "sentence_idx" : 1,
+          "stage_total_ms" : 62.305,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 3.5499999999999998,
+          "latency_ms" : 61.353000000000002,
+          "rep" : 0,
+          "rtfx" : 57.862000000000002,
+          "sentence_idx" : 2,
+          "stage_total_ms" : 61.942999999999998,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 3.5499999999999998,
+          "latency_ms" : 61.344000000000001,
+          "rep" : 1,
+          "rtfx" : 57.869999999999997,
+          "sentence_idx" : 2,
+          "stage_total_ms" : 61.868000000000002,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 3.5499999999999998,
+          "latency_ms" : 61.243000000000002,
+          "rep" : 2,
+          "rtfx" : 57.966000000000001,
+          "sentence_idx" : 2,
+          "stage_total_ms" : 61.856000000000002,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 3.5499999999999998,
+          "latency_ms" : 61.155000000000001,
+          "rep" : 3,
+          "rtfx" : 58.048999999999999,
+          "sentence_idx" : 2,
+          "stage_total_ms" : 61.744,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 3.5499999999999998,
+          "latency_ms" : 61.212000000000003,
+          "rep" : 4,
+          "rtfx" : 57.994999999999997,
+          "sentence_idx" : 2,
+          "stage_total_ms" : 61.832999999999998,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 5.4000000000000004,
+          "latency_ms" : 92.260999999999996,
+          "rep" : 0,
+          "rtfx" : 58.530000000000001,
+          "sentence_idx" : 3,
+          "stage_total_ms" : 94.875,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 5.4000000000000004,
+          "latency_ms" : 91.956000000000003,
+          "rep" : 1,
+          "rtfx" : 58.723999999999997,
+          "sentence_idx" : 3,
+          "stage_total_ms" : 94.525000000000006,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 5.4000000000000004,
+          "latency_ms" : 91.700999999999993,
+          "rep" : 2,
+          "rtfx" : 58.887,
+          "sentence_idx" : 3,
+          "stage_total_ms" : 94.227000000000004,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 5.4000000000000004,
+          "latency_ms" : 91.828999999999994,
+          "rep" : 3,
+          "rtfx" : 58.805,
+          "sentence_idx" : 3,
+          "stage_total_ms" : 94.366,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 5.4000000000000004,
+          "latency_ms" : 91.798000000000002,
+          "rep" : 4,
+          "rtfx" : 58.825000000000003,
+          "sentence_idx" : 3,
+          "stage_total_ms" : 94.355999999999995,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 5.0250000000000004,
+          "latency_ms" : 92.251000000000005,
+          "rep" : 0,
+          "rtfx" : 54.470999999999997,
+          "sentence_idx" : 4,
+          "stage_total_ms" : 93.602000000000004,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 5.0250000000000004,
+          "latency_ms" : 92.116,
+          "rep" : 1,
+          "rtfx" : 54.551000000000002,
+          "sentence_idx" : 4,
+          "stage_total_ms" : 93.459999999999994,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 5.0250000000000004,
+          "latency_ms" : 91.890000000000001,
+          "rep" : 2,
+          "rtfx" : 54.685000000000002,
+          "sentence_idx" : 4,
+          "stage_total_ms" : 93.221999999999994,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 5.0250000000000004,
+          "latency_ms" : 92.323999999999998,
+          "rep" : 3,
+          "rtfx" : 54.427999999999997,
+          "sentence_idx" : 4,
+          "stage_total_ms" : 93.649000000000001,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        },
+        {
+          "audio_s" : 5.0250000000000004,
+          "latency_ms" : 92.153999999999996,
+          "rep" : 4,
+          "rtfx" : 54.527999999999999,
+          "sentence_idx" : 4,
+          "stage_total_ms" : 93.459999999999994,
+          "used_fast_vocoder" : true,
+          "voice" : "bm_fable"
+        }
+      ],
+      "settings" : {
+        "api" : "synthesizeDetailed (not streaming: latency = whole reply = time to first audio)",
+        "replies" : [
+          "Done, music's paused.",
+          "You've got two meetings tomorrow, the first one's at nine.",
+          "Timer's set for twenty-five minutes, go get it.",
+          "Honestly, I'd skip the takeout and make pasta, it's faster than delivery anyway.",
+          "Heads up, your professor emailed about Friday's deadline; want me to read it?"
+        ],
+        "warm_reps" : 5,
+        "wav_note" : "24 kHz, rep 0"
+      },
+      "settings_cli" : {
+        "ids" : null,
+        "lead_silence_ms" : 0,
+        "limit" : null,
+        "reload" : true,
+        "reps" : 5,
+        "vocab" : true,
+        "voices" : null
+      },
+      "stage_started" : "2026-12-18T13:20:48.339-05:00",
+      "stage_wall_s" : 4.657,
+      "summary" : {
+        "latency_ms" : {
+          "max" : 191.75399999999999,
+          "mean" : 82.278000000000006,
+          "median" : 67.085999999999999,
+          "min" : 37.978999999999999,
+          "n" : 50,
+          "p95" : 182.63399999999999
+        },
+        "per_voice" : {
+          "bm_fable" : {
+            "latency_ms" : {
+              "max" : 112.122,
+              "mean" : 70.844999999999999,
+              "median" : 61.344000000000001,
+              "min" : 37.978999999999999,
+              "n" : 25,
+              "p95" : 92.323999999999998
+            },
+            "rtfx" : {
+              "max" : 63.329999999999998,
+              "mean" : 57.680999999999997,
+              "median" : 58.723999999999997,
+              "min" : 34.115000000000002,
+              "n" : 25,
+              "p95" : 63.232999999999997
+            }
+          },
+          "bm_george" : {
+            "latency_ms" : {
+              "max" : 191.75399999999999,
+              "mean" : 93.709999999999994,
+              "median" : 67.221999999999994,
+              "min" : 38.081000000000003,
+              "n" : 25,
+              "p95" : 183.83699999999999
+            },
+            "rtfx" : {
+              "max" : 62.878999999999998,
+              "mean" : 51.524999999999999,
+              "median" : 59.098999999999997,
+              "min" : 31.942,
+              "n" : 25,
+              "p95" : 62.865000000000002
+            }
+          }
+        },
+        "rtfx" : {
+          "max" : 63.329999999999998,
+          "mean" : 54.603000000000002,
+          "median" : 58.765000000000001,
+          "min" : 31.942,
+          "n" : 50,
+          "p95" : 63.109000000000002
+        }
+      },
+      "voices_used" : [
+        "bm_george",
+        "bm_fable"
+      ],
+      "wav_dir" : "kokoro"
+    }
+  }
+}

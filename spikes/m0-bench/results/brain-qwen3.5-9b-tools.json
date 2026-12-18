@@ -1,0 +1,2425 @@
+{
+  "meta": {
+    "harness": "brain/bench_tools.py",
+    "model": "qwen3.5:9b-nvfp4",
+    "model_info": {
+      "name": "qwen3.5:9b-nvfp4",
+      "digest": "8218177ac78e61e0038e60fda513dc9ced4472637f0bc30e45def6aec48649d4",
+      "size": 7152646545,
+      "modified_at": "2026-12-18T12:38:21.763900217-05:00",
+      "details": {
+        "parent_model": "",
+        "format": "safetensors",
+        "family": "",
+        "families": null,
+        "parameter_size": "",
+        "quantization_level": "",
+        "runner": "mlx"
+      }
+    },
+    "ollama_version": "0.40.24",
+    "ollama_url": "http://127.0.0.1:11434",
+    "timestamp": "2026-12-18T13:08:55-05:00",
+    "power": {
+      "source": "Battery Power",
+      "battery_pct": 100,
+      "raw": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=23330915)\t100%; discharging; 7:55 remaining present: true"
+    },
+    "python": "3.14.2",
+    "httpx": "0.29.0",
+    "settings": {
+      "endpoint": "/api/chat",
+      "stream": true,
+      "think": false,
+      "options": {
+        "temperature": 0,
+        "seed": 1,
+        "num_ctx": 32768
+      },
+      "keep_alive": "30m",
+      "runs": 2,
+      "n_commands": 30,
+      "order": "run 1 commands in id order, then run 2, ...",
+      "request_cap_s": 300.0,
+      "eval_sha256": {
+        "tools.json": "4e7495a5019c9769fea265dff816666e08de8670d09fbc43742b465a59dd132f",
+        "commands.json": "bcf403958e52292e4082da82a37dba5ee55af6360716a104da59d49e2a3f4c96",
+        "prompts.json": "ef1ab9a6f821890dfd1ad60ffe2b9fe982f94d407cb6ec12b659c5cbf39db535"
+      }
+    },
+    "field_notes": {
+      "ttft_ms": "first non-thinking content chunk or tool-call chunk, from request send",
+      "t_tool_ms": "first chunk carrying tool_calls (ollama.t_tool_last_ms = last one)",
+      "total_ms": "wall clock until the done chunk",
+      "prompt_tokens": "prompt_eval_count (full prompt; ollama.prompt_cached_tokens = prompt_eval_cached_count, the part reused from the KV cache)",
+      "output_tokens": "eval_count (includes thinking tokens, if any)",
+      "decode_tps": "eval_count / eval_duration"
+    },
+    "warmup": {
+      "was_loaded_before": false,
+      "unloaded_first": {
+        "was_loaded": false,
+        "unloaded": true,
+        "method": null
+      },
+      "cold": true,
+      "load_ms": 2318.3,
+      "wall_ms": 4550.6,
+      "prompt_tokens": 1595,
+      "prompt_cached_tokens": 0,
+      "output_tokens": 9,
+      "reply_preview": "Hi! How can I help you today?",
+      "tool_calls": [],
+      "error": null,
+      "ps_after": {
+        "models": [
+          {
+            "name": "qwen3.5:9b-nvfp4",
+            "size_bytes": 7296853460,
+            "size_gb": 7.3,
+            "size_vram_bytes": 7296853460,
+            "gpu_pct": 100.0,
+            "context_length": 32768,
+            "expires_at": "2026-12-18T13:39:00.467589-05:00"
+          }
+        ],
+        "cli": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER    UNTIL               \nqwen3.5:9b-nvfp4    8218177ac78e    7.3 GB    100% GPU     32768      mlx       29 minutes from now"
+      },
+      "note": "cold = model not resident in Ollama before the request; weights may still be in the macOS file cache, so this is not a disk-cold load."
+    },
+    "cold_load_ms": 2318.3,
+    "ps_after_warmup": {
+      "models": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size_bytes": 7296853460,
+          "size_gb": 7.3,
+          "size_vram_bytes": 7296853460,
+          "gpu_pct": 100.0,
+          "context_length": 32768,
+          "expires_at": "2026-12-18T13:39:00.467589-05:00"
+        }
+      ],
+      "cli": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER    UNTIL               \nqwen3.5:9b-nvfp4    8218177ac78e    7.3 GB    100% GPU     32768      mlx       29 minutes from now"
+    },
+    "finished": "2026-12-18T13:11:14-05:00",
+    "ps_at_end": {
+      "models": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size_bytes": 10834200024,
+          "size_gb": 10.83,
+          "size_vram_bytes": 10834200024,
+          "gpu_pct": 100.0,
+          "context_length": 32768,
+          "expires_at": "2026-12-18T13:41:14.567467-05:00"
+        }
+      ],
+      "cli": "NAME                ID              SIZE     PROCESSOR    CONTEXT    RUNNER    UNTIL               \nqwen3.5:9b-nvfp4    8218177ac78e    10 GB    100% GPU     32768      mlx       29 minutes from now"
+    }
+  },
+  "records": [
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 1,
+      "text": "pause the music",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "pause"
+          }
+        }
+      ],
+      "ttft_ms": 2880.9,
+      "t_tool_ms": 2880.9,
+      "total_ms": 2936.2,
+      "prompt_tokens": 1597,
+      "output_tokens": 26,
+      "decode_tps": 22.66,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2880.9,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2880.9,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.7,
+        "prompt_eval_ms": 1757.9,
+        "prompt_cached_tokens": 0,
+        "eval_ms": 1147.3,
+        "server_total_ms": 2935.2,
+        "prefill_tps": 908.46
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 2,
+      "text": "skip this song",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "next"
+          }
+        }
+      ],
+      "ttft_ms": 1165.1,
+      "t_tool_ms": 1165.1,
+      "total_ms": 1224.1,
+      "prompt_tokens": 1597,
+      "output_tokens": 26,
+      "decode_tps": 22.65,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1165.1,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1165.1,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 46.6,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1148.0,
+        "server_total_ms": 1222.4,
+        "prefill_tps": 34285.25
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 3,
+      "text": "play some drake",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "play_music",
+          "arguments": {
+            "query": "Drake",
+            "kind": "artist"
+          }
+        }
+      ],
+      "ttft_ms": 1814.5,
+      "t_tool_ms": 1814.5,
+      "total_ms": 1874.9,
+      "prompt_tokens": 1598,
+      "output_tokens": 38,
+      "decode_tps": 22.9,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1814.5,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1814.5,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 186.3,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1659.6,
+        "server_total_ms": 1873.5,
+        "prefill_tps": 8576.72
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 4,
+      "text": "put on my lofi playlist",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "play_music",
+          "arguments": {
+            "query": "lofi playlist",
+            "kind": "playlist"
+          }
+        }
+      ],
+      "ttft_ms": 1802.4,
+      "t_tool_ms": 1802.4,
+      "total_ms": 1862.0,
+      "prompt_tokens": 1600,
+      "output_tokens": 39,
+      "decode_tps": 23.04,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1802.4,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1802.4,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.8,
+        "prompt_eval_ms": 141.0,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1692.9,
+        "server_total_ms": 1860.8,
+        "prefill_tps": 11348.14
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 5,
+      "text": "turn it down to like 20",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "set_volume",
+          "arguments": {
+            "level": 20
+          }
+        }
+      ],
+      "ttft_ms": 1200.8,
+      "t_tool_ms": 1200.8,
+      "total_ms": 1260.3,
+      "prompt_tokens": 1602,
+      "output_tokens": 26,
+      "decode_tps": 22.57,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1200.8,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1200.8,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 79.6,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1151.7,
+        "server_total_ms": 1258.9,
+        "prefill_tps": 20137.81
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 6,
+      "text": "open vs code",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "open_app",
+          "arguments": {
+            "name": "VS Code"
+          }
+        }
+      ],
+      "ttft_ms": 1123.2,
+      "t_tool_ms": 1123.2,
+      "total_ms": 1183.5,
+      "prompt_tokens": 1597,
+      "output_tokens": 25,
+      "decode_tps": 22.54,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1123.2,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1123.2,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.5,
+        "prompt_eval_ms": 45.6,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1109.3,
+        "server_total_ms": 1181.6,
+        "prefill_tps": 35014.83
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 7,
+      "text": "set a timer for 25 minutes",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "set_timer",
+          "arguments": {
+            "duration_seconds": 1500
+          }
+        }
+      ],
+      "ttft_ms": 1287.6,
+      "t_tool_ms": 1287.6,
+      "total_ms": 1346.8,
+      "prompt_tokens": 1602,
+      "output_tokens": 29,
+      "decode_tps": 22.76,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1287.6,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1287.6,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.6,
+        "prompt_eval_ms": 44.8,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1274.4,
+        "server_total_ms": 1345.8,
+        "prefill_tps": 35735.43
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 8,
+      "text": "turn on do not disturb",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "system_setting",
+          "arguments": {
+            "setting": "do_not_disturb",
+            "value": "on"
+          }
+        }
+      ],
+      "ttft_ms": 1752.3,
+      "t_tool_ms": 1752.3,
+      "total_ms": 1811.6,
+      "prompt_tokens": 1599,
+      "output_tokens": 40,
+      "decode_tps": 23.06,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1752.3,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1752.3,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 47.9,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1734.5,
+        "server_total_ms": 1810.4,
+        "prefill_tps": 33408.96
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 9,
+      "text": "pause the music and set a timer for 10 minutes",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "pause"
+          }
+        },
+        {
+          "name": "set_timer",
+          "arguments": {
+            "duration_seconds": 600
+          }
+        }
+      ],
+      "ttft_ms": 1296.0,
+      "t_tool_ms": 1296.0,
+      "total_ms": 2570.6,
+      "prompt_tokens": 1606,
+      "output_tokens": 55,
+      "decode_tps": 23.24,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1296.0,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2509.9,
+        "think_tags_in_content": false,
+        "n_chunks": 3,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 88.1,
+        "prompt_cached_tokens": 1602,
+        "eval_ms": 2366.7,
+        "server_total_ms": 2569.2,
+        "prefill_tps": 18231.87
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 10,
+      "text": "open spotify and play something chill",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "open_app",
+          "arguments": {
+            "name": "Spotify"
+          }
+        },
+        {
+          "name": "play_music",
+          "arguments": {
+            "query": "chill",
+            "kind": "genre_or_mood"
+          }
+        }
+      ],
+      "ttft_ms": 1195.1,
+      "t_tool_ms": 1195.1,
+      "total_ms": 3016.6,
+      "prompt_tokens": 1600,
+      "output_tokens": 67,
+      "decode_tps": 23.26,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1195.1,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2956.6,
+        "think_tags_in_content": false,
+        "n_chunks": 3,
+        "done_reason": "stop",
+        "load_ms": 0.6,
+        "prompt_eval_ms": 106.3,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 2881.0,
+        "server_total_ms": 3014.6,
+        "prefill_tps": 15056.83
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 11,
+      "text": "what's on my calendar tomorrow",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-17T00:00",
+            "end": "2026-12-18T00:00"
+          }
+        }
+      ],
+      "ttft_ms": 2880.0,
+      "t_tool_ms": 2880.0,
+      "total_ms": 2940.3,
+      "prompt_tokens": 1600,
+      "output_tokens": 67,
+      "decode_tps": 23.39,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2880.0,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2880.0,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 47.0,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 2864.9,
+        "server_total_ms": 2939.1,
+        "prefill_tps": 34048.02
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 12,
+      "text": "am i free friday afternoon",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-18T13:00",
+            "end": "2026-12-18T17:00"
+          }
+        }
+      ],
+      "ttft_ms": 2885.1,
+      "t_tool_ms": 2885.1,
+      "total_ms": 2944.5,
+      "prompt_tokens": 1599,
+      "output_tokens": 67,
+      "decode_tps": 23.34,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2885.1,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2885.1,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.7,
+        "prompt_eval_ms": 46.7,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 2870.1,
+        "server_total_ms": 2943.5,
+        "prefill_tps": 34270.86
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 13,
+      "text": "add gym tomorrow at 7am for an hour",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_create_event",
+          "arguments": {
+            "title": "Gym",
+            "start": "2026-12-17T07:00",
+            "end": "2026-12-17T08:00"
+          }
+        }
+      ],
+      "ttft_ms": 3455.5,
+      "t_tool_ms": 3455.5,
+      "total_ms": 3515.9,
+      "prompt_tokens": 1604,
+      "output_tokens": 79,
+      "decode_tps": 23.39,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 3455.5,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 3455.5,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.4,
+        "prompt_eval_ms": 110.8,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 3377.4,
+        "server_total_ms": 3514.9,
+        "prefill_tps": 14472.27
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 14,
+      "text": "schedule a study session with the team thursday 3 to 5",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_create_event",
+          "arguments": {
+            "title": "Study session with the team",
+            "start": "2026-12-17T15:00",
+            "end": "2026-12-17T17:00"
+          }
+        }
+      ],
+      "ttft_ms": 3590.0,
+      "t_tool_ms": 3590.0,
+      "total_ms": 3632.0,
+      "prompt_tokens": 1608,
+      "output_tokens": 82,
+      "decode_tps": 23.12,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 3590.0,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 3590.0,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.0,
+        "prompt_eval_ms": 55.7,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 3547.4,
+        "server_total_ms": 3630.5,
+        "prefill_tps": 28870.13
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 15,
+      "text": "remind me to submit the assignment tonight at 11",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "reminders_create",
+          "arguments": {
+            "title": "Submit the assignment",
+            "due": "2026-12-16T23:00"
+          }
+        }
+      ],
+      "ttft_ms": 2451.3,
+      "t_tool_ms": 2451.3,
+      "total_ms": 2494.4,
+      "prompt_tokens": 1606,
+      "output_tokens": 55,
+      "decode_tps": 22.82,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2451.3,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2451.3,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.8,
+        "prompt_eval_ms": 55.5,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 2410.3,
+        "server_total_ms": 2493.5,
+        "prefill_tps": 28958.42
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 16,
+      "text": "any new emails from my professor?",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "email_search",
+          "arguments": {
+            "query": "professor",
+            "unread_only": true
+          }
+        }
+      ],
+      "ttft_ms": 1722.1,
+      "t_tool_ms": 1722.1,
+      "total_ms": 1765.3,
+      "prompt_tokens": 1601,
+      "output_tokens": 38,
+      "decode_tps": 22.5,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1722.1,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1722.1,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.5,
+        "prompt_eval_ms": 47.2,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1689.0,
+        "server_total_ms": 1764.1,
+        "prefill_tps": 33913.83
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 17,
+      "text": "did i get anything important today",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-16T00:00",
+            "end": "2026-12-16T23:59"
+          }
+        },
+        {
+          "name": "reminders_create",
+          "arguments": {
+            "title": "Check important tasks for today"
+          }
+        }
+      ],
+      "ttft_ms": 2970.8,
+      "t_tool_ms": 2970.8,
+      "total_ms": 4346.3,
+      "prompt_tokens": 1600,
+      "output_tokens": 98,
+      "decode_tps": 22.95,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2970.8,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 4283.7,
+        "think_tags_in_content": false,
+        "n_chunks": 3,
+        "done_reason": "stop",
+        "load_ms": 0.9,
+        "prompt_eval_ms": 47.1,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 4270.3,
+        "server_total_ms": 4344.9,
+        "prefill_tps": 33946.67
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 18,
+      "text": "draft an email to alex@example.com saying i'll be late to the meeting",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "email_draft",
+          "arguments": {
+            "to": [
+              "alex@example.com"
+            ],
+            "subject": "Running Late to Meeting",
+            "body": "Hi Alex, I apologize but I'll be late to our meeting. I'll let you know when I'll arrive. Thanks for understanding."
+          }
+        }
+      ],
+      "ttft_ms": 3654.1,
+      "t_tool_ms": 3654.1,
+      "total_ms": 3715.0,
+      "prompt_tokens": 1609,
+      "output_tokens": 83,
+      "decode_tps": 22.87,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 3654.1,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 3654.1,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 56.6,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 3628.6,
+        "server_total_ms": 3713.6,
+        "prefill_tps": 28431.18
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 19,
+      "text": "check my calendar tomorrow and remind me to prep for the first meeting",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-17T00:00",
+            "end": "2026-12-18T00:00"
+          }
+        }
+      ],
+      "ttft_ms": 2992.5,
+      "t_tool_ms": 2992.5,
+      "total_ms": 3035.0,
+      "prompt_tokens": 1607,
+      "output_tokens": 67,
+      "decode_tps": 22.71,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2992.5,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2992.5,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 56.1,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 2949.9,
+        "server_total_ms": 3033.5,
+        "prefill_tps": 28663.07
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 20,
+      "text": "what's the weather gonna be like this weekend",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "weather forecast for this weekend New York"
+          }
+        }
+      ],
+      "ttft_ms": 1485.9,
+      "t_tool_ms": 1485.9,
+      "total_ms": 1528.6,
+      "prompt_tokens": 1603,
+      "output_tokens": 31,
+      "decode_tps": 22.25,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1485.9,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1485.9,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.6,
+        "prompt_eval_ms": 105.9,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1393.5,
+        "server_total_ms": 1527.4,
+        "prefill_tps": 15133.43
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 21,
+      "text": "who won the knicks game last night",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "Knicks game winner last night December 15 2026"
+          }
+        }
+      ],
+      "ttft_ms": 1768.5,
+      "t_tool_ms": 1768.5,
+      "total_ms": 1811.1,
+      "prompt_tokens": 1602,
+      "output_tokens": 39,
+      "decode_tps": 22.49,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1768.5,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1768.5,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 2.6,
+        "prompt_eval_ms": 45.7,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1734.4,
+        "server_total_ms": 1809.0,
+        "prefill_tps": 35069.99
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 22,
+      "text": "look up the fastest way to learn swift",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "fastest way to learn Swift programming language"
+          }
+        }
+      ],
+      "ttft_ms": 1472.1,
+      "t_tool_ms": 1472.1,
+      "total_ms": 1515.0,
+      "prompt_tokens": 1602,
+      "output_tokens": 32,
+      "decode_tps": 22.25,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1472.1,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1472.1,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.0,
+        "prompt_eval_ms": 45.6,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1438.4,
+        "server_total_ms": 1513.6,
+        "prefill_tps": 35145.26
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 23,
+      "text": "what time is it in tokyo rn",
+      "content": "It's currently 12:30 AM on Thursday, December 17, 2026 in Tokyo (UTC+9).",
+      "tool_calls": [],
+      "ttft_ms": 133.5,
+      "t_tool_ms": null,
+      "total_ms": 1438.2,
+      "prompt_tokens": 1603,
+      "output_tokens": 30,
+      "decode_tps": 22.21,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 133.5,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": 133.5,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 28,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 56.9,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1350.5,
+        "server_total_ms": 1436.8,
+        "prefill_tps": 28147.99
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 24,
+      "text": "what's 15% of 84",
+      "content": "15% of 84 is 12.6.",
+      "tool_calls": [],
+      "ttft_ms": 119.2,
+      "t_tool_ms": null,
+      "total_ms": 738.2,
+      "prompt_tokens": 1604,
+      "output_tokens": 14,
+      "decode_tps": 21.08,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 119.2,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": 119.2,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 13,
+        "done_reason": "stop",
+        "load_ms": 0.8,
+        "prompt_eval_ms": 45.4,
+        "prompt_cached_tokens": 1587,
+        "eval_ms": 664.3,
+        "server_total_ms": 737.4,
+        "prefill_tps": 35346.39
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 25,
+      "text": "explain what a mutex is in two sentences",
+      "content": "A mutex (mutual exclusion) is a synchronization mechanism that allows only one thread to access a shared resource at a time, preventing race conditions. It ensures data integrity by blocking other threads from entering the critical section until the first thread releases the lock.",
+      "tool_calls": [],
+      "ttft_ms": 118.0,
+      "t_tool_ms": null,
+      "total_ms": 2286.6,
+      "prompt_tokens": 1602,
+      "output_tokens": 50,
+      "decode_tps": 22.6,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 118.0,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": 118.0,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 51,
+        "done_reason": "stop",
+        "load_ms": 0.5,
+        "prompt_eval_ms": 45.5,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 2212.4,
+        "server_total_ms": 2285.2,
+        "prefill_tps": 35194.03
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 26,
+      "text": "yo what's good",
+      "content": "Not much, just here to help! What can I do for you today?",
+      "tool_calls": [],
+      "ttft_ms": 122.0,
+      "t_tool_ms": null,
+      "total_ms": 824.9,
+      "prompt_tokens": 1598,
+      "output_tokens": 16,
+      "decode_tps": 21.35,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 122.0,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": 122.0,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 17,
+        "done_reason": "stop",
+        "load_ms": 0.9,
+        "prompt_eval_ms": 46.6,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 749.5,
+        "server_total_ms": 823.5,
+        "prefill_tps": 34317.96
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 27,
+      "text": "have claude code fix the failing tests in my orion repo",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "claude_code_task",
+          "arguments": {
+            "instructions": "Fix the failing tests in the Orion repository",
+            "project": "orion"
+          }
+        }
+      ],
+      "ttft_ms": 2182.4,
+      "t_tool_ms": 2182.4,
+      "total_ms": 2225.5,
+      "prompt_tokens": 1607,
+      "output_tokens": 48,
+      "decode_tps": 22.43,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2182.4,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2182.4,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.0,
+        "prompt_eval_ms": 56.6,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 2139.6,
+        "server_total_ms": 2224.3,
+        "prefill_tps": 28412.28
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 28,
+      "text": "get claude to add a dark mode toggle to my portfolio site",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "claude_code_task",
+          "arguments": {
+            "instructions": "Add a dark mode toggle to the portfolio site. The toggle should switch between light and dark themes, persist the user's preference in localStorage, and apply appropriate CSS classes to change colors for text, backgrounds, and other elements. Make sure the toggle is visible and accessible, preferably in the navigation bar or header."
+          }
+        }
+      ],
+      "ttft_ms": 3968.8,
+      "t_tool_ms": 3968.8,
+      "total_ms": 4011.6,
+      "prompt_tokens": 1607,
+      "output_tokens": 89,
+      "decode_tps": 22.7,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 3968.8,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 3968.8,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.7,
+        "prompt_eval_ms": 59.3,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 3921.1,
+        "server_total_ms": 4010.2,
+        "prefill_tps": 27104.29
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 29,
+      "text": "remember that i take my coffee black",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "remember_fact",
+          "arguments": {
+            "fact": "I take my coffee black",
+            "category": "preference"
+          }
+        }
+      ],
+      "ttft_ms": 1950.2,
+      "t_tool_ms": 1950.2,
+      "total_ms": 1992.6,
+      "prompt_tokens": 1601,
+      "output_tokens": 43,
+      "decode_tps": 22.48,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1950.2,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1950.2,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 3.0,
+        "prompt_eval_ms": 49.1,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 1912.6,
+        "server_total_ms": 1991.1,
+        "prefill_tps": 32628.66
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 1,
+      "id": 30,
+      "text": "my sister's birthday is march 3rd, don't forget that",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "remember_fact",
+          "arguments": {
+            "fact": "My sister's birthday is March 3rd",
+            "category": "date"
+          }
+        }
+      ],
+      "ttft_ms": 2087.1,
+      "t_tool_ms": 2087.1,
+      "total_ms": 2129.5,
+      "prompt_tokens": 1608,
+      "output_tokens": 46,
+      "decode_tps": 22.52,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2087.1,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2087.1,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 58.0,
+        "prompt_cached_tokens": 1585,
+        "eval_ms": 2042.5,
+        "server_total_ms": 2128.1,
+        "prefill_tps": 27741.93
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 1,
+      "text": "pause the music",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "pause"
+          }
+        }
+      ],
+      "ttft_ms": 1206.3,
+      "t_tool_ms": 1206.3,
+      "total_ms": 1251.4,
+      "prompt_tokens": 1597,
+      "output_tokens": 26,
+      "decode_tps": 22.02,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1206.3,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1206.3,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.0,
+        "prompt_eval_ms": 37.3,
+        "prompt_cached_tokens": 1593,
+        "eval_ms": 1181.0,
+        "server_total_ms": 1250.6,
+        "prefill_tps": 42793.79
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 2,
+      "text": "skip this song",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "next"
+          }
+        }
+      ],
+      "ttft_ms": 1200.9,
+      "t_tool_ms": 1200.9,
+      "total_ms": 1245.3,
+      "prompt_tokens": 1597,
+      "output_tokens": 26,
+      "decode_tps": 22.07,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1200.9,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1200.9,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.5,
+        "prompt_eval_ms": 36.3,
+        "prompt_cached_tokens": 1593,
+        "eval_ms": 1178.2,
+        "server_total_ms": 1244.0,
+        "prefill_tps": 43993.28
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 3,
+      "text": "play some drake",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "play_music",
+          "arguments": {
+            "query": "Drake",
+            "kind": "artist"
+          }
+        }
+      ],
+      "ttft_ms": 1722.2,
+      "t_tool_ms": 1722.2,
+      "total_ms": 1765.0,
+      "prompt_tokens": 1598,
+      "output_tokens": 38,
+      "decode_tps": 22.35,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1722.2,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1722.2,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.7,
+        "prompt_eval_ms": 36.3,
+        "prompt_cached_tokens": 1594,
+        "eval_ms": 1699.8,
+        "server_total_ms": 1764.0,
+        "prefill_tps": 44059.97
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 4,
+      "text": "put on my lofi playlist",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "play_music",
+          "arguments": {
+            "query": "lofi playlist",
+            "kind": "playlist"
+          }
+        }
+      ],
+      "ttft_ms": 1764.7,
+      "t_tool_ms": 1764.7,
+      "total_ms": 1808.0,
+      "prompt_tokens": 1600,
+      "output_tokens": 39,
+      "decode_tps": 22.4,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1764.7,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1764.7,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.2,
+        "prompt_eval_ms": 37.4,
+        "prompt_cached_tokens": 1596,
+        "eval_ms": 1740.9,
+        "server_total_ms": 1806.6,
+        "prefill_tps": 42776.22
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 5,
+      "text": "turn it down to like 20",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "set_volume",
+          "arguments": {
+            "level": 20
+          }
+        }
+      ],
+      "ttft_ms": 1206.3,
+      "t_tool_ms": 1206.3,
+      "total_ms": 1249.6,
+      "prompt_tokens": 1602,
+      "output_tokens": 26,
+      "decode_tps": 22.02,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1206.3,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1206.3,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.9,
+        "prompt_eval_ms": 37.7,
+        "prompt_cached_tokens": 1598,
+        "eval_ms": 1180.9,
+        "server_total_ms": 1248.2,
+        "prefill_tps": 42530.27
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 6,
+      "text": "open vs code",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "open_app",
+          "arguments": {
+            "name": "VS Code"
+          }
+        }
+      ],
+      "ttft_ms": 1158.7,
+      "t_tool_ms": 1158.7,
+      "total_ms": 1201.5,
+      "prompt_tokens": 1597,
+      "output_tokens": 25,
+      "decode_tps": 22.0,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1158.7,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1158.7,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.5,
+        "prompt_eval_ms": 36.4,
+        "prompt_cached_tokens": 1593,
+        "eval_ms": 1136.2,
+        "server_total_ms": 1199.8,
+        "prefill_tps": 43842.61
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 7,
+      "text": "set a timer for 25 minutes",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "set_timer",
+          "arguments": {
+            "duration_seconds": 1500
+          }
+        }
+      ],
+      "ttft_ms": 1332.5,
+      "t_tool_ms": 1332.5,
+      "total_ms": 1375.6,
+      "prompt_tokens": 1602,
+      "output_tokens": 29,
+      "decode_tps": 22.14,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1332.5,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1332.5,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.2,
+        "prompt_eval_ms": 36.3,
+        "prompt_cached_tokens": 1598,
+        "eval_ms": 1309.6,
+        "server_total_ms": 1374.3,
+        "prefill_tps": 44144.95
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 8,
+      "text": "turn on do not disturb",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "system_setting",
+          "arguments": {
+            "setting": "do_not_disturb",
+            "value": "on"
+          }
+        }
+      ],
+      "ttft_ms": 1806.7,
+      "t_tool_ms": 1806.7,
+      "total_ms": 1849.4,
+      "prompt_tokens": 1599,
+      "output_tokens": 40,
+      "decode_tps": 22.44,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1806.7,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1806.7,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.5,
+        "prompt_eval_ms": 37.3,
+        "prompt_cached_tokens": 1595,
+        "eval_ms": 1782.6,
+        "server_total_ms": 1847.9,
+        "prefill_tps": 42866.62
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 9,
+      "text": "pause the music and set a timer for 10 minutes",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "pause"
+          }
+        },
+        {
+          "name": "set_timer",
+          "arguments": {
+            "duration_seconds": 600
+          }
+        }
+      ],
+      "ttft_ms": 1200.8,
+      "t_tool_ms": 1200.8,
+      "total_ms": 2490.9,
+      "prompt_tokens": 1606,
+      "output_tokens": 55,
+      "decode_tps": 22.68,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1200.8,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2447.4,
+        "think_tags_in_content": false,
+        "n_chunks": 3,
+        "done_reason": "stop",
+        "load_ms": 0.7,
+        "prompt_eval_ms": 36.6,
+        "prompt_cached_tokens": 1602,
+        "eval_ms": 2425.5,
+        "server_total_ms": 2490.0,
+        "prefill_tps": 43878.53
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 10,
+      "text": "open spotify and play something chill",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "open_app",
+          "arguments": {
+            "name": "Spotify"
+          }
+        },
+        {
+          "name": "play_music",
+          "arguments": {
+            "query": "chill",
+            "kind": "genre_or_mood"
+          }
+        }
+      ],
+      "ttft_ms": 1158.1,
+      "t_tool_ms": 1158.1,
+      "total_ms": 3009.1,
+      "prompt_tokens": 1600,
+      "output_tokens": 67,
+      "decode_tps": 22.8,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1158.1,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2960.5,
+        "think_tags_in_content": false,
+        "n_chunks": 3,
+        "done_reason": "stop",
+        "load_ms": 0.7,
+        "prompt_eval_ms": 36.2,
+        "prompt_cached_tokens": 1596,
+        "eval_ms": 2938.7,
+        "server_total_ms": 3007.6,
+        "prefill_tps": 44185.98
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 11,
+      "text": "what's on my calendar tomorrow",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-17T00:00",
+            "end": "2026-12-18T00:00"
+          }
+        }
+      ],
+      "ttft_ms": 2997.0,
+      "t_tool_ms": 2997.0,
+      "total_ms": 3044.4,
+      "prompt_tokens": 1600,
+      "output_tokens": 67,
+      "decode_tps": 22.54,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2997.0,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2997.0,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.8,
+        "prompt_eval_ms": 37.5,
+        "prompt_cached_tokens": 1596,
+        "eval_ms": 2972.1,
+        "server_total_ms": 3042.4,
+        "prefill_tps": 42659.84
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 12,
+      "text": "am i free friday afternoon",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-18T13:00",
+            "end": "2026-12-18T17:00"
+          }
+        }
+      ],
+      "ttft_ms": 2981.4,
+      "t_tool_ms": 2981.4,
+      "total_ms": 3027.4,
+      "prompt_tokens": 1599,
+      "output_tokens": 67,
+      "decode_tps": 22.66,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2981.4,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2981.4,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.8,
+        "prompt_eval_ms": 37.6,
+        "prompt_cached_tokens": 1595,
+        "eval_ms": 2957.0,
+        "server_total_ms": 3026.0,
+        "prefill_tps": 42558.15
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 13,
+      "text": "add gym tomorrow at 7am for an hour",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_create_event",
+          "arguments": {
+            "title": "Gym",
+            "start": "2026-12-17T07:00",
+            "end": "2026-12-17T08:00"
+          }
+        }
+      ],
+      "ttft_ms": 3474.6,
+      "t_tool_ms": 3474.6,
+      "total_ms": 3522.0,
+      "prompt_tokens": 1604,
+      "output_tokens": 79,
+      "decode_tps": 22.9,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 3474.6,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 3474.6,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 37.5,
+        "prompt_cached_tokens": 1600,
+        "eval_ms": 3449.3,
+        "server_total_ms": 3520.4,
+        "prefill_tps": 42809.58
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 14,
+      "text": "schedule a study session with the team thursday 3 to 5",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_create_event",
+          "arguments": {
+            "title": "Study session with the team",
+            "start": "2026-12-17T15:00",
+            "end": "2026-12-17T17:00"
+          }
+        }
+      ],
+      "ttft_ms": 3607.1,
+      "t_tool_ms": 3607.1,
+      "total_ms": 3654.5,
+      "prompt_tokens": 1608,
+      "output_tokens": 82,
+      "decode_tps": 22.89,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 3607.1,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 3607.1,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 37.6,
+        "prompt_cached_tokens": 1604,
+        "eval_ms": 3582.7,
+        "server_total_ms": 3653.2,
+        "prefill_tps": 42772.64
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 15,
+      "text": "remind me to submit the assignment tonight at 11",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "reminders_create",
+          "arguments": {
+            "title": "Submit the assignment",
+            "due": "2026-12-16T23:00"
+          }
+        }
+      ],
+      "ttft_ms": 2444.0,
+      "t_tool_ms": 2444.0,
+      "total_ms": 2491.4,
+      "prompt_tokens": 1606,
+      "output_tokens": 55,
+      "decode_tps": 22.74,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2444.0,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2444.0,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 37.5,
+        "prompt_cached_tokens": 1602,
+        "eval_ms": 2418.7,
+        "server_total_ms": 2490.3,
+        "prefill_tps": 42791.29
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 16,
+      "text": "any new emails from my professor?",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "email_search",
+          "arguments": {
+            "query": "professor",
+            "unread_only": true
+          }
+        }
+      ],
+      "ttft_ms": 1715.7,
+      "t_tool_ms": 1715.7,
+      "total_ms": 1762.3,
+      "prompt_tokens": 1601,
+      "output_tokens": 38,
+      "decode_tps": 22.47,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1715.7,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1715.7,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.9,
+        "prompt_eval_ms": 38.1,
+        "prompt_cached_tokens": 1597,
+        "eval_ms": 1691.3,
+        "server_total_ms": 1761.2,
+        "prefill_tps": 42072.3
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 17,
+      "text": "did i get anything important today",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-16T00:00",
+            "end": "2026-12-16T23:59"
+          }
+        },
+        {
+          "name": "reminders_create",
+          "arguments": {
+            "title": "Check important tasks for today"
+          }
+        }
+      ],
+      "ttft_ms": 2960.3,
+      "t_tool_ms": 2960.3,
+      "total_ms": 4342.1,
+      "prompt_tokens": 1600,
+      "output_tokens": 98,
+      "decode_tps": 22.97,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2960.3,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 4290.2,
+        "think_tags_in_content": false,
+        "n_chunks": 3,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 37.4,
+        "prompt_cached_tokens": 1596,
+        "eval_ms": 4266.2,
+        "server_total_ms": 4340.8,
+        "prefill_tps": 42785.09
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 18,
+      "text": "draft an email to alex@example.com saying i'll be late to the meeting",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "email_draft",
+          "arguments": {
+            "to": [
+              "alex@example.com"
+            ],
+            "subject": "Running Late to Meeting",
+            "body": "Hi Alex, I apologize but I'll be late to our meeting. I'll let you know when I'll arrive. Thanks for understanding."
+          }
+        }
+      ],
+      "ttft_ms": 3650.1,
+      "t_tool_ms": 3650.1,
+      "total_ms": 3703.1,
+      "prompt_tokens": 1609,
+      "output_tokens": 83,
+      "decode_tps": 22.92,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 3650.1,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 3650.1,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.7,
+        "prompt_eval_ms": 37.6,
+        "prompt_cached_tokens": 1605,
+        "eval_ms": 3621.7,
+        "server_total_ms": 3702.1,
+        "prefill_tps": 42740.07
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 19,
+      "text": "check my calendar tomorrow and remind me to prep for the first meeting",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-17T00:00",
+            "end": "2026-12-18T00:00"
+          }
+        }
+      ],
+      "ttft_ms": 2969.7,
+      "t_tool_ms": 2969.7,
+      "total_ms": 3016.0,
+      "prompt_tokens": 1607,
+      "output_tokens": 67,
+      "decode_tps": 22.8,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2969.7,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2969.7,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.7,
+        "prompt_eval_ms": 37.4,
+        "prompt_cached_tokens": 1603,
+        "eval_ms": 2939.1,
+        "server_total_ms": 3014.3,
+        "prefill_tps": 42932.09
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 20,
+      "text": "what's the weather gonna be like this weekend",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "weather forecast for this weekend New York"
+          }
+        }
+      ],
+      "ttft_ms": 1415.6,
+      "t_tool_ms": 1415.6,
+      "total_ms": 1459.5,
+      "prompt_tokens": 1603,
+      "output_tokens": 31,
+      "decode_tps": 22.29,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1415.6,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1415.6,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.6,
+        "prompt_eval_ms": 37.4,
+        "prompt_cached_tokens": 1599,
+        "eval_ms": 1390.7,
+        "server_total_ms": 1458.2,
+        "prefill_tps": 42854.99
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 21,
+      "text": "who won the knicks game last night",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "Knicks game winner last night December 15 2026"
+          }
+        }
+      ],
+      "ttft_ms": 1757.5,
+      "t_tool_ms": 1757.5,
+      "total_ms": 1804.1,
+      "prompt_tokens": 1602,
+      "output_tokens": 39,
+      "decode_tps": 22.49,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1757.5,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1757.5,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.9,
+        "prompt_eval_ms": 37.2,
+        "prompt_cached_tokens": 1598,
+        "eval_ms": 1734.0,
+        "server_total_ms": 1802.8,
+        "prefill_tps": 43072.57
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 22,
+      "text": "look up the fastest way to learn swift",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "fastest way to learn Swift programming language"
+          }
+        }
+      ],
+      "ttft_ms": 1460.8,
+      "t_tool_ms": 1460.8,
+      "total_ms": 1506.5,
+      "prompt_tokens": 1602,
+      "output_tokens": 32,
+      "decode_tps": 22.28,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1460.8,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1460.8,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 38.2,
+        "prompt_cached_tokens": 1598,
+        "eval_ms": 1436.1,
+        "server_total_ms": 1504.8,
+        "prefill_tps": 41902.8
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 23,
+      "text": "what time is it in tokyo rn",
+      "content": "It's currently 12:30 AM on Thursday, December 17, 2026 in Tokyo (UTC+9).",
+      "tool_calls": [],
+      "ttft_ms": 111.3,
+      "t_tool_ms": null,
+      "total_ms": 1435.1,
+      "prompt_tokens": 1603,
+      "output_tokens": 30,
+      "decode_tps": 21.96,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 111.3,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": 111.3,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 28,
+        "done_reason": "stop",
+        "load_ms": 1.0,
+        "prompt_eval_ms": 37.1,
+        "prompt_cached_tokens": 1599,
+        "eval_ms": 1365.8,
+        "server_total_ms": 1433.8,
+        "prefill_tps": 43165.56
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 24,
+      "text": "what's 15% of 84",
+      "content": "15% of 84 is 12.6.",
+      "tool_calls": [],
+      "ttft_ms": 112.5,
+      "t_tool_ms": null,
+      "total_ms": 733.0,
+      "prompt_tokens": 1604,
+      "output_tokens": 14,
+      "decode_tps": 21.1,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 112.5,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": 112.5,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 13,
+        "done_reason": "stop",
+        "load_ms": 1.5,
+        "prompt_eval_ms": 37.9,
+        "prompt_cached_tokens": 1600,
+        "eval_ms": 663.6,
+        "server_total_ms": 731.4,
+        "prefill_tps": 42328.23
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 25,
+      "text": "explain what a mutex is in two sentences",
+      "content": "A mutex (mutual exclusion) is a synchronization mechanism that allows only one thread to access a shared resource at a time, preventing race conditions. It ensures data integrity by blocking other threads from entering the critical section until the first thread releases the lock.",
+      "tool_calls": [],
+      "ttft_ms": 110.4,
+      "t_tool_ms": null,
+      "total_ms": 2278.8,
+      "prompt_tokens": 1602,
+      "output_tokens": 50,
+      "decode_tps": 22.64,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 110.4,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": 110.4,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 51,
+        "done_reason": "stop",
+        "load_ms": 0.7,
+        "prompt_eval_ms": 37.4,
+        "prompt_cached_tokens": 1598,
+        "eval_ms": 2208.1,
+        "server_total_ms": 2277.4,
+        "prefill_tps": 42788.13
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 26,
+      "text": "yo what's good",
+      "content": "Not much, just here to help! What can I do for you today?",
+      "tool_calls": [],
+      "ttft_ms": 110.9,
+      "t_tool_ms": null,
+      "total_ms": 815.0,
+      "prompt_tokens": 1598,
+      "output_tokens": 16,
+      "decode_tps": 21.42,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 110.9,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": 110.9,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 17,
+        "done_reason": "stop",
+        "load_ms": 0.5,
+        "prompt_eval_ms": 37.5,
+        "prompt_cached_tokens": 1594,
+        "eval_ms": 747.0,
+        "server_total_ms": 812.4,
+        "prefill_tps": 42561.64
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 27,
+      "text": "have claude code fix the failing tests in my orion repo",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "claude_code_task",
+          "arguments": {
+            "instructions": "Fix the failing tests in the Orion repository",
+            "project": "orion"
+          }
+        }
+      ],
+      "ttft_ms": 2145.7,
+      "t_tool_ms": 2145.7,
+      "total_ms": 2192.5,
+      "prompt_tokens": 1607,
+      "output_tokens": 48,
+      "decode_tps": 22.62,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2145.7,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2145.7,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.2,
+        "prompt_eval_ms": 37.3,
+        "prompt_cached_tokens": 1603,
+        "eval_ms": 2122.2,
+        "server_total_ms": 2191.3,
+        "prefill_tps": 43073.92
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 28,
+      "text": "get claude to add a dark mode toggle to my portfolio site",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "claude_code_task",
+          "arguments": {
+            "instructions": "Add a dark mode toggle to the portfolio site. The toggle should switch between light and dark themes, persist the user's preference in localStorage, and apply appropriate CSS classes to change colors for text, backgrounds, and other elements. Make sure the toggle is visible and accessible, preferably in the navigation bar or header."
+          }
+        }
+      ],
+      "ttft_ms": 3904.4,
+      "t_tool_ms": 3904.4,
+      "total_ms": 3949.6,
+      "prompt_tokens": 1607,
+      "output_tokens": 89,
+      "decode_tps": 22.93,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 3904.4,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 3904.4,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 0.8,
+        "prompt_eval_ms": 36.4,
+        "prompt_cached_tokens": 1603,
+        "eval_ms": 3881.7,
+        "server_total_ms": 3948.1,
+        "prefill_tps": 44194.89
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 29,
+      "text": "remember that i take my coffee black",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "remember_fact",
+          "arguments": {
+            "fact": "I take my coffee black",
+            "category": "preference"
+          }
+        }
+      ],
+      "ttft_ms": 1928.4,
+      "t_tool_ms": 1928.4,
+      "total_ms": 1974.2,
+      "prompt_tokens": 1601,
+      "output_tokens": 43,
+      "decode_tps": 22.58,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 1928.4,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1928.4,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 36.5,
+        "prompt_cached_tokens": 1597,
+        "eval_ms": 1904.3,
+        "server_total_ms": 1972.6,
+        "prefill_tps": 43836.49
+      }
+    },
+    {
+      "model": "qwen3.5:9b-nvfp4",
+      "run": 2,
+      "id": 30,
+      "text": "my sister's birthday is march 3rd, don't forget that",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "remember_fact",
+          "arguments": {
+            "fact": "My sister's birthday is March 3rd",
+            "category": "date"
+          }
+        }
+      ],
+      "ttft_ms": 2058.5,
+      "t_tool_ms": 2058.5,
+      "total_ms": 2104.9,
+      "prompt_tokens": 1608,
+      "output_tokens": 46,
+      "decode_tps": 22.6,
+      "thinking_chars": 0,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 2058.5,
+        "t_first_thinking_ms": null,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2058.5,
+        "think_tags_in_content": false,
+        "n_chunks": 2,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 36.4,
+        "prompt_cached_tokens": 1604,
+        "eval_ms": 2035.5,
+        "server_total_ms": 2103.5,
+        "prefill_tps": 44177.7
+      }
+    }
+  ]
+}

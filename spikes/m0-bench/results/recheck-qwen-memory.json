@@ -1,0 +1,1559 @@
+{
+  "meta": {
+    "purpose": "re-check of Qwen3.5 Ollama size growth (brain run 7.30 -> 11.69 GB vs voice contention run ~7.1-7.4 GB)",
+    "model": "qwen3.5:9b-nvfp4",
+    "options": {
+      "temperature": 0,
+      "seed": 1,
+      "num_ctx": 32768
+    },
+    "keep_alive": "10m",
+    "think": false,
+    "start": "2026-12-18T13:32:47-05:00",
+    "power": "Battery Power",
+    "ollama_version": "0.40.24",
+    "load_response": {
+      "done_reason": "load",
+      "load_duration": null
+    },
+    "end": "2026-12-18T13:34:26-05:00"
+  },
+  "snapshots": [
+    {
+      "label": "before_load",
+      "t": 1797618767.533,
+      "ps": [],
+      "ollama_procs_rss_mb_total": 65.7,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 21.3
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 44.4
+        }
+      ],
+      "memory_free": "78%"
+    },
+    {
+      "label": "after_bare_load",
+      "t": 1797618769.815,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 7134717396,
+          "size_gb": 7.135,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2909.9,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 21.6
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 41.5
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2846.9
+        }
+      ],
+      "memory_free": "49%"
+    },
+    {
+      "label": "after_req_1",
+      "t": 1797618771.293,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 7296853460,
+          "size_gb": 7.297,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2948.2,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 21.6
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 41.8
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2884.8
+        }
+      ],
+      "memory_free": "48%",
+      "i": 1,
+      "phase": "distinct",
+      "cmd_id": 1,
+      "prompt_tokens": 1597,
+      "prompt_cached_tokens": 1593,
+      "output_tokens": 26,
+      "total_ms": 1416.1,
+      "error": null
+    },
+    {
+      "label": "after_req_2",
+      "t": 1797618772.802,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 7453779412,
+          "size_gb": 7.454,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3000.5,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 21.6
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 41.9
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2937.1
+        }
+      ],
+      "memory_free": "48%",
+      "i": 2,
+      "phase": "distinct",
+      "cmd_id": 2,
+      "prompt_tokens": 1597,
+      "prompt_cached_tokens": 1593,
+      "output_tokens": 26,
+      "total_ms": 1446.7,
+      "error": null
+    },
+    {
+      "label": "after_req_3",
+      "t": 1797618774.767,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 7558505940,
+          "size_gb": 7.559,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3051.4,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 21.6
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 41.9
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2987.9
+        }
+      ],
+      "memory_free": "48%",
+      "i": 3,
+      "phase": "distinct",
+      "cmd_id": 3,
+      "prompt_tokens": 1598,
+      "prompt_cached_tokens": 1594,
+      "output_tokens": 38,
+      "total_ms": 1899.8,
+      "error": null
+    },
+    {
+      "label": "after_req_4",
+      "t": 1797618776.783,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 7664281044,
+          "size_gb": 7.664,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3096.0,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 21.6
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 41.9
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3032.5
+        }
+      ],
+      "memory_free": "48%",
+      "i": 4,
+      "phase": "distinct",
+      "cmd_id": 4,
+      "prompt_tokens": 1600,
+      "prompt_cached_tokens": 1596,
+      "output_tokens": 39,
+      "total_ms": 1953.1,
+      "error": null
+    },
+    {
+      "label": "after_req_5",
+      "t": 1797618778.227,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 7769794004,
+          "size_gb": 7.77,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3145.9,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 21.6
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 41.9
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3082.4
+        }
+      ],
+      "memory_free": "48%",
+      "i": 5,
+      "phase": "distinct",
+      "cmd_id": 5,
+      "prompt_tokens": 1602,
+      "prompt_cached_tokens": 1598,
+      "output_tokens": 26,
+      "total_ms": 1379.6,
+      "error": null
+    },
+    {
+      "label": "after_req_6",
+      "t": 1797618779.597,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 7874782676,
+          "size_gb": 7.875,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3201.2,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3131.9
+        }
+      ],
+      "memory_free": "48%",
+      "i": 6,
+      "phase": "distinct",
+      "cmd_id": 6,
+      "prompt_tokens": 1597,
+      "prompt_cached_tokens": 1593,
+      "output_tokens": 25,
+      "total_ms": 1313.4,
+      "error": null
+    },
+    {
+      "label": "after_req_7",
+      "t": 1797618781.188,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 7979509204,
+          "size_gb": 7.98,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3250.7,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3181.4
+        }
+      ],
+      "memory_free": "47%",
+      "i": 7,
+      "phase": "distinct",
+      "cmd_id": 7,
+      "prompt_tokens": 1602,
+      "prompt_cached_tokens": 1598,
+      "output_tokens": 29,
+      "total_ms": 1525.4,
+      "error": null
+    },
+    {
+      "label": "after_req_8",
+      "t": 1797618783.248,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 8084792788,
+          "size_gb": 8.085,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3300.4,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3231.0
+        }
+      ],
+      "memory_free": "48%",
+      "i": 8,
+      "phase": "distinct",
+      "cmd_id": 8,
+      "prompt_tokens": 1599,
+      "prompt_cached_tokens": 1595,
+      "output_tokens": 40,
+      "total_ms": 1997.7,
+      "error": null
+    },
+    {
+      "label": "after_req_9",
+      "t": 1797618785.915,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 8190305748,
+          "size_gb": 8.19,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3349.8,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3280.5
+        }
+      ],
+      "memory_free": "48%",
+      "i": 9,
+      "phase": "distinct",
+      "cmd_id": 9,
+      "prompt_tokens": 1606,
+      "prompt_cached_tokens": 1602,
+      "output_tokens": 55,
+      "total_ms": 2601.1,
+      "error": null
+    },
+    {
+      "label": "after_req_10",
+      "t": 1797618789.381,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 8296351188,
+          "size_gb": 8.296,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3399.3,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3330.0
+        }
+      ],
+      "memory_free": "48%",
+      "i": 10,
+      "phase": "distinct",
+      "cmd_id": 10,
+      "prompt_tokens": 1600,
+      "prompt_cached_tokens": 1596,
+      "output_tokens": 67,
+      "total_ms": 3405.8,
+      "error": null
+    },
+    {
+      "label": "after_req_11",
+      "t": 1797618792.769,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 8402650580,
+          "size_gb": 8.403,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3448.7,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3379.4
+        }
+      ],
+      "memory_free": "48%",
+      "i": 11,
+      "phase": "distinct",
+      "cmd_id": 11,
+      "prompt_tokens": 1600,
+      "prompt_cached_tokens": 1596,
+      "output_tokens": 67,
+      "total_ms": 3331.0,
+      "error": null
+    },
+    {
+      "label": "after_req_12",
+      "t": 1797618796.156,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 8508949972,
+          "size_gb": 8.509,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3498.2,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3428.8
+        }
+      ],
+      "memory_free": "48%",
+      "i": 12,
+      "phase": "distinct",
+      "cmd_id": 12,
+      "prompt_tokens": 1599,
+      "prompt_cached_tokens": 1595,
+      "output_tokens": 67,
+      "total_ms": 3329.5,
+      "error": null
+    },
+    {
+      "label": "after_req_13",
+      "t": 1797618800.084,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 8615249364,
+          "size_gb": 8.615,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3547.5,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3478.2
+        }
+      ],
+      "memory_free": "48%",
+      "i": 13,
+      "phase": "distinct",
+      "cmd_id": 13,
+      "prompt_tokens": 1604,
+      "prompt_cached_tokens": 1600,
+      "output_tokens": 79,
+      "total_ms": 3867.4,
+      "error": null
+    },
+    {
+      "label": "after_req_14",
+      "t": 1797618803.897,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 8722073044,
+          "size_gb": 8.722,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3596.9,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3527.6
+        }
+      ],
+      "memory_free": "48%",
+      "i": 14,
+      "phase": "distinct",
+      "cmd_id": 14,
+      "prompt_tokens": 1608,
+      "prompt_cached_tokens": 1604,
+      "output_tokens": 82,
+      "total_ms": 3751.5,
+      "error": null
+    },
+    {
+      "label": "after_req_15",
+      "t": 1797618806.567,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 8829158868,
+          "size_gb": 8.829,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3646.3,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3577.0
+        }
+      ],
+      "memory_free": "48%",
+      "i": 15,
+      "phase": "distinct",
+      "cmd_id": 15,
+      "prompt_tokens": 1606,
+      "prompt_cached_tokens": 1602,
+      "output_tokens": 55,
+      "total_ms": 2608.8,
+      "error": null
+    },
+    {
+      "label": "after_req_16",
+      "t": 1797618808.518,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 8935458260,
+          "size_gb": 8.935,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3695.7,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3626.4
+        }
+      ],
+      "memory_free": "48%",
+      "i": 16,
+      "phase": "distinct",
+      "cmd_id": 16,
+      "prompt_tokens": 1601,
+      "prompt_cached_tokens": 1597,
+      "output_tokens": 38,
+      "total_ms": 1886.7,
+      "error": null
+    },
+    {
+      "label": "after_req_17",
+      "t": 1797618813.038,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 9041003988,
+          "size_gb": 9.041,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3745.1,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3675.8
+        }
+      ],
+      "memory_free": "48%",
+      "i": 17,
+      "phase": "distinct",
+      "cmd_id": 17,
+      "prompt_tokens": 1600,
+      "prompt_cached_tokens": 1596,
+      "output_tokens": 98,
+      "total_ms": 4456.4,
+      "error": null
+    },
+    {
+      "label": "after_req_18",
+      "t": 1797618816.924,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 9148351956,
+          "size_gb": 9.148,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3794.5,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3725.1
+        }
+      ],
+      "memory_free": "48%",
+      "i": 18,
+      "phase": "distinct",
+      "cmd_id": 18,
+      "prompt_tokens": 1609,
+      "prompt_cached_tokens": 1605,
+      "output_tokens": 83,
+      "total_ms": 3822.9,
+      "error": null
+    },
+    {
+      "label": "after_req_19",
+      "t": 1797618820.135,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 9255437780,
+          "size_gb": 9.255,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3844.0,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3774.7
+        }
+      ],
+      "memory_free": "48%",
+      "i": 19,
+      "phase": "distinct",
+      "cmd_id": 19,
+      "prompt_tokens": 1607,
+      "prompt_cached_tokens": 1603,
+      "output_tokens": 67,
+      "total_ms": 3146.2,
+      "error": null
+    },
+    {
+      "label": "after_req_20",
+      "t": 1797618821.827,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 9362068948,
+          "size_gb": 9.362,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3893.9,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3824.6
+        }
+      ],
+      "memory_free": "48%",
+      "i": 20,
+      "phase": "distinct",
+      "cmd_id": 20,
+      "prompt_tokens": 1603,
+      "prompt_cached_tokens": 1599,
+      "output_tokens": 31,
+      "total_ms": 1629.6,
+      "error": null
+    },
+    {
+      "label": "after_req_21",
+      "t": 1797618823.845,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 9467319764,
+          "size_gb": 9.467,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3946.9,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3877.5
+        }
+      ],
+      "memory_free": "48%",
+      "i": 21,
+      "phase": "distinct",
+      "cmd_id": 21,
+      "prompt_tokens": 1602,
+      "prompt_cached_tokens": 1598,
+      "output_tokens": 39,
+      "total_ms": 1955.9,
+      "error": null
+    },
+    {
+      "label": "after_req_22",
+      "t": 1797618825.557,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 9572832724,
+          "size_gb": 9.573,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 3996.7,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3927.3
+        }
+      ],
+      "memory_free": "49%",
+      "i": 22,
+      "phase": "distinct",
+      "cmd_id": 22,
+      "prompt_tokens": 1602,
+      "prompt_cached_tokens": 1598,
+      "output_tokens": 32,
+      "total_ms": 1649.2,
+      "error": null
+    },
+    {
+      "label": "after_req_23",
+      "t": 1797618827.182,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 9678079444,
+          "size_gb": 9.678,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 4046.2,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 3976.9
+        }
+      ],
+      "memory_free": "49%",
+      "i": 23,
+      "phase": "distinct",
+      "cmd_id": 23,
+      "prompt_tokens": 1603,
+      "prompt_cached_tokens": 1599,
+      "output_tokens": 30,
+      "total_ms": 1564.2,
+      "error": null
+    },
+    {
+      "label": "after_req_24",
+      "t": 1797618828.127,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 9783330260,
+          "size_gb": 9.783,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 4095.7,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 4026.3
+        }
+      ],
+      "memory_free": "48%",
+      "i": 24,
+      "phase": "distinct",
+      "cmd_id": 24,
+      "prompt_tokens": 1604,
+      "prompt_cached_tokens": 1600,
+      "output_tokens": 14,
+      "total_ms": 884.3,
+      "error": null
+    },
+    {
+      "label": "after_req_25",
+      "t": 1797618830.607,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 9888056788,
+          "size_gb": 9.888,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 4145.0,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 4075.6
+        }
+      ],
+      "memory_free": "48%",
+      "i": 25,
+      "phase": "distinct",
+      "cmd_id": 25,
+      "prompt_tokens": 1602,
+      "prompt_cached_tokens": 1598,
+      "output_tokens": 50,
+      "total_ms": 2416.5,
+      "error": null
+    },
+    {
+      "label": "after_req_26",
+      "t": 1797618831.648,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 9993831892,
+          "size_gb": 9.994,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 4194.2,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 4124.9
+        }
+      ],
+      "memory_free": "48%",
+      "i": 26,
+      "phase": "distinct",
+      "cmd_id": 26,
+      "prompt_tokens": 1598,
+      "prompt_cached_tokens": 1594,
+      "output_tokens": 16,
+      "total_ms": 967.7,
+      "error": null
+    },
+    {
+      "label": "after_req_27",
+      "t": 1797618834.068,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10098558420,
+          "size_gb": 10.099,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 4243.5,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 4174.2
+        }
+      ],
+      "memory_free": "48%",
+      "i": 27,
+      "phase": "distinct",
+      "cmd_id": 27,
+      "prompt_tokens": 1607,
+      "prompt_cached_tokens": 1603,
+      "output_tokens": 48,
+      "total_ms": 2351.6,
+      "error": null
+    },
+    {
+      "label": "after_req_28",
+      "t": 1797618838.241,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10204595668,
+          "size_gb": 10.205,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 4292.8,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 27.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 42.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 4223.5
+        }
+      ],
+      "memory_free": "48%",
+      "i": 28,
+      "phase": "distinct",
+      "cmd_id": 28,
+      "prompt_tokens": 1607,
+      "prompt_cached_tokens": 1603,
+      "output_tokens": 89,
+      "total_ms": 4108.2,
+      "error": null
+    },
+    {
+      "label": "after_req_29",
+      "t": 1797618841.022,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10311943636,
+          "size_gb": 10.312,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2951.7,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 25.6
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 33.4
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2892.7
+        }
+      ],
+      "memory_free": "31%",
+      "i": 29,
+      "phase": "distinct",
+      "cmd_id": 29,
+      "prompt_tokens": 1601,
+      "prompt_cached_tokens": 1597,
+      "output_tokens": 43,
+      "total_ms": 2717.2,
+      "error": null
+    },
+    {
+      "label": "after_req_30",
+      "t": 1797618845.301,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10468967892,
+          "size_gb": 10.469,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2955.9,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 25.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2895.8
+        }
+      ],
+      "memory_free": "31%",
+      "i": 30,
+      "phase": "distinct",
+      "cmd_id": 30,
+      "prompt_tokens": 1608,
+      "prompt_cached_tokens": 0,
+      "output_tokens": 46,
+      "total_ms": 4219.1,
+      "error": null
+    },
+    {
+      "label": "after_req_31",
+      "t": 1797618846.861,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523493844,
+          "size_gb": 10.523,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2958.2,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.1
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.1
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2897.0
+        }
+      ],
+      "memory_free": "31%",
+      "i": 31,
+      "phase": "repeat",
+      "cmd_id": 1,
+      "prompt_tokens": 1597,
+      "prompt_cached_tokens": 1593,
+      "output_tokens": 26,
+      "total_ms": 1499.8,
+      "error": null
+    },
+    {
+      "label": "after_req_32",
+      "t": 1797618848.334,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523493844,
+          "size_gb": 10.523,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2958.5,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.3
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.1
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2897.1
+        }
+      ],
+      "memory_free": "31%",
+      "i": 32,
+      "phase": "repeat",
+      "cmd_id": 2,
+      "prompt_tokens": 1597,
+      "prompt_cached_tokens": 1593,
+      "output_tokens": 26,
+      "total_ms": 1436.2,
+      "error": null
+    },
+    {
+      "label": "after_req_33",
+      "t": 1797618850.507,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523493844,
+          "size_gb": 10.523,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2958.5,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.3
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.1
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2897.1
+        }
+      ],
+      "memory_free": "33%",
+      "i": 33,
+      "phase": "repeat",
+      "cmd_id": 3,
+      "prompt_tokens": 1598,
+      "prompt_cached_tokens": 1594,
+      "output_tokens": 38,
+      "total_ms": 2112.3,
+      "error": null
+    },
+    {
+      "label": "after_req_34",
+      "t": 1797618852.493,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523911636,
+          "size_gb": 10.524,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2958.6,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.3
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.2
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2897.1
+        }
+      ],
+      "memory_free": "33%",
+      "i": 34,
+      "phase": "repeat",
+      "cmd_id": 4,
+      "prompt_tokens": 1600,
+      "prompt_cached_tokens": 1596,
+      "output_tokens": 39,
+      "total_ms": 1923.0,
+      "error": null
+    },
+    {
+      "label": "after_req_35",
+      "t": 1797618853.892,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523493844,
+          "size_gb": 10.523,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2958.5,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.3
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.2
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2897.1
+        }
+      ],
+      "memory_free": "32%",
+      "i": 35,
+      "phase": "repeat",
+      "cmd_id": 5,
+      "prompt_tokens": 1602,
+      "prompt_cached_tokens": 1598,
+      "output_tokens": 26,
+      "total_ms": 1338.9,
+      "error": null
+    },
+    {
+      "label": "after_req_36",
+      "t": 1797618855.239,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523493844,
+          "size_gb": 10.523,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2958.5,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.3
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.2
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2897.1
+        }
+      ],
+      "memory_free": "33%",
+      "i": 36,
+      "phase": "repeat",
+      "cmd_id": 6,
+      "prompt_tokens": 1597,
+      "prompt_cached_tokens": 1593,
+      "output_tokens": 25,
+      "total_ms": 1287.5,
+      "error": null
+    },
+    {
+      "label": "after_req_37",
+      "t": 1797618856.722,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523657684,
+          "size_gb": 10.524,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2958.6,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.3
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.2
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2897.1
+        }
+      ],
+      "memory_free": "34%",
+      "i": 37,
+      "phase": "repeat",
+      "cmd_id": 7,
+      "prompt_tokens": 1602,
+      "prompt_cached_tokens": 1598,
+      "output_tokens": 29,
+      "total_ms": 1423.9,
+      "error": null
+    },
+    {
+      "label": "after_req_38",
+      "t": 1797618858.713,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523493844,
+          "size_gb": 10.523,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2959.0,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.3
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.2
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2897.5
+        }
+      ],
+      "memory_free": "33%",
+      "i": 38,
+      "phase": "repeat",
+      "cmd_id": 8,
+      "prompt_tokens": 1599,
+      "prompt_cached_tokens": 1595,
+      "output_tokens": 40,
+      "total_ms": 1931.3,
+      "error": null
+    },
+    {
+      "label": "after_req_39",
+      "t": 1797618861.436,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523493844,
+          "size_gb": 10.523,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2910.9,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.2
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2849.8
+        }
+      ],
+      "memory_free": "32%",
+      "i": 39,
+      "phase": "repeat",
+      "cmd_id": 9,
+      "prompt_tokens": 1606,
+      "prompt_cached_tokens": 1602,
+      "output_tokens": 55,
+      "total_ms": 2664.2,
+      "error": null
+    },
+    {
+      "label": "after_req_40",
+      "t": 1797618864.921,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523493844,
+          "size_gb": 10.523,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2911.0,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.2
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2849.8
+        }
+      ],
+      "memory_free": "34%",
+      "i": 40,
+      "phase": "repeat",
+      "cmd_id": 10,
+      "prompt_tokens": 1600,
+      "prompt_cached_tokens": 1596,
+      "output_tokens": 67,
+      "total_ms": 3424.4,
+      "error": null
+    },
+    {
+      "label": "idle_after_requests",
+      "t": 1797618864.955,
+      "ps": [
+        {
+          "name": "qwen3.5:9b-nvfp4",
+          "size": 10523493844,
+          "size_gb": 10.523,
+          "context_length": 32768
+        }
+      ],
+      "ollama_procs_rss_mb_total": 2911.0,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 26.0
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.2
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 2849.8
+        }
+      ],
+      "memory_free": "34%"
+    },
+    {
+      "label": "after_unload",
+      "t": 1797618866.598,
+      "ps": [],
+      "ollama_procs_rss_mb_total": 61.4,
+      "ollama_procs": [
+        {
+          "name": "Ollama",
+          "rss_mb": 25.9
+        },
+        {
+          "name": "ollama",
+          "rss_mb": 35.5
+        }
+      ],
+      "memory_free": "73%"
+    }
+  ],
+  "unload": {
+    "was_loaded": true,
+    "unloaded": true,
+    "method": "api/generate keep_alive=0"
+  },
+  "ollama_ps_cli_after_unload": "NAME    ID    SIZE    PROCESSOR    CONTEXT    RUNNER    UNTIL"
+}

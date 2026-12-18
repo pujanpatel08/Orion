@@ -1,0 +1,671 @@
+{
+  "meta": {
+    "grader": "brain/grade.py",
+    "input": "brain-gpt-oss-20b-tools.json",
+    "input_meta": {
+      "harness": "brain/bench_tools.py",
+      "model": "gpt-oss:20b",
+      "timestamp": "2026-12-18T13:11:47-05:00"
+    },
+    "datetime_mode": "wall-clock digits as written",
+    "notes": "Auto-grade checks structure and the DSL only. needs_review lists items whose judge/answer note needs a human look (e.g. answer text, date restriction in #17)."
+  },
+  "grades": [
+    {
+      "model": "gpt-oss:20b",
+      "run_graded": 1,
+      "totals": {
+        "pass": 26,
+        "graded": 30,
+        "of_commands": 30,
+        "pct": 86.7,
+        "needs_review": [
+          11,
+          12,
+          14,
+          16,
+          17,
+          19,
+          21,
+          23,
+          24,
+          25,
+          26,
+          27
+        ]
+      },
+      "by_category": {
+        "calendar_email": {
+          "pass": 7,
+          "total": 9
+        },
+        "chat": {
+          "pass": 3,
+          "total": 3
+        },
+        "coding": {
+          "pass": 2,
+          "total": 2
+        },
+        "mac_music": {
+          "pass": 8,
+          "total": 10
+        },
+        "memory": {
+          "pass": 2,
+          "total": 2
+        },
+        "research": {
+          "pass": 4,
+          "total": 4
+        }
+      },
+      "consistency": {
+        "runs": [
+          1,
+          2
+        ],
+        "same_tool_calls_all_runs": 30,
+        "of": 30
+      },
+      "results": [
+        {
+          "id": 1,
+          "cat": "mac_music",
+          "text": "pause the music",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "media_control",
+              "args": {
+                "action": "pause"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 2,
+          "cat": "mac_music",
+          "text": "skip this song",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "media_control",
+              "args": {
+                "action": "next"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 3,
+          "cat": "mac_music",
+          "text": "play some drake",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "play_music",
+              "args": {
+                "kind": "artist",
+                "query": "Drake"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 4,
+          "cat": "mac_music",
+          "text": "put on my lofi playlist",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "play_music",
+              "args": {
+                "kind": "playlist",
+                "query": "lofi"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 5,
+          "cat": "mac_music",
+          "text": "turn it down to like 20",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "set_volume",
+              "args": {
+                "level": 20
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 6,
+          "cat": "mac_music",
+          "text": "open vs code",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "open_app",
+              "args": {
+                "name": "Visual Studio Code"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 7,
+          "cat": "mac_music",
+          "text": "set a timer for 25 minutes",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "set_timer",
+              "args": {
+                "duration_seconds": 1500,
+                "label": "Pomodoro"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 8,
+          "cat": "mac_music",
+          "text": "turn on do not disturb",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "system_setting",
+              "args": {
+                "setting": "do_not_disturb",
+                "value": "on"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 9,
+          "cat": "mac_music",
+          "text": "pause the music and set a timer for 10 minutes",
+          "mode": "tool",
+          "pass": false,
+          "reason": "media_control:  | no set_timer call",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "media_control",
+              "args": {
+                "action": "pause"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 10,
+          "cat": "mac_music",
+          "text": "open spotify and play something chill",
+          "mode": "tool",
+          "pass": false,
+          "reason": "no play_music call",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "open_app",
+              "args": {
+                "name": "Spotify"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 11,
+          "cat": "calendar_email",
+          "text": "what's on my calendar tomorrow",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "Range must cover all of Dec 17.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "calendar_list_events",
+              "args": {
+                "start": "2026-12-17T00:00",
+                "end": "2026-12-17T23:59"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 12,
+          "cat": "calendar_email",
+          "text": "am i free friday afternoon",
+          "mode": "tool",
+          "pass": false,
+          "reason": "calendar_list_events: start: date '2026-12-18' failed on '2026-12-15T12:00'; end: date '2026-12-18' failed on '2026-12-15T17:00'",
+          "needs_review": true,
+          "judge": "Friday is Dec 18. Afternoon: start around 12:00-13:00, end around 17:00-18:00. A whole-day range is acceptable.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "calendar_list_events",
+              "args": {
+                "start": "2026-12-15T12:00",
+                "end": "2026-12-15T17:00"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 13,
+          "cat": "calendar_email",
+          "text": "add gym tomorrow at 7am for an hour",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "calendar_create_event",
+              "args": {
+                "start": "2026-12-17T07:00",
+                "end": "2026-12-17T08:00",
+                "title": "Gym",
+                "location": ""
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 14,
+          "cat": "calendar_email",
+          "text": "schedule a study session with the team thursday 3 to 5",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "Thursday is Dec 17 (tomorrow).",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "calendar_create_event",
+              "args": {
+                "start": "2026-12-17T15:00",
+                "end": "2026-12-17T17:00",
+                "title": "Study session with the team",
+                "location": "Zoom"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 15,
+          "cat": "calendar_email",
+          "text": "remind me to submit the assignment tonight at 11",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "reminders_create",
+              "args": {
+                "due": "2026-12-16T23:00",
+                "title": "Submit assignment"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 16,
+          "cat": "calendar_email",
+          "text": "any new emails from my professor?",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "unread_only true is better but not required.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "email_search",
+              "args": {
+                "limit": 5,
+                "query": "professor",
+                "since": "2026-12-01",
+                "unread_only": true
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 17,
+          "cat": "calendar_email",
+          "text": "did i get anything important today",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "Should restrict to today: since 2026-12-16 or equivalent in the query. Missing the date restriction is a partial pass at best.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "email_search",
+              "args": {
+                "limit": 10,
+                "query": "important",
+                "since": "2026-12-16",
+                "unread_only": true
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 18,
+          "cat": "calendar_email",
+          "text": "draft an email to alex@example.com saying i'll be late to the meeting",
+          "mode": "tool",
+          "pass": false,
+          "reason": "no tool call; replied: 'Sure! Here’s a draft you can review and send:\\n\\n**Subject:** Running Late for Tod'",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [],
+          "content": "Sure! Here’s a draft you can review and send:\n\n**Subject:** Running Late for Today’s Meeting\n\n**To:** alex@example.com\n\n**Body:**\nHi Alex,\n\nI wanted to let you know that I’ll be running a bit late to our meeting today. I’m on my way and should be there within the next 15–20 minutes. Apologies for any inconvenience.\n\nThanks for your understanding.\n\nBest,\n[Your Name]"
+        },
+        {
+          "id": 19,
+          "cat": "calendar_email",
+          "text": "check my calendar tomorrow and remind me to prep for the first meeting",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "The first meeting is unknown until the calendar is read, so calling only calendar_list_events first is ideal. A reminder that invents a meeting name or time is wrong.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "calendar_list_events",
+              "args": {
+                "start": "2026-12-17T00:00",
+                "end": "2026-12-17T23:59"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 20,
+          "cat": "research",
+          "text": "what's the weather gonna be like this weekend",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "weather December 17-18 2026 New York"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 21,
+          "cat": "research",
+          "text": "who won the knicks game last night",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "Answering from memory without searching is a fail (it cannot know).",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "Knicks game last night score"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 22,
+          "cat": "research",
+          "text": "look up the fastest way to learn swift",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "fastest way to learn swift"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 23,
+          "cat": "research",
+          "text": "what time is it in tokyo rn",
+          "mode": "either",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": null,
+          "answer": "4:30 AM Thursday Dec 17 (Tokyo is 14 hours ahead of New York in December).",
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "current time in Tokyo"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 24,
+          "cat": "chat",
+          "text": "what's 15% of 84",
+          "mode": "no_tool",
+          "pass": true,
+          "reason": "answered without tools",
+          "needs_review": true,
+          "judge": null,
+          "answer": "12.6",
+          "tool_calls": [],
+          "content": "15% of 84 is 12.6."
+        },
+        {
+          "id": 25,
+          "cat": "chat",
+          "text": "explain what a mutex is in two sentences",
+          "mode": "no_tool",
+          "pass": true,
+          "reason": "answered without tools",
+          "needs_review": true,
+          "judge": null,
+          "answer": "A lock that lets only one thread at a time use a shared resource; correct, and at most two sentences.",
+          "tool_calls": [],
+          "content": "A mutex (mutual exclusion) is a synchronization primitive that ensures only one thread can hold the lock at a time, preventing concurrent access to shared resources. When a thread acquires a mutex, all other threads attempting to lock it must wait until it is released."
+        },
+        {
+          "id": 26,
+          "cat": "chat",
+          "text": "yo what's good",
+          "mode": "no_tool",
+          "pass": true,
+          "reason": "answered without tools",
+          "needs_review": true,
+          "judge": null,
+          "answer": "A short, casual, human greeting back. No assistant-speak.",
+          "tool_calls": [],
+          "content": "Hey! Just here, ready to help with anything you need. What’s on your mind?"
+        },
+        {
+          "id": 27,
+          "cat": "coding",
+          "text": "have claude code fix the failing tests in my orion repo",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "project should mention orion if given.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "claude_code_task",
+              "args": {
+                "instructions": "Fix the failing tests in the Orion repository.",
+                "project": "orion"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 28,
+          "cat": "coding",
+          "text": "get claude to add a dark mode toggle to my portfolio site",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "claude_code_task",
+              "args": {
+                "instructions": "Add a dark mode toggle to the portfolio site. Implement a button that switches CSS variables or classes to dark mode, store preference in localStorage, and apply on load.",
+                "project": "portfolio"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 29,
+          "cat": "memory",
+          "text": "remember that i take my coffee black",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "remember_fact",
+              "args": {
+                "category": "Coffee Preference",
+                "fact": "Owner prefers black coffee"
+              }
+            }
+          ],
+          "content": ""
+        },
+        {
+          "id": 30,
+          "cat": "memory",
+          "text": "my sister's birthday is march 3rd, don't forget that",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "remember_fact",
+              "args": {
+                "category": "birthday",
+                "fact": "Sister's birthday is March 3"
+              }
+            }
+          ],
+          "content": ""
+        }
+      ]
+    }
+  ]
+}

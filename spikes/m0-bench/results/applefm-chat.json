@@ -1,0 +1,270 @@
+{
+  "meta": {
+    "harness": "applefm/afmbench chat",
+    "model": {
+      "id": "apple-fm-ondevice",
+      "variant": "AFM 3 Core Advanced",
+      "context_size_tokens": 8192,
+      "capabilities": {
+        "tool_calling": true,
+        "guided_generation": true,
+        "reasoning": false,
+        "vision": true
+      },
+      "availability": "available",
+      "os_version": "Version 27.3 (Build 26C62)",
+      "version_note": "The API exposes no model version; the OS build above identifies the model."
+    },
+    "timestamp": "2026-12-18T13:06:21-05:00",
+    "power": {
+      "source": "Battery Power",
+      "battery": "100%; discharging"
+    },
+    "machine": {
+      "hw_model": "Mac17,2",
+      "cpu_cores": 10,
+      "memory_gb": 24
+    },
+    "settings": {
+      "runs": 2,
+      "limit": null,
+      "prompts_run": 5,
+      "eval_dir": "~/Developer/Projects/Orion/spikes/m0-bench/eval",
+      "instructions": "prompts.json chat_system",
+      "sampling": "greedy",
+      "temperature": null,
+      "maximum_response_tokens": null,
+      "guardrails": "default",
+      "session": "fresh LanguageModelSession(model:instructions:) per prompt, no tools, no prewarm, streamResponse(to:options:)"
+    },
+    "cold_first_request_ms": 934.1,
+    "warmup": {
+      "prompt": "hey",
+      "ttft_ms": 803,
+      "total_ms": 934.1,
+      "error": null
+    },
+    "stream_shape": [
+      {
+        "run": 1,
+        "prompt_idx": 0,
+        "snapshots": 6,
+        "first_text_chars": 69,
+        "reply_chars": 115,
+        "last_snapshot_ms": 862.5
+      },
+      {
+        "run": 1,
+        "prompt_idx": 1,
+        "snapshots": 5,
+        "first_text_chars": 73,
+        "reply_chars": 103,
+        "last_snapshot_ms": 843.6
+      },
+      {
+        "run": 1,
+        "prompt_idx": 2,
+        "snapshots": 6,
+        "first_text_chars": 93,
+        "reply_chars": 174,
+        "last_snapshot_ms": 1042.7
+      },
+      {
+        "run": 1,
+        "prompt_idx": 3,
+        "snapshots": 7,
+        "first_text_chars": 61,
+        "reply_chars": 171,
+        "last_snapshot_ms": 1072.6
+      },
+      {
+        "run": 1,
+        "prompt_idx": 4,
+        "snapshots": 6,
+        "first_text_chars": 80,
+        "reply_chars": 136,
+        "last_snapshot_ms": 1044.8
+      },
+      {
+        "run": 2,
+        "prompt_idx": 0,
+        "snapshots": 6,
+        "first_text_chars": 69,
+        "reply_chars": 115,
+        "last_snapshot_ms": 863.2
+      },
+      {
+        "run": 2,
+        "prompt_idx": 1,
+        "snapshots": 5,
+        "first_text_chars": 73,
+        "reply_chars": 103,
+        "last_snapshot_ms": 833.1
+      },
+      {
+        "run": 2,
+        "prompt_idx": 2,
+        "snapshots": 6,
+        "first_text_chars": 93,
+        "reply_chars": 174,
+        "last_snapshot_ms": 1030.6
+      },
+      {
+        "run": 2,
+        "prompt_idx": 3,
+        "snapshots": 7,
+        "first_text_chars": 61,
+        "reply_chars": 171,
+        "last_snapshot_ms": 1065
+      },
+      {
+        "run": 2,
+        "prompt_idx": 4,
+        "snapshots": 6,
+        "first_text_chars": 80,
+        "reply_chars": 136,
+        "last_snapshot_ms": 1033.7
+      }
+    ],
+    "field_notes": {
+      "ttft_ms": "ms from just before streamResponse() to the first snapshot with non-whitespace text",
+      "first_sentence_ms": "first snapshot whose text has [.!?] followed by whitespace or end of text so far, or >= 12 words; if the stream ends with neither, total_ms",
+      "total_ms": "ms until the stream finished or threw",
+      "output_tokens": "session.usage.output.totalTokenCount after the stream; null when 0/unavailable or on error",
+      "decode_tps": "null: snapshots arrive in bursts (in the smoke test the first visible snapshot already held most of the reply), so decode time can't be separated from time to first text. output_tokens / total_ms is an end-to-end rate, not decode speed.",
+      "thinking": "no reasoning level is requested; snapshots are the reply text (ResponseStream<String>), so nothing to exclude"
+    }
+  },
+  "records": [
+    {
+      "model": "apple-fm-ondevice",
+      "run": 1,
+      "prompt_idx": 0,
+      "prompt": "long day. what should i eat for dinner, im lazy",
+      "ttft_ms": 829.5,
+      "first_sentence_ms": 829.5,
+      "total_ms": 862.6,
+      "output_tokens": 33,
+      "decode_tps": null,
+      "reply": "You’re lazy? Fine, let’s skip the cooking—how about frozen pizza? Don’t tell me you’re expecting something healthy.",
+      "error": null
+    },
+    {
+      "model": "apple-fm-ondevice",
+      "run": 1,
+      "prompt_idx": 1,
+      "prompt": "give me a quick pep talk, i have an exam in an hour",
+      "ttft_ms": 805.2,
+      "first_sentence_ms": 805.2,
+      "total_ms": 843.6,
+      "output_tokens": 37,
+      "decode_tps": null,
+      "reply": "You’ve put in the work—now stop second-guessing and just show up. An hour is nothing when you’re ready.",
+      "error": null
+    },
+    {
+      "model": "apple-fm-ondevice",
+      "run": 1,
+      "prompt_idx": 2,
+      "prompt": "how would you explain recursion to a friend who doesn't code",
+      "ttft_ms": 946.5,
+      "first_sentence_ms": 946.5,
+      "total_ms": 1042.8,
+      "output_tokens": 43,
+      "decode_tps": null,
+      "reply": "Imagine a Russian nesting doll—each one opens to another, and that keeps going forever. That’s recursion: a problem that solves itself by calling a smaller version of itself.",
+      "error": null
+    },
+    {
+      "model": "apple-fm-ondevice",
+      "run": 1,
+      "prompt_idx": 3,
+      "prompt": "tell me something cool about the orion constellation",
+      "ttft_ms": 784.6,
+      "first_sentence_ms": 947.1,
+      "total_ms": 1072.7,
+      "output_tokens": 51,
+      "decode_tps": null,
+      "reply": "Orion’s belt isn’t just stars—it’s a straight shot to some of the most massive objects in the sky. I’ve seen people argue it’s just a pattern, but it’s way more than that.",
+      "error": null
+    },
+    {
+      "model": "apple-fm-ondevice",
+      "run": 1,
+      "prompt_idx": 4,
+      "prompt": "i bombed my interview today",
+      "ttft_ms": 942.2,
+      "first_sentence_ms": 942.2,
+      "total_ms": 1044.8,
+      "output_tokens": 39,
+      "decode_tps": null,
+      "reply": "That stinks—no one deserves that after putting in the work. Let’s not pretend it was all your fault; the room might’ve been against you.",
+      "error": null
+    },
+    {
+      "model": "apple-fm-ondevice",
+      "run": 2,
+      "prompt_idx": 0,
+      "prompt": "long day. what should i eat for dinner, im lazy",
+      "ttft_ms": 829.6,
+      "first_sentence_ms": 829.6,
+      "total_ms": 863.2,
+      "output_tokens": 33,
+      "decode_tps": null,
+      "reply": "You’re lazy? Fine, let’s skip the cooking—how about frozen pizza? Don’t tell me you’re expecting something healthy.",
+      "error": null
+    },
+    {
+      "model": "apple-fm-ondevice",
+      "run": 2,
+      "prompt_idx": 1,
+      "prompt": "give me a quick pep talk, i have an exam in an hour",
+      "ttft_ms": 793.8,
+      "first_sentence_ms": 793.8,
+      "total_ms": 833.1,
+      "output_tokens": 37,
+      "decode_tps": null,
+      "reply": "You’ve put in the work—now stop second-guessing and just show up. An hour is nothing when you’re ready.",
+      "error": null
+    },
+    {
+      "model": "apple-fm-ondevice",
+      "run": 2,
+      "prompt_idx": 2,
+      "prompt": "how would you explain recursion to a friend who doesn't code",
+      "ttft_ms": 935.2,
+      "first_sentence_ms": 935.2,
+      "total_ms": 1030.6,
+      "output_tokens": 43,
+      "decode_tps": null,
+      "reply": "Imagine a Russian nesting doll—each one opens to another, and that keeps going forever. That’s recursion: a problem that solves itself by calling a smaller version of itself.",
+      "error": null
+    },
+    {
+      "model": "apple-fm-ondevice",
+      "run": 2,
+      "prompt_idx": 3,
+      "prompt": "tell me something cool about the orion constellation",
+      "ttft_ms": 777.8,
+      "first_sentence_ms": 940.5,
+      "total_ms": 1065,
+      "output_tokens": 51,
+      "decode_tps": null,
+      "reply": "Orion’s belt isn’t just stars—it’s a straight shot to some of the most massive objects in the sky. I’ve seen people argue it’s just a pattern, but it’s way more than that.",
+      "error": null
+    },
+    {
+      "model": "apple-fm-ondevice",
+      "run": 2,
+      "prompt_idx": 4,
+      "prompt": "i bombed my interview today",
+      "ttft_ms": 933.6,
+      "first_sentence_ms": 933.6,
+      "total_ms": 1033.7,
+      "output_tokens": 39,
+      "decode_tps": null,
+      "reply": "That stinks—no one deserves that after putting in the work. Let’s not pretend it was all your fault; the room might’ve been against you.",
+      "error": null
+    }
+  ]
+}

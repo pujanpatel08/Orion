@@ -1,0 +1,42 @@
+=== start: 2026-12-18T13:08:55-0500
+--- pmset -g batt
+Now drawing from 'Battery Power'
+ -InternalBattery-0 (id=23330915)	100%; discharging; 7:55 remaining present: true
+--- cpu
+Apple M5
+25769803776
+--- memory_pressure
+System-wide memory free percentage: 80%
+--- ollama --version
+ollama version is 0.40.24
+--- ollama ps
+NAME    ID    SIZE    PROCESSOR    CONTEXT    RUNNER    UNTIL 
+--- top 5 CPU processes
+  PID  %CPU %MEM COMM
+17276   4.7  1.1 claude
+38015   3.8  0.0 zsh
+  447   3.4  0.0 trustd
+  647   3.4  0.1 trustd
+11787   3.4  2.8 Claude Helper (Renderer)
+
+=== end: 2026-12-18T13:13:59-0500
+--- pmset -g batt
+Now drawing from 'Battery Power'
+ -InternalBattery-0 (id=23330915)	100%; discharging; 7:05 remaining present: true
+--- cpu
+Apple M5
+25769803776
+--- memory_pressure
+System-wide memory free percentage: 76%
+--- ollama --version
+ollama version is 0.40.24
+--- ollama ps
+NAME    ID    SIZE    PROCESSOR    CONTEXT    RUNNER    UNTIL 
+--- top 5 CPU processes
+  PID  %CPU %MEM COMM
+  419   8.1  0.1 runningboardd
+  415   5.1  0.0 tccd
+  502   4.0  0.0 syspolicyd
+  447   3.1  0.0 trustd
+75352   2.6  0.0 macmon
+

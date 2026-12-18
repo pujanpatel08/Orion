@@ -1,0 +1,9 @@
+[project]
+name = "m0-bench-brain"
+version = "0.0.0"
+description = "Throwaway M0 benchmark harness for the Ollama models (not product code)"
+requires-python = ">=3.14"
+dependencies = ["httpx>=0.28"]
+
+[tool.uv]
+package = false

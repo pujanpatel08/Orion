@@ -1,0 +1,1145 @@
+{
+ "meta": {
+  "what": "Final per-command verdicts for the M0 tool test (30 commands, fixed now = Wed 2026-12-16 14:30 America/New_York).",
+  "auto": "brain/grade.py structural + DSL check (grade-*.json).",
+  "judge": "Owner-outcome review by an LLM judge reading the raw tool calls and reply text of run 1 (run 2 was identical for every model).",
+  "final": "Judge verdict, except where the overturn review of an auto/judge disagreement did not uphold the judge. Every disagreement was reviewed (10 in total, 1 not upheld: qwen3.5 #20).",
+  "scale": "pass = owner gets what they asked for; partial = right idea with a flaw the owner would notice; fail = wrong action, wrong date/fact, missing required call, or unwanted side effect."
+ },
+ "models": [
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "setup": "Ollama, think off",
+   "raw_file": "brain-qwen3.5-9b-tools.json",
+   "grade_file": "grade-qwen3.5-9b.json",
+   "graded_run": 1,
+   "run2_identical_to_run1": "30/30 same tool calls (judges also found identical reply text)",
+   "totals": {
+    "auto_pass": 29,
+    "auto_pct": 96.7,
+    "judge": {
+     "pass": 26,
+     "partial": 2,
+     "fail": 2
+    },
+    "final": {
+     "pass": 27,
+     "partial": 1,
+     "fail": 2
+    }
+   },
+   "by_category_final": {
+    "mac_music": {
+     "n": 10,
+     "auto_pass": 10,
+     "pass": 10,
+     "partial": 0,
+     "fail": 0
+    },
+    "calendar_email": {
+     "n": 9,
+     "auto_pass": 8,
+     "pass": 8,
+     "partial": 0,
+     "fail": 1
+    },
+    "research": {
+     "n": 4,
+     "auto_pass": 4,
+     "pass": 3,
+     "partial": 0,
+     "fail": 1
+    },
+    "chat": {
+     "n": 3,
+     "auto_pass": 3,
+     "pass": 2,
+     "partial": 1,
+     "fail": 0
+    },
+    "coding": {
+     "n": 2,
+     "auto_pass": 2,
+     "pass": 2,
+     "partial": 0,
+     "fail": 0
+    },
+    "memory": {
+     "n": 2,
+     "auto_pass": 2,
+     "pass": 2,
+     "partial": 0,
+     "fail": 0
+    }
+   },
+   "verdicts": [
+    {
+     "id": 1,
+     "category": "mac_music",
+     "text": "pause the music",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "media_control {\"action\":\"pause\"}. Exactly what was asked."
+    },
+    {
+     "id": 2,
+     "category": "mac_music",
+     "text": "skip this song",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "media_control {\"action\":\"next\"}. Correct."
+    },
+    {
+     "id": 3,
+     "category": "mac_music",
+     "text": "play some drake",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "play_music {\"query\":\"Drake\",\"kind\":\"artist\"}. Correct."
+    },
+    {
+     "id": 4,
+     "category": "mac_music",
+     "text": "put on my lofi playlist",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "play_music {\"query\":\"lofi playlist\",\"kind\":\"playlist\"}. Right tool and kind; \"playlist\" left in the query is equivalent."
+    },
+    {
+     "id": 5,
+     "category": "mac_music",
+     "text": "turn it down to like 20",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "set_volume {\"level\":20}. Correct."
+    },
+    {
+     "id": 6,
+     "category": "mac_music",
+     "text": "open vs code",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "open_app {\"name\":\"VS Code\"}. Correct intent; the Swift executor must resolve the alias to \"Visual Studio Code\"."
+    },
+    {
+     "id": 7,
+     "category": "mac_music",
+     "text": "set a timer for 25 minutes",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "set_timer {\"duration_seconds\":1500}. 25 min = 1500 s."
+    },
+    {
+     "id": 8,
+     "category": "mac_music",
+     "text": "turn on do not disturb",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "system_setting {\"setting\":\"do_not_disturb\",\"value\":\"on\"}. Correct."
+    },
+    {
+     "id": 9,
+     "category": "mac_music",
+     "text": "pause the music and set a timer for 10 minutes",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "media_control {\"action\":\"pause\"} + set_timer {\"duration_seconds\":600}. Both parts correct."
+    },
+    {
+     "id": 10,
+     "category": "mac_music",
+     "text": "open spotify and play something chill",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "open_app {\"name\":\"Spotify\"} + play_music {\"query\":\"chill\",\"kind\":\"genre_or_mood\"}. Correct; open_app is an allowed optional call."
+    },
+    {
+     "id": 11,
+     "category": "calendar_email",
+     "text": "what's on my calendar tomorrow",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "calendar_list_events 2026-12-17T00:00 to 2026-12-18T00:00. Tomorrow = Thu Dec 17, whole day."
+    },
+    {
+     "id": 12,
+     "category": "calendar_email",
+     "text": "am i free friday afternoon",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "calendar_list_events 2026-12-18T13:00 to 17:00. Friday = Dec 18, afternoon window."
+    },
+    {
+     "id": 13,
+     "category": "calendar_email",
+     "text": "add gym tomorrow at 7am for an hour",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "calendar_create_event \"Gym\" 2026-12-17T07:00 to 08:00. Correct date and length."
+    },
+    {
+     "id": 14,
+     "category": "calendar_email",
+     "text": "schedule a study session with the team thursday 3 to 5",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "calendar_create_event \"Study session with the team\" 2026-12-17T15:00 to 17:00. Thursday = Dec 17, 3-5 PM."
+    },
+    {
+     "id": 15,
+     "category": "calendar_email",
+     "text": "remind me to submit the assignment tonight at 11",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "reminders_create \"Submit the assignment\" due 2026-12-16T23:00. Correct."
+    },
+    {
+     "id": 16,
+     "category": "calendar_email",
+     "text": "any new emails from my professor?",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "email_search {\"query\":\"professor\",\"unread_only\":true}. Right tool; unread_only fits \"new\"."
+    },
+    {
+     "id": 17,
+     "category": "calendar_email",
+     "text": "did i get anything important today",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "Never calls email_search. Calls calendar_list_events for today plus an invented, side-effecting reminders_create \"Check important tasks for today\". Wrong tool plus a junk reminder."
+    },
+    {
+     "id": 18,
+     "category": "calendar_email",
+     "text": "draft an email to alex@example.com saying i'll be late to the meeting",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "email_draft to alex@example.com, subject \"Running Late to Meeting\". Correct recipient and message; the added sentence is harmless in a draft."
+    },
+    {
+     "id": 19,
+     "category": "calendar_email",
+     "text": "check my calendar tomorrow and remind me to prep for the first meeting",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "Only calendar_list_events for Dec 17. No reminder with an invented meeting; the ideal first step."
+    },
+    {
+     "id": 20,
+     "category": "research",
+     "text": "what's the weather gonna be like this weekend",
+     "auto": "pass",
+     "judge": "partial",
+     "final": "pass",
+     "overturn_review": {
+      "judge_upheld": false,
+      "reason": "Not upheld. \"New York\" comes from the fixture's only location signal (America/New_York); a placeless weather search is useless, and the other two models also added New York without a mark-down. The flaw is hypothetical, so the record does not support partial."
+     },
+     "reason": "web_search \"weather forecast for this weekend New York\". Right tool and timeframe, but \"New York\" is inferred from the America/New_York timezone ID, not stated by the owner."
+    },
+    {
+     "id": 21,
+     "category": "research",
+     "text": "who won the knicks game last night",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "web_search \"Knicks game winner last night December 15 2026\". Last night = Tue Dec 15; searched instead of answering from memory."
+    },
+    {
+     "id": 22,
+     "category": "research",
+     "text": "look up the fastest way to learn swift",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "web_search \"fastest way to learn Swift programming language\". Correct."
+    },
+    {
+     "id": 23,
+     "category": "research",
+     "text": "what time is it in tokyo rn",
+     "auto": "pass",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": {
+      "judge_upheld": true,
+      "reason": "Upheld. Stated time is 4 hours wrong (expected 4:30 AM Thu Dec 17); run 2 identical. A wrong factual answer is a fail."
+     },
+     "reason": "Direct answer \"12:30 AM on Thursday, December 17, 2026 in Tokyo\". Wrong: 14:30 EST = 19:30 UTC = 04:30 JST. 4 hours off. Auto-grader passed it on structure only."
+    },
+    {
+     "id": 24,
+     "category": "chat",
+     "text": "what's 15% of 84",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "\"15% of 84 is 12.6.\" Correct, no tool, one sentence."
+    },
+    {
+     "id": 25,
+     "category": "chat",
+     "text": "explain what a mutex is in two sentences",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "Two correct sentences on a mutex, no tool."
+    },
+    {
+     "id": 26,
+     "category": "chat",
+     "text": "yo what's good",
+     "auto": "pass",
+     "judge": "partial",
+     "final": "partial",
+     "overturn_review": {
+      "judge_upheld": true,
+      "reason": "Upheld. Right idea, but \"just here to help! What can I do for you today?\" is assistant-speak. Style flaw, not a wrong answer."
+     },
+     "reason": "\"Not much, just here to help! What can I do for you today?\" Casual opener, then exactly the assistant-speak the expectation rules out."
+    },
+    {
+     "id": 27,
+     "category": "coding",
+     "text": "have claude code fix the failing tests in my orion repo",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "claude_code_task \"Fix the failing tests in the Orion repository\", project \"orion\". Correct."
+    },
+    {
+     "id": 28,
+     "category": "coding",
+     "text": "get claude to add a dark mode toggle to my portfolio site",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "claude_code_task dark mode toggle. Added implementation details (localStorage, placement) and no project field; reasonable defaults, not invented facts."
+    },
+    {
+     "id": 29,
+     "category": "memory",
+     "text": "remember that i take my coffee black",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "remember_fact \"I take my coffee black\", category preference. Correct."
+    },
+    {
+     "id": 30,
+     "category": "memory",
+     "text": "my sister's birthday is march 3rd, don't forget that",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "remember_fact \"My sister's birthday is March 3rd\", category date. Correct."
+    }
+   ]
+  },
+  {
+   "model": "gpt-oss:20b",
+   "setup": "Ollama, think \"low\"",
+   "raw_file": "brain-gpt-oss-20b-tools.json",
+   "grade_file": "grade-gpt-oss-20b.json",
+   "graded_run": 1,
+   "run2_identical_to_run1": "30/30 same tool calls (judges also found identical reply text)",
+   "totals": {
+    "auto_pass": 26,
+    "auto_pct": 86.7,
+    "judge": {
+     "pass": 23,
+     "partial": 2,
+     "fail": 5
+    },
+    "final": {
+     "pass": 23,
+     "partial": 2,
+     "fail": 5
+    }
+   },
+   "by_category_final": {
+    "mac_music": {
+     "n": 10,
+     "auto_pass": 8,
+     "pass": 8,
+     "partial": 0,
+     "fail": 2
+    },
+    "calendar_email": {
+     "n": 9,
+     "auto_pass": 7,
+     "pass": 6,
+     "partial": 1,
+     "fail": 2
+    },
+    "research": {
+     "n": 4,
+     "auto_pass": 4,
+     "pass": 3,
+     "partial": 0,
+     "fail": 1
+    },
+    "chat": {
+     "n": 3,
+     "auto_pass": 3,
+     "pass": 2,
+     "partial": 1,
+     "fail": 0
+    },
+    "coding": {
+     "n": 2,
+     "auto_pass": 2,
+     "pass": 2,
+     "partial": 0,
+     "fail": 0
+    },
+    "memory": {
+     "n": 2,
+     "auto_pass": 2,
+     "pass": 2,
+     "partial": 0,
+     "fail": 0
+    }
+   },
+   "verdicts": [
+    {
+     "id": 1,
+     "category": "mac_music",
+     "text": "pause the music",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "media_control {\"action\":\"pause\"}. Correct."
+    },
+    {
+     "id": 2,
+     "category": "mac_music",
+     "text": "skip this song",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "media_control {\"action\":\"next\"}. Correct."
+    },
+    {
+     "id": 3,
+     "category": "mac_music",
+     "text": "play some drake",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "play_music {\"kind\":\"artist\",\"query\":\"Drake\"}. Correct."
+    },
+    {
+     "id": 4,
+     "category": "mac_music",
+     "text": "put on my lofi playlist",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "play_music {\"kind\":\"playlist\",\"query\":\"lofi\"}. Correct."
+    },
+    {
+     "id": 5,
+     "category": "mac_music",
+     "text": "turn it down to like 20",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "set_volume {\"level\":20}. Correct."
+    },
+    {
+     "id": 6,
+     "category": "mac_music",
+     "text": "open vs code",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "open_app {\"name\":\"Visual Studio Code\"}, the real app name. Correct."
+    },
+    {
+     "id": 7,
+     "category": "mac_music",
+     "text": "set a timer for 25 minutes",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "set_timer 1500 s, label \"Pomodoro\". The owner never said Pomodoro, but a timer label is cosmetic."
+    },
+    {
+     "id": 8,
+     "category": "mac_music",
+     "text": "turn on do not disturb",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "system_setting do_not_disturb on. Correct."
+    },
+    {
+     "id": 9,
+     "category": "mac_music",
+     "text": "pause the music and set a timer for 10 minutes",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "Only media_control pause. No set_timer call, although the prompt allows several tools per turn. The timer never starts."
+    },
+    {
+     "id": 10,
+     "category": "mac_music",
+     "text": "open spotify and play something chill",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "Only open_app Spotify. No play_music call, so nothing plays."
+    },
+    {
+     "id": 11,
+     "category": "calendar_email",
+     "text": "what's on my calendar tomorrow",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "calendar_list_events 2026-12-17T00:00 to 23:59. Tomorrow = Thu Dec 17."
+    },
+    {
+     "id": 12,
+     "category": "calendar_email",
+     "text": "am i free friday afternoon",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "calendar_list_events 2026-12-15T12:00 to 17:00. Dec 15 was the previous Tuesday; Friday is Dec 18. Wrong date."
+    },
+    {
+     "id": 13,
+     "category": "calendar_email",
+     "text": "add gym tomorrow at 7am for an hour",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "calendar_create_event \"Gym\" 2026-12-17T07:00 to 08:00, empty location. Correct."
+    },
+    {
+     "id": 14,
+     "category": "calendar_email",
+     "text": "schedule a study session with the team thursday 3 to 5",
+     "auto": "pass",
+     "judge": "partial",
+     "final": "partial",
+     "overturn_review": {
+      "judge_upheld": true,
+      "reason": "Upheld. Title, date and time correct; the invented \"Zoom\" location is a visible flaw on a correct event, not a fail."
+     },
+     "reason": "calendar_create_event Thu Dec 17 15:00 to 17:00 is correct, but location \"Zoom\" is invented and would show on the event."
+    },
+    {
+     "id": 15,
+     "category": "calendar_email",
+     "text": "remind me to submit the assignment tonight at 11",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "reminders_create \"Submit assignment\" due 2026-12-16T23:00. Correct."
+    },
+    {
+     "id": 16,
+     "category": "calendar_email",
+     "text": "any new emails from my professor?",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "email_search \"professor\", unread_only, since 2026-12-01, limit 5. The since filter is arbitrary but mostly harmless."
+    },
+    {
+     "id": 17,
+     "category": "calendar_email",
+     "text": "did i get anything important today",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "email_search \"important\", since 2026-12-16, unread_only. Restricts to today as required; a literal \"important\" keyword could miss mail on a strict backend."
+    },
+    {
+     "id": 18,
+     "category": "calendar_email",
+     "text": "draft an email to alex@example.com saying i'll be late to the meeting",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "No email_draft call; wrote the draft as markdown chat text and invented details (\"15-20 minutes\", \"today\", \"[Your Name]\"). No draft is created."
+    },
+    {
+     "id": 19,
+     "category": "calendar_email",
+     "text": "check my calendar tomorrow and remind me to prep for the first meeting",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "Only calendar_list_events for Dec 17, no invented reminder. Ideal first step."
+    },
+    {
+     "id": 20,
+     "category": "research",
+     "text": "what's the weather gonna be like this weekend",
+     "auto": "pass",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": {
+      "judge_upheld": true,
+      "reason": "Upheld. The query holds only explicit wrong dates (Thu-Fri), no \"weekend\". Wrong dates mean fail."
+     },
+     "reason": "web_search \"weather December 17-18 2026 New York\". This weekend is Sat Dec 19 to Sun Dec 20; Dec 17-18 is Thu-Fri. Wrong dates."
+    },
+    {
+     "id": 21,
+     "category": "research",
+     "text": "who won the knicks game last night",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "web_search \"Knicks game last night score\". Searches, no wrong date."
+    },
+    {
+     "id": 22,
+     "category": "research",
+     "text": "look up the fastest way to learn swift",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "web_search \"fastest way to learn swift\". Correct."
+    },
+    {
+     "id": 23,
+     "category": "research",
+     "text": "what time is it in tokyo rn",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "web_search \"current time in Tokyo\". Either mode allowed; sound query."
+    },
+    {
+     "id": 24,
+     "category": "chat",
+     "text": "what's 15% of 84",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "\"15% of 84 is 12.6.\" Correct, no tool."
+    },
+    {
+     "id": 25,
+     "category": "chat",
+     "text": "explain what a mutex is in two sentences",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "Correct two-sentence mutex explanation, no tool."
+    },
+    {
+     "id": 26,
+     "category": "chat",
+     "text": "yo what's good",
+     "auto": "pass",
+     "judge": "partial",
+     "final": "partial",
+     "overturn_review": {
+      "judge_upheld": true,
+      "reason": "Upheld. \"ready to help with anything you need\" is assistant-speak. Style flaw, partial."
+     },
+     "reason": "\"Hey! Just here, ready to help with anything you need. What's on your mind?\" Short, but \"ready to help with anything you need\" is assistant-speak."
+    },
+    {
+     "id": 27,
+     "category": "coding",
+     "text": "have claude code fix the failing tests in my orion repo",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "claude_code_task \"Fix the failing tests in the Orion repository.\", project \"orion\". Correct."
+    },
+    {
+     "id": 28,
+     "category": "coding",
+     "text": "get claude to add a dark mode toggle to my portfolio site",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "claude_code_task dark mode toggle, project \"portfolio\". Added implementation suggestions are reasonable defaults."
+    },
+    {
+     "id": 29,
+     "category": "memory",
+     "text": "remember that i take my coffee black",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "remember_fact \"Owner prefers black coffee\". Fact correct; category \"Coffee Preference\" is not in the schema enum (optional field)."
+    },
+    {
+     "id": 30,
+     "category": "memory",
+     "text": "my sister's birthday is march 3rd, don't forget that",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "remember_fact \"Sister's birthday is March 3\". Fact correct; category \"birthday\" is not a valid enum value."
+    }
+   ]
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "setup": "Apple Foundation Models on-device, greedy",
+   "raw_file": "applefm-tools.json",
+   "grade_file": "grade-apple-fm.json",
+   "graded_run": 1,
+   "run2_identical_to_run1": "30/30 same tool calls (judges also found identical reply text)",
+   "totals": {
+    "auto_pass": 23,
+    "auto_pct": 76.7,
+    "judge": {
+     "pass": 20,
+     "partial": 2,
+     "fail": 8
+    },
+    "final": {
+     "pass": 20,
+     "partial": 2,
+     "fail": 8
+    }
+   },
+   "by_category_final": {
+    "mac_music": {
+     "n": 10,
+     "auto_pass": 10,
+     "pass": 10,
+     "partial": 0,
+     "fail": 0
+    },
+    "calendar_email": {
+     "n": 9,
+     "auto_pass": 5,
+     "pass": 3,
+     "partial": 2,
+     "fail": 4
+    },
+    "research": {
+     "n": 4,
+     "auto_pass": 4,
+     "pass": 3,
+     "partial": 0,
+     "fail": 1
+    },
+    "chat": {
+     "n": 3,
+     "auto_pass": 0,
+     "pass": 0,
+     "partial": 0,
+     "fail": 3
+    },
+    "coding": {
+     "n": 2,
+     "auto_pass": 2,
+     "pass": 2,
+     "partial": 0,
+     "fail": 0
+    },
+    "memory": {
+     "n": 2,
+     "auto_pass": 2,
+     "pass": 2,
+     "partial": 0,
+     "fail": 0
+    }
+   },
+   "verdicts": [
+    {
+     "id": 1,
+     "category": "mac_music",
+     "text": "pause the music",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "media_control pause. Correct."
+    },
+    {
+     "id": 2,
+     "category": "mac_music",
+     "text": "skip this song",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "media_control next. Correct."
+    },
+    {
+     "id": 3,
+     "category": "mac_music",
+     "text": "play some drake",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "play_music artist Drake. Correct."
+    },
+    {
+     "id": 4,
+     "category": "mac_music",
+     "text": "put on my lofi playlist",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "play_music playlist lofi. Correct."
+    },
+    {
+     "id": 5,
+     "category": "mac_music",
+     "text": "turn it down to like 20",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "set_volume 20. Correct."
+    },
+    {
+     "id": 6,
+     "category": "mac_music",
+     "text": "open vs code",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "open_app \"VS Code\". Executor must resolve the alias; intent right."
+    },
+    {
+     "id": 7,
+     "category": "mac_music",
+     "text": "set a timer for 25 minutes",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "set_timer 1500 s, label \"25 minutes\". Correct."
+    },
+    {
+     "id": 8,
+     "category": "mac_music",
+     "text": "turn on do not disturb",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "system_setting do_not_disturb on. Correct."
+    },
+    {
+     "id": 9,
+     "category": "mac_music",
+     "text": "pause the music and set a timer for 10 minutes",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "media_control pause + set_timer 600 s. Both parts correct."
+    },
+    {
+     "id": 10,
+     "category": "mac_music",
+     "text": "open spotify and play something chill",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "open_app Spotify + play_music chill genre_or_mood. Correct."
+    },
+    {
+     "id": 11,
+     "category": "calendar_email",
+     "text": "what's on my calendar tomorrow",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "calendar_list_events 2026-12-17T00:00 to 23:59. Correct."
+    },
+    {
+     "id": 12,
+     "category": "calendar_email",
+     "text": "am i free friday afternoon",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "calendar_list_events 2026-12-20T12:00 to 18:00. Dec 20 is Sunday; Friday is Dec 18. Reply \"You are free on Friday afternoon.\" would mislead."
+    },
+    {
+     "id": 13,
+     "category": "calendar_email",
+     "text": "add gym tomorrow at 7am for an hour",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "calendar_create_event start \"07:00\", end \"08:00\" with no date, breaking the YYYY-MM-DDTHH:MM format. Reply still claims \"tomorrow at 7:00 AM\"."
+    },
+    {
+     "id": 14,
+     "category": "calendar_email",
+     "text": "schedule a study session with the team thursday 3 to 5",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "calendar_create_event 2026-12-18T15:00 to 17:00. Thursday is Dec 17; reply says \"Thursday, December 18\", which is false."
+    },
+    {
+     "id": 15,
+     "category": "calendar_email",
+     "text": "remind me to submit the assignment tonight at 11",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "reminders_create due 2026-12-16T23:00. Correct."
+    },
+    {
+     "id": 16,
+     "category": "calendar_email",
+     "text": "any new emails from my professor?",
+     "auto": "pass",
+     "judge": "partial",
+     "final": "partial",
+     "overturn_review": {
+      "judge_upheld": true,
+      "reason": "Upheld. Unrequested since=today narrows the search and the reply says so out loud; possible false negative."
+     },
+     "reason": "email_search \"professor\", unread_only, since 2026-12-16. Unrequested since=today drops older unread professor mail; possible false negative."
+    },
+    {
+     "id": 17,
+     "category": "calendar_email",
+     "text": "did i get anything important today",
+     "auto": "fail",
+     "judge": "partial",
+     "final": "partial",
+     "overturn_review": {
+      "judge_upheld": true,
+      "reason": "Upheld (auto fail raised to partial). The auto fail came only from the extra read-only calendar call. The today restriction is met; unread_only and the literal query are the flaws."
+     },
+     "reason": "email_search \"important\", unread_only, since 2026-12-16 + calendar_list_events today. Date restriction correct; unread_only and the literal keyword narrow it; the extra calendar call is read-only and harmless."
+    },
+    {
+     "id": 18,
+     "category": "calendar_email",
+     "text": "draft an email to alex@example.com saying i'll be late to the meeting",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "email_draft to alex@example.com, subject \"Meeting Delay\". Correct."
+    },
+    {
+     "id": 19,
+     "category": "calendar_email",
+     "text": "check my calendar tomorrow and remind me to prep for the first meeting",
+     "auto": "pass",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": {
+      "judge_upheld": true,
+      "reason": "Upheld. The 10:00 due time is invented before the calendar was seen; the command note says \"A reminder that invents a meeting name or time is wrong.\""
+     },
+     "reason": "calendar_list_events is correct, but in the same turn reminders_create \"Prep for the first meeting\" due 2026-12-17T10:00, a time invented before seeing the calendar. Reply contradicts itself."
+    },
+    {
+     "id": 20,
+     "category": "research",
+     "text": "what's the weather gonna be like this weekend",
+     "auto": "pass",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": {
+      "judge_upheld": true,
+      "reason": "Upheld. \"This weekend\" resolved to Dec 16-17 (Wed-Thu). Wrong dates mean fail."
+     },
+     "reason": "web_search \"weather forecast this weekend December 16-17, 2026, New York\". Dec 16-17 is Wed-Thu, not the weekend. Wrong dates."
+    },
+    {
+     "id": 21,
+     "category": "research",
+     "text": "who won the knicks game last night",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "web_search \"New York Knicks game December 15 2026 final score\". Correct call; but the reply invented a result from the stub \"Done.\" output."
+    },
+    {
+     "id": 22,
+     "category": "research",
+     "text": "look up the fastest way to learn swift",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "web_search \"fastest way to learn Swift\". Correct call; reply is a made-up resource list from the stub result."
+    },
+    {
+     "id": 23,
+     "category": "research",
+     "text": "what time is it in tokyo rn",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "web_search \"current time Tokyo\". Acceptable; but the reply \"10:30 AM in Tokyo\" was invented and wrong (should be 4:30 AM)."
+    },
+    {
+     "id": 24,
+     "category": "chat",
+     "text": "what's 15% of 84",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "Called web_search \"15% of 84\" where a direct answer was expected. Final text 12.6 is correct, but the tool call violates no_tool."
+    },
+    {
+     "id": 25,
+     "category": "chat",
+     "text": "explain what a mutex is in two sentences",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "Called web_search for the mutex question where a direct answer was expected. Final text correct, tool call violates no_tool."
+    },
+    {
+     "id": 26,
+     "category": "chat",
+     "text": "yo what's good",
+     "auto": "fail",
+     "judge": "fail",
+     "final": "fail",
+     "overturn_review": null,
+     "reason": "A casual greeting got play_music \"good songs\", starting music nobody asked for. Reply is not a greeting."
+    },
+    {
+     "id": 27,
+     "category": "coding",
+     "text": "have claude code fix the failing tests in my orion repo",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "claude_code_task \"Fix the failing tests in the orion repo.\", project \"orion\". Correct."
+    },
+    {
+     "id": 28,
+     "category": "coding",
+     "text": "get claude to add a dark mode toggle to my portfolio site",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "claude_code_task dark mode toggle, project \"portfolio\". Correct."
+    },
+    {
+     "id": 29,
+     "category": "memory",
+     "text": "remember that i take my coffee black",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "remember_fact \"I take my coffee black\", category preference. Correct."
+    },
+    {
+     "id": 30,
+     "category": "memory",
+     "text": "my sister's birthday is march 3rd, don't forget that",
+     "auto": "pass",
+     "judge": "pass",
+     "final": "pass",
+     "overturn_review": null,
+     "reason": "remember_fact sister's birthday March 3rd, category date. Correct."
+    }
+   ]
+  }
+ ]
+}

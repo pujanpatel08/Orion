@@ -1,0 +1,25 @@
+{
+  "about": "Test utterances for the M0 voice benchmark. 12 command texts copied from ../eval/commands.json (id = command id) plus 3 containing the wake name. Rendered to 16 kHz mono 16-bit WAV with macOS `say` by make_audio.sh. Synthetic speech is only a stand-in for the owner's voice. `ref` is the reference transcript (exactly the text `say` speaks).",
+  "voices": {
+    "daniel": {"say_voice": "Daniel", "locale": "en_GB"},
+    "samantha": {"say_voice": "Samantha", "locale": "en_US"},
+    "reed_us": {"say_voice": "Reed (English (US))", "locale": "en_US"}
+  },
+  "utterances": [
+    {"id": "c01", "command_id": 1,  "voice": "daniel",   "orion": false, "ref": "pause the music"},
+    {"id": "c03", "command_id": 3,  "voice": "samantha", "orion": false, "ref": "play some drake"},
+    {"id": "c05", "command_id": 5,  "voice": "reed_us",  "orion": false, "ref": "turn it down to like 20"},
+    {"id": "c07", "command_id": 7,  "voice": "daniel",   "orion": false, "ref": "set a timer for 25 minutes"},
+    {"id": "c08", "command_id": 8,  "voice": "samantha", "orion": false, "ref": "turn on do not disturb"},
+    {"id": "c13", "command_id": 13, "voice": "reed_us",  "orion": false, "ref": "add gym tomorrow at 7am for an hour"},
+    {"id": "c14", "command_id": 14, "voice": "daniel",   "orion": false, "ref": "schedule a study session with the team thursday 3 to 5"},
+    {"id": "c15", "command_id": 15, "voice": "samantha", "orion": false, "ref": "remind me to submit the assignment tonight at 11"},
+    {"id": "c16", "command_id": 16, "voice": "reed_us",  "orion": false, "ref": "any new emails from my professor?"},
+    {"id": "c20", "command_id": 20, "voice": "daniel",   "orion": false, "ref": "what's the weather gonna be like this weekend"},
+    {"id": "c25", "command_id": 25, "voice": "samantha", "orion": false, "ref": "explain what a mutex is in two sentences"},
+    {"id": "c30", "command_id": 30, "voice": "reed_us",  "orion": false, "ref": "my sister's birthday is march 3rd, don't forget that"},
+    {"id": "o1",  "command_id": null, "voice": "daniel",   "orion": true, "ref": "hey Orion, pause the music"},
+    {"id": "o2",  "command_id": null, "voice": "samantha", "orion": true, "ref": "Orion, what's on my calendar tomorrow"},
+    {"id": "o3",  "command_id": null, "voice": "reed_us",  "orion": true, "ref": "okay Orion, set a timer for 10 minutes"}
+  ]
+}

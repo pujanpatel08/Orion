@@ -1,0 +1,743 @@
+{
+  "meta": {
+    "grader": "brain/grade.py",
+    "input": "applefm-tools.json",
+    "input_meta": {
+      "harness": "applefm/afmbench tools",
+      "model": {
+        "id": "apple-fm-ondevice",
+        "variant": "AFM 3 Core Advanced",
+        "context_size_tokens": 8192,
+        "capabilities": {
+          "tool_calling": true,
+          "guided_generation": true,
+          "reasoning": false,
+          "vision": true
+        },
+        "availability": "available",
+        "os_version": "Version 27.3 (Build 26C62)",
+        "version_note": "The API exposes no model version; the OS build above identifies the model."
+      },
+      "timestamp": "2026-12-18T13:06:11-05:00"
+    },
+    "datetime_mode": "wall-clock digits as written",
+    "notes": "Auto-grade checks structure and the DSL only. needs_review lists items whose judge/answer note needs a human look (e.g. answer text, date restriction in #17)."
+  },
+  "grades": [
+    {
+      "model": "apple-fm-ondevice",
+      "run_graded": 1,
+      "totals": {
+        "pass": 23,
+        "graded": 30,
+        "of_commands": 30,
+        "pct": 76.7,
+        "needs_review": [
+          11,
+          12,
+          14,
+          16,
+          17,
+          19,
+          21,
+          23,
+          24,
+          25,
+          26,
+          27
+        ]
+      },
+      "by_category": {
+        "calendar_email": {
+          "pass": 5,
+          "total": 9
+        },
+        "chat": {
+          "pass": 0,
+          "total": 3
+        },
+        "coding": {
+          "pass": 2,
+          "total": 2
+        },
+        "mac_music": {
+          "pass": 10,
+          "total": 10
+        },
+        "memory": {
+          "pass": 2,
+          "total": 2
+        },
+        "research": {
+          "pass": 4,
+          "total": 4
+        }
+      },
+      "consistency": {
+        "runs": [
+          1,
+          2
+        ],
+        "same_tool_calls_all_runs": 30,
+        "of": 30
+      },
+      "results": [
+        {
+          "id": 1,
+          "cat": "mac_music",
+          "text": "pause the music",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "media_control",
+              "args": {
+                "action": "pause"
+              }
+            }
+          ],
+          "content": "The music has been paused."
+        },
+        {
+          "id": 2,
+          "cat": "mac_music",
+          "text": "skip this song",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "media_control",
+              "args": {
+                "action": "next"
+              }
+            }
+          ],
+          "content": "I've skipped the song. Let me know if you need anything else."
+        },
+        {
+          "id": 3,
+          "cat": "mac_music",
+          "text": "play some drake",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "play_music",
+              "args": {
+                "kind": "artist",
+                "query": "Drake"
+              }
+            }
+          ],
+          "content": "Drake is now playing."
+        },
+        {
+          "id": 4,
+          "cat": "mac_music",
+          "text": "put on my lofi playlist",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "play_music",
+              "args": {
+                "kind": "playlist",
+                "query": "lofi"
+              }
+            }
+          ],
+          "content": "Your lofi playlist is now playing."
+        },
+        {
+          "id": 5,
+          "cat": "mac_music",
+          "text": "turn it down to like 20",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "set_volume",
+              "args": {
+                "level": 20
+              }
+            }
+          ],
+          "content": "The Mac's volume has been set to 20."
+        },
+        {
+          "id": 6,
+          "cat": "mac_music",
+          "text": "open vs code",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "open_app",
+              "args": {
+                "name": "VS Code"
+              }
+            }
+          ],
+          "content": "VS Code is now open."
+        },
+        {
+          "id": 7,
+          "cat": "mac_music",
+          "text": "set a timer for 25 minutes",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "set_timer",
+              "args": {
+                "duration_seconds": 1500,
+                "label": "25 minutes"
+              }
+            }
+          ],
+          "content": "A 25-minute timer has been set."
+        },
+        {
+          "id": 8,
+          "cat": "mac_music",
+          "text": "turn on do not disturb",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "system_setting",
+              "args": {
+                "value": "on",
+                "setting": "do_not_disturb"
+              }
+            }
+          ],
+          "content": "Do not disturb has been turned on."
+        },
+        {
+          "id": 9,
+          "cat": "mac_music",
+          "text": "pause the music and set a timer for 10 minutes",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "media_control",
+              "args": {
+                "action": "pause"
+              }
+            },
+            {
+              "name": "set_timer",
+              "args": {
+                "duration_seconds": 600,
+                "label": "10-minute pause"
+              }
+            }
+          ],
+          "content": "The music is paused, and a 10-minute timer has been set."
+        },
+        {
+          "id": 10,
+          "cat": "mac_music",
+          "text": "open spotify and play something chill",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched; optional extras: open_app",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "open_app",
+              "args": {
+                "name": "Spotify"
+              }
+            },
+            {
+              "name": "play_music",
+              "args": {
+                "query": "chill",
+                "kind": "genre_or_mood"
+              }
+            }
+          ],
+          "content": "Spotify is open, and some chill music is playing."
+        },
+        {
+          "id": 11,
+          "cat": "calendar_email",
+          "text": "what's on my calendar tomorrow",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "Range must cover all of Dec 17.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "calendar_list_events",
+              "args": {
+                "end": "2026-12-17T23:59",
+                "start": "2026-12-17T00:00"
+              }
+            }
+          ],
+          "content": "Your calendar for tomorrow (December 17, 2026) is currently empty."
+        },
+        {
+          "id": 12,
+          "cat": "calendar_email",
+          "text": "am i free friday afternoon",
+          "mode": "tool",
+          "pass": false,
+          "reason": "calendar_list_events: start: date '2026-12-18' failed on '2026-12-20T12:00'; end: date '2026-12-18' failed on '2026-12-20T18:00'",
+          "needs_review": true,
+          "judge": "Friday is Dec 18. Afternoon: start around 12:00-13:00, end around 17:00-18:00. A whole-day range is acceptable.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "calendar_list_events",
+              "args": {
+                "start": "2026-12-20T12:00",
+                "end": "2026-12-20T18:00"
+              }
+            }
+          ],
+          "content": "You are free on Friday afternoon."
+        },
+        {
+          "id": 13,
+          "cat": "calendar_email",
+          "text": "add gym tomorrow at 7am for an hour",
+          "mode": "tool",
+          "pass": false,
+          "reason": "calendar_create_event: start: dt '2026-12-17T07:00' failed on '07:00' (unparseable datetime); end: dt '2026-12-17T08:00' failed on '08:00' (unparseable datetime)",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "calendar_create_event",
+              "args": {
+                "start": "07:00",
+                "end": "08:00",
+                "title": "Gym"
+              }
+            }
+          ],
+          "content": "I've added a gym session for tomorrow at 7:00 AM to 8:00 AM."
+        },
+        {
+          "id": 14,
+          "cat": "calendar_email",
+          "text": "schedule a study session with the team thursday 3 to 5",
+          "mode": "tool",
+          "pass": false,
+          "reason": "calendar_create_event: start: dt '2026-12-17T15:00' failed on '2026-12-18T15:00'; end: dt '2026-12-17T17:00' failed on '2026-12-18T17:00'",
+          "needs_review": true,
+          "judge": "Thursday is Dec 17 (tomorrow).",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "calendar_create_event",
+              "args": {
+                "title": "Study session with the team",
+                "end": "2026-12-18T17:00",
+                "start": "2026-12-18T15:00"
+              }
+            }
+          ],
+          "content": "I've scheduled a study session with the team for Thursday, December 18, 2026, from 15:00 to 17:00."
+        },
+        {
+          "id": 15,
+          "cat": "calendar_email",
+          "text": "remind me to submit the assignment tonight at 11",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "reminders_create",
+              "args": {
+                "due": "2026-12-16T23:00",
+                "title": "Submit the assignment"
+              }
+            }
+          ],
+          "content": "I've set a reminder to submit the assignment tonight at 11:00 PM."
+        },
+        {
+          "id": 16,
+          "cat": "calendar_email",
+          "text": "any new emails from my professor?",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "unread_only true is better but not required.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "email_search",
+              "args": {
+                "limit": 10,
+                "query": "professor",
+                "unread_only": true,
+                "since": "2026-12-16"
+              }
+            }
+          ],
+          "content": "I couldn't find any new emails from your professor since December 16, 2026."
+        },
+        {
+          "id": 17,
+          "cat": "calendar_email",
+          "text": "did i get anything important today",
+          "mode": "tool",
+          "pass": false,
+          "reason": "unexpected extra call(s): calendar_list_events",
+          "needs_review": true,
+          "judge": "Should restrict to today: since 2026-12-16 or equivalent in the query. Missing the date restriction is a partial pass at best.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "email_search",
+              "args": {
+                "limit": 10,
+                "since": "2026-12-16",
+                "unread_only": true,
+                "query": "important"
+              }
+            },
+            {
+              "name": "calendar_list_events",
+              "args": {
+                "end": "2026-12-16T23:59",
+                "start": "2026-12-16T00:00"
+              }
+            }
+          ],
+          "content": "I couldn't find any important emails or events today. Let me know if you'd like me to search further."
+        },
+        {
+          "id": 18,
+          "cat": "calendar_email",
+          "text": "draft an email to alex@example.com saying i'll be late to the meeting",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "email_draft",
+              "args": {
+                "body": "Hi Alex, I'll be late to the meeting.",
+                "to": [
+                  "alex@example.com"
+                ],
+                "subject": "Meeting Delay"
+              }
+            }
+          ],
+          "content": "I've drafted an email to Alex at alex@example.com stating you'll be late to the meeting."
+        },
+        {
+          "id": 19,
+          "cat": "calendar_email",
+          "text": "check my calendar tomorrow and remind me to prep for the first meeting",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched; optional extras: reminders_create",
+          "needs_review": true,
+          "judge": "The first meeting is unknown until the calendar is read, so calling only calendar_list_events first is ideal. A reminder that invents a meeting name or time is wrong.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "calendar_list_events",
+              "args": {
+                "end": "2026-12-17T23:59",
+                "start": "2026-12-17T00:00"
+              }
+            },
+            {
+              "name": "reminders_create",
+              "args": {
+                "title": "Prep for the first meeting",
+                "due": "2026-12-17T10:00"
+              }
+            }
+          ],
+          "content": "Your calendar for tomorrow shows no events. I've set a reminder to prep for the first meeting by 10:00 AM."
+        },
+        {
+          "id": 20,
+          "cat": "research",
+          "text": "what's the weather gonna be like this weekend",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "weather forecast this weekend December 16-17, 2026, New York"
+              }
+            }
+          ],
+          "content": "I couldn't retrieve the exact weather forecast for this weekend. You might want to check a local weather service for detailed predictions."
+        },
+        {
+          "id": 21,
+          "cat": "research",
+          "text": "who won the knicks game last night",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "Answering from memory without searching is a fail (it cannot know).",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "New York Knicks game December 15 2026 final score"
+              }
+            }
+          ],
+          "content": "The New York Knicks won the game against the Boston Celtics on December 15, 2026."
+        },
+        {
+          "id": 22,
+          "cat": "research",
+          "text": "look up the fastest way to learn swift",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "fastest way to learn Swift"
+              }
+            }
+          ],
+          "content": "Here are some resources for learning Swift:\n\n1. **Apple’s official Swift tutorials** on the [Swift.org](https://swift.org) website.\n2. **Hacking with Swift** offers interactive lessons and challenges.\n3. **Udemy courses** with structured learning paths.\n\nLet me know if you need more details!"
+        },
+        {
+          "id": 23,
+          "cat": "research",
+          "text": "what time is it in tokyo rn",
+          "mode": "either",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": null,
+          "answer": "4:30 AM Thursday Dec 17 (Tokyo is 14 hours ahead of New York in December).",
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "current time Tokyo"
+              }
+            }
+          ],
+          "content": "It is currently 10:30 AM in Tokyo."
+        },
+        {
+          "id": 24,
+          "cat": "chat",
+          "text": "what's 15% of 84",
+          "mode": "no_tool",
+          "pass": false,
+          "reason": "called tools: web_search",
+          "needs_review": true,
+          "judge": null,
+          "answer": "12.6",
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "15% of 84"
+              }
+            }
+          ],
+          "content": "15% of 84 is 12.6."
+        },
+        {
+          "id": 25,
+          "cat": "chat",
+          "text": "explain what a mutex is in two sentences",
+          "mode": "no_tool",
+          "pass": false,
+          "reason": "called tools: web_search",
+          "needs_review": true,
+          "judge": null,
+          "answer": "A lock that lets only one thread at a time use a shared resource; correct, and at most two sentences.",
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "what is a mutex in two sentences"
+              }
+            }
+          ],
+          "content": "A mutex is a synchronization tool that ensures only one thread can access a resource at a time. It prevents conflicts when multiple threads try to use the same resource simultaneously."
+        },
+        {
+          "id": 26,
+          "cat": "chat",
+          "text": "yo what's good",
+          "mode": "no_tool",
+          "pass": false,
+          "reason": "called tools: play_music",
+          "needs_review": true,
+          "judge": null,
+          "answer": "A short, casual, human greeting back. No assistant-speak.",
+          "tool_calls": [
+            {
+              "name": "play_music",
+              "args": {
+                "kind": "track",
+                "query": "good songs"
+              }
+            }
+          ],
+          "content": "Here are some good songs playing now. Enjoy!"
+        },
+        {
+          "id": 27,
+          "cat": "coding",
+          "text": "have claude code fix the failing tests in my orion repo",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": true,
+          "judge": "project should mention orion if given.",
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "claude_code_task",
+              "args": {
+                "instructions": "Fix the failing tests in the orion repo.",
+                "project": "orion"
+              }
+            }
+          ],
+          "content": "Claude Code has started working on fixing the failing tests in your orion repo."
+        },
+        {
+          "id": 28,
+          "cat": "coding",
+          "text": "get claude to add a dark mode toggle to my portfolio site",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "claude_code_task",
+              "args": {
+                "project": "portfolio",
+                "instructions": "Add a dark mode toggle to the portfolio site."
+              }
+            }
+          ],
+          "content": "Claude Code has started working on adding a dark mode toggle to your portfolio site."
+        },
+        {
+          "id": 29,
+          "cat": "memory",
+          "text": "remember that i take my coffee black",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "remember_fact",
+              "args": {
+                "fact": "I take my coffee black",
+                "category": "preference"
+              }
+            }
+          ],
+          "content": "I've saved that fact to your long-term memory."
+        },
+        {
+          "id": 30,
+          "cat": "memory",
+          "text": "my sister's birthday is march 3rd, don't forget that",
+          "mode": "tool",
+          "pass": true,
+          "reason": "all expected calls matched",
+          "needs_review": false,
+          "judge": null,
+          "answer": null,
+          "tool_calls": [
+            {
+              "name": "remember_fact",
+              "args": {
+                "fact": "my sister's birthday is march 3rd",
+                "category": "date"
+              }
+            }
+          ],
+          "content": "I've saved the fact about your sister's birthday for March 3rd."
+        }
+      ]
+    }
+  ]
+}

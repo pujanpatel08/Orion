@@ -1,0 +1,6268 @@
+{
+  "contention": {
+    "decode_tps_definition": "eval_count / eval_duration from Ollama's final chunk (excludes prompt eval and load)",
+    "decode_tps_delta_vs_baseline_before_pct": {
+      "baseline_after": -0.5,
+      "busy_asr-stream": -33.0,
+      "busy_tts-phonon": -17.8
+    },
+    "groups": {
+      "baseline_after": {
+        "decode_tps": {
+          "max": 23.7,
+          "mean": 23.67,
+          "median": 23.68,
+          "min": 23.62,
+          "n": 8,
+          "p95": 23.7
+        },
+        "errors": [],
+        "max_load_duration_ms": 1.0,
+        "n_used": 8,
+        "output_tokens": [
+          67
+        ],
+        "requests_total": 8,
+        "selection": "all requests",
+        "ttft_ms": {
+          "max": 89.5,
+          "mean": 70.96,
+          "median": 68.25,
+          "min": 67.4,
+          "n": 8,
+          "p95": 89.5
+        },
+        "wall_ms": {
+          "max": 2883.7,
+          "mean": 2860.01,
+          "median": 2857.5,
+          "min": 2853.4,
+          "n": 8,
+          "p95": 2883.7
+        }
+      },
+      "baseline_before": {
+        "decode_tps": {
+          "max": 23.89,
+          "mean": 23.77,
+          "median": 23.79,
+          "min": 23.6,
+          "n": 7,
+          "p95": 23.89
+        },
+        "errors": [],
+        "max_load_duration_ms": 0.9,
+        "n_used": 7,
+        "output_tokens": [
+          67
+        ],
+        "requests_total": 8,
+        "selection": "all requests except #0 (first after load)",
+        "ttft_ms": {
+          "max": 104.0,
+          "mean": 72.84,
+          "median": 67.8,
+          "min": 67.0,
+          "n": 7,
+          "p95": 104.0
+        },
+        "wall_ms": {
+          "max": 2870.2,
+          "mean": 2849.87,
+          "median": 2844.5,
+          "min": 2831.5,
+          "n": 7,
+          "p95": 2870.2
+        }
+      },
+      "busy_asr-stream": {
+        "decode_time_fraction_in_window_fully_inside_reqs": 0.705,
+        "decode_tps": {
+          "max": 16.62,
+          "mean": 15.94,
+          "median": 15.94,
+          "min": 15.26,
+          "n": 2,
+          "p95": 16.62
+        },
+        "duty_cycle_in_window": 1.0,
+        "errors": [],
+        "first_request_started_before_stage": true,
+        "max_load_duration_ms": 0.7,
+        "n_used": 2,
+        "output_tokens": [
+          67
+        ],
+        "requests_total": 5,
+        "selection": "requests that started and finished inside the voice stage's process window",
+        "stage_window_s": 11.943,
+        "ttft_ms": {
+          "max": 110.4,
+          "mean": 91.45,
+          "median": 91.45,
+          "min": 72.5,
+          "n": 2,
+          "p95": 110.4
+        },
+        "wall_ms": {
+          "max": 4429.4,
+          "mean": 4244.7,
+          "median": 4244.7,
+          "min": 4060.0,
+          "n": 2,
+          "p95": 4429.4
+        }
+      },
+      "busy_tts-phonon": {
+        "decode_time_fraction_in_window_fully_inside_reqs": 0.822,
+        "decode_tps": {
+          "max": 19.58,
+          "mean": 19.54,
+          "median": 19.55,
+          "min": 19.5,
+          "n": 5,
+          "p95": 19.58
+        },
+        "duty_cycle_in_window": 1.0,
+        "errors": [],
+        "first_request_started_before_stage": true,
+        "max_load_duration_ms": 2.0,
+        "n_used": 5,
+        "output_tokens": [
+          67
+        ],
+        "requests_total": 8,
+        "selection": "requests that started and finished inside the voice stage's process window",
+        "stage_window_s": 20.858,
+        "ttft_ms": {
+          "max": 81.8,
+          "mean": 80.72,
+          "median": 81.0,
+          "min": 78.5,
+          "n": 5,
+          "p95": 81.8
+        },
+        "wall_ms": {
+          "max": 3466.2,
+          "mean": 3459.9,
+          "median": 3457.5,
+          "min": 3457.0,
+          "n": 5,
+          "p95": 3466.2
+        }
+      }
+    },
+    "load": [
+      {
+        "api_ps": [
+          {
+            "context_length": 32768,
+            "expires_at": "2026-12-18T13:36:11.353481-05:00",
+            "name": "qwen3.5:9b-nvfp4",
+            "size": 7134717396,
+            "size_vram": 7134717396
+          }
+        ],
+        "done_reason": "load",
+        "load_duration_ms": 0.0,
+        "t": 1797618069.515163,
+        "type": "load",
+        "wall_ms": 1839.6
+      }
+    ],
+    "marks": [
+      {
+        "event": "stage_start",
+        "stage": "vad",
+        "t": 1797618095.856707,
+        "type": "mark"
+      },
+      {
+        "event": "stage_end",
+        "stage": "vad",
+        "t": 1797618097.416532,
+        "type": "mark"
+      },
+      {
+        "event": "stage_start",
+        "stage": "asr-stream",
+        "t": 1797618101.575618,
+        "type": "mark"
+      },
+      {
+        "event": "stage_end",
+        "stage": "asr-stream",
+        "t": 1797618113.518377,
+        "type": "mark"
+      },
+      {
+        "event": "stage_start",
+        "stage": "asr-final",
+        "t": 1797618116.954153,
+        "type": "mark"
+      },
+      {
+        "event": "stage_end",
+        "stage": "asr-final",
+        "t": 1797618140.60043,
+        "type": "mark"
+      },
+      {
+        "event": "stage_start",
+        "stage": "tts-phonon",
+        "t": 1797618144.7482932,
+        "type": "mark"
+      },
+      {
+        "event": "stage_end",
+        "stage": "tts-phonon",
+        "t": 1797618165.606451,
+        "type": "mark"
+      },
+      {
+        "event": "stage_start",
+        "stage": "tts-kokoro",
+        "t": 1797618168.7270489,
+        "type": "mark"
+      },
+      {
+        "event": "stage_end",
+        "stage": "tts-kokoro",
+        "t": 1797618210.961976,
+        "type": "mark"
+      }
+    ],
+    "model": "qwen3.5:9b-nvfp4",
+    "ollama_version": "ollama version is 0.40.24",
+    "raw_jsonl": ".build/contention/qwen-20261218132108.jsonl",
+    "raw_jsonl_copy": "results/voice-with-llm-qwen.jsonl (copy of the .build/ log, which is gitignored)",
+    "request": {
+      "endpoint": "/api/chat",
+      "keep_alive": "15m",
+      "options": {
+        "num_ctx": 32768,
+        "seed": 1,
+        "temperature": 0
+      },
+      "prompt_idx": 2,
+      "prompts_sha256": "ef1ab9a6f821890dfd1ad60ffe2b9fe982f94d407cb6ec12b659c5cbf39db535",
+      "stream": true,
+      "think": false
+    },
+    "samples": [
+      {
+        "api_ps": [
+          {
+            "context_length": 32768,
+            "expires_at": "2026-12-18T13:36:34.621538-05:00",
+            "name": "qwen3.5:9b-nvfp4",
+            "size": 7441260118,
+            "size_vram": 7441260118
+          }
+        ],
+        "compressor_pages": "127113",
+        "free_pct": "50%",
+        "ollama_ps_cli": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER    UNTIL               \nqwen3.5:9b-nvfp4    8218177ac78e    7.4 GB    100% GPU     32768      mlx       14 minutes from now",
+        "pages_free": "16031",
+        "swapouts": "304556",
+        "t": 1797618098.4157052,
+        "tag": "busy_asr-stream"
+      },
+      {
+        "api_ps": [
+          {
+            "context_length": 32768,
+            "expires_at": "2026-12-18T13:36:48.382135-05:00",
+            "name": "qwen3.5:9b-nvfp4",
+            "size": 7441260138,
+            "size_vram": 7441260138
+          }
+        ],
+        "compressor_pages": "126957",
+        "free_pct": "48%",
+        "ollama_ps_cli": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER    UNTIL               \nqwen3.5:9b-nvfp4    8218177ac78e    7.4 GB    100% GPU     32768      mlx       14 minutes from now",
+        "pages_free": "11885",
+        "swapouts": "304556",
+        "t": 1797618108.523266,
+        "tag": "busy_asr-stream"
+      },
+      {
+        "api_ps": [
+          {
+            "context_length": 32768,
+            "expires_at": "2026-12-18T13:36:55.932556-05:00",
+            "name": "qwen3.5:9b-nvfp4",
+            "size": 7413775832,
+            "size_vram": 7413775832
+          }
+        ],
+        "compressor_pages": "126106",
+        "free_pct": "50%",
+        "ollama_ps_cli": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER    UNTIL               \nqwen3.5:9b-nvfp4    8218177ac78e    7.4 GB    100% GPU     32768      mlx       14 minutes from now",
+        "pages_free": "49852",
+        "swapouts": "304556",
+        "t": 1797618115.938433,
+        "tag": "busy_asr-stream"
+      },
+      {
+        "api_ps": [
+          {
+            "context_length": 32768,
+            "expires_at": "2026-12-18T13:36:55.932556-05:00",
+            "name": "qwen3.5:9b-nvfp4",
+            "size": 7441260118,
+            "size_vram": 7441260118
+          }
+        ],
+        "compressor_pages": "126028",
+        "free_pct": "50%",
+        "ollama_ps_cli": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER    UNTIL               \nqwen3.5:9b-nvfp4    8218177ac78e    7.4 GB    100% GPU     32768      mlx       14 minutes from now",
+        "pages_free": "49306",
+        "swapouts": "304556",
+        "t": 1797618141.599235,
+        "tag": "busy_tts-phonon"
+      },
+      {
+        "api_ps": [
+          {
+            "context_length": 32768,
+            "expires_at": "2026-12-18T13:37:30.864599-05:00",
+            "name": "qwen3.5:9b-nvfp4",
+            "size": 7441260138,
+            "size_vram": 7441260138
+          }
+        ],
+        "compressor_pages": "125986",
+        "free_pct": "49%",
+        "ollama_ps_cli": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER    UNTIL               \nqwen3.5:9b-nvfp4    8218177ac78e    7.4 GB    100% GPU     32768      mlx       14 minutes from now",
+        "pages_free": "21891",
+        "swapouts": "304556",
+        "t": 1797618151.701479,
+        "tag": "busy_tts-phonon"
+      },
+      {
+        "api_ps": [
+          {
+            "context_length": 32768,
+            "expires_at": "2026-12-18T13:37:41.250436-05:00",
+            "name": "qwen3.5:9b-nvfp4",
+            "size": 7441260138,
+            "size_vram": 7441260138
+          }
+        ],
+        "compressor_pages": "125797",
+        "free_pct": "49%",
+        "ollama_ps_cli": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER    UNTIL               \nqwen3.5:9b-nvfp4    8218177ac78e    7.4 GB    100% GPU     32768      mlx       14 minutes from now",
+        "pages_free": "20626",
+        "swapouts": "304556",
+        "t": 1797618161.8057542,
+        "tag": "busy_tts-phonon"
+      },
+      {
+        "api_ps": [
+          {
+            "context_length": 32768,
+            "expires_at": "2026-12-18T13:37:47.694493-05:00",
+            "name": "qwen3.5:9b-nvfp4",
+            "size": 7413769684,
+            "size_vram": 7413769684
+          }
+        ],
+        "compressor_pages": "125710",
+        "free_pct": "50%",
+        "ollama_ps_cli": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER    UNTIL               \nqwen3.5:9b-nvfp4    8218177ac78e    7.4 GB    100% GPU     32768      mlx       14 minutes from now",
+        "pages_free": "28536",
+        "swapouts": "304556",
+        "t": 1797618167.701258,
+        "tag": "busy_tts-phonon"
+      }
+    ],
+    "unload": [
+      {
+        "api_ps_after": [],
+        "t": 1797618234.918504,
+        "type": "unload",
+        "wall_ms": 107.5
+      }
+    ]
+  },
+  "meta": {
+    "fluidaudio": {
+      "commit": "a4a2679591e9c9c2fa73c417f60c5cdc1930bdfb",
+      "source": "vendor/FluidAudio checkout of the tag; manifest patched by fetch_fluidaudio.sh to drop the optional NeMo binary target",
+      "tag": "v0.18.7",
+      "traits": [
+        "TTS"
+      ]
+    },
+    "harness": "voicebench (spikes/m0-bench/voice)",
+    "machine": {
+      "cpu": "Apple M5",
+      "hw_model": "Mac17,2",
+      "memsize_gb": 24,
+      "ncpu": 10,
+      "os": "27.3 (26C62)"
+    },
+    "machine_state": {
+      "after_asr-final": {
+        "memory_pressure": "System-wide memory free percentage: 50%",
+        "ollama_loaded_models": [
+          "qwen3.5:9b-nvfp4"
+        ],
+        "pmset_batt": "Now drawing from 'Battery Power'\n -InternalBattery-0 \t100%; discharging; 7:15 remaining present: true",
+        "power": {
+          "battery": "-InternalBattery-0 \t100%; discharging; 7:15 remaining present: true",
+          "source": "Battery Power"
+        },
+        "time": "2026-12-18T13:22:20.702-05:00",
+        "top5_cpu (%cpu %mem name)": [
+          "4.8 1.0 ANECompilerService",
+          "2.9 0.1 coreaudiod",
+          "1.6 0.1 <user app>",
+          "1.6 0.0 aned",
+          "1.0 0.1 <user app>"
+        ]
+      },
+      "after_asr-stream": {
+        "memory_pressure": "System-wide memory free percentage: 49%",
+        "ollama_loaded_models": [
+          "qwen3.5:9b-nvfp4"
+        ],
+        "pmset_batt": "Now drawing from 'Battery Power'\n -InternalBattery-0 \t100%; discharging; 7:25 remaining present: true",
+        "power": {
+          "battery": "-InternalBattery-0 \t100%; discharging; 7:25 remaining present: true",
+          "source": "Battery Power"
+        },
+        "time": "2026-12-18T13:21:56.072-05:00",
+        "top5_cpu (%cpu %mem name)": [
+          "12.6 19.5 ollama",
+          "4.7 0.1 Stats",
+          "1.7 0.1 <user app>",
+          "1.6 0.0 ContinuityCaptureAgent",
+          "1.6 1.0 claude"
+        ]
+      },
+      "after_tts-kokoro": {
+        "memory_pressure": "System-wide memory free percentage: 50%",
+        "ollama_loaded_models": [
+          "qwen3.5:9b-nvfp4"
+        ],
+        "pmset_batt": "Now drawing from 'Battery Power'\n -InternalBattery-0 \t100%; discharging; 7:05 remaining present: true",
+        "power": {
+          "battery": "-InternalBattery-0 \t100%; discharging; 7:05 remaining present: true",
+          "source": "Battery Power"
+        },
+        "time": "2026-12-18T13:23:31.062-05:00",
+        "top5_cpu (%cpu %mem name)": [
+          "6.1 0.1 Stats",
+          "2.5 0.1 aned",
+          "1.8 0.1 <user app>",
+          "1.4 0.0 macmon",
+          "1.3 0.1 bluetoothd"
+        ]
+      },
+      "after_tts-phonon": {
+        "memory_pressure": "System-wide memory free percentage: 50%",
+        "ollama_loaded_models": [
+          "qwen3.5:9b-nvfp4"
+        ],
+        "pmset_batt": "Now drawing from 'Battery Power'\n -InternalBattery-0 \t100%; discharging; 7:15 remaining present: true",
+        "power": {
+          "battery": "-InternalBattery-0 \t100%; discharging; 7:15 remaining present: true",
+          "source": "Battery Power"
+        },
+        "time": "2026-12-18T13:22:47.854-05:00",
+        "top5_cpu (%cpu %mem name)": [
+          "14.3 0.1 Stats",
+          "9.8 19.4 ollama",
+          "6.4 0.1 dasd",
+          "3.0 0.1 Claude Usage",
+          "2.8 0.0 mlhostd"
+        ]
+      },
+      "after_vad": {
+        "memory_pressure": "System-wide memory free percentage: 50%",
+        "ollama_loaded_models": [
+          "qwen3.5:9b-nvfp4"
+        ],
+        "pmset_batt": "Now drawing from 'Battery Power'\n -InternalBattery-0 \t100%; discharging; 7:25 remaining present: true",
+        "power": {
+          "battery": "-InternalBattery-0 \t100%; discharging; 7:25 remaining present: true",
+          "source": "Battery Power"
+        },
+        "time": "2026-12-18T13:21:37.517-05:00",
+        "top5_cpu (%cpu %mem name)": [
+          "4.8 0.0 macmon",
+          "3.7 0.1 Claude Usage",
+          "2.1 0.0 opendirectoryd",
+          "1.6 0.1 <user app>",
+          "1.3 0.1 logd"
+        ]
+      },
+      "before": {
+        "memory_pressure": "System-wide memory free percentage: 50%",
+        "ollama_loaded_models": [
+          "qwen3.5:9b-nvfp4"
+        ],
+        "pmset_batt": "Now drawing from 'Battery Power'\n -InternalBattery-0 \t100%; discharging; 7:25 remaining present: true",
+        "power": {
+          "battery": "-InternalBattery-0 \t100%; discharging; 7:25 remaining present: true",
+          "source": "Battery Power"
+        },
+        "time": "2026-12-18T13:21:34.943-05:00",
+        "top5_cpu (%cpu %mem name)": [
+          "22.2 0.0 XprotectService",
+          "6.8 0.1 syspolicyd",
+          "6.4 19.2 ollama",
+          "6.0 0.1 Stats",
+          "2.9 0.0 eligibilityd"
+        ]
+      }
+    },
+    "test_audio": "macOS `say` voices (Daniel en_GB, Samantha en_US, Reed en_US), 16 kHz mono PCM16. Synthetic speech is only a stand-in for the owner's voice; WER on it says little about real use.",
+    "timing_notes": "All times are wall clock on a monotonic clock (CLOCK_UPTIME_RAW) inside one process per stage. 'first_load' is the first model load in the process (includes a CoreML/ANE compile unless the OS compile cache for this executable already has it; 'included_download' flags loads that also downloaded). 'second_load' reloads in the same process after the warm runs. Warm stats exclude the first inference.",
+    "updated": "2026-12-18T13:23:31.879-05:00"
+  },
+  "stages": {
+    "asr-final": {
+      "first_inference": {
+        "ms": 46.079,
+        "text": "Pause the music."
+      },
+      "loads": [
+        {
+          "downloaded_mb": 0,
+          "included_download": false,
+          "label": "asr-final first_load (ultra)",
+          "ms": 8123.971
+        },
+        {
+          "downloaded_mb": 0,
+          "included_download": false,
+          "label": "asr-final second_load (ultra)",
+          "ms": 75.344
+        }
+      ],
+      "memory": [
+        {
+          "label": "start",
+          "phys_footprint_mb": 6.985,
+          "resident_max_mb": 13.359,
+          "resident_mb": 13.359
+        },
+        {
+          "label": "after_first_load",
+          "phys_footprint_mb": 39.297,
+          "resident_max_mb": 646.922,
+          "resident_mb": 87.109
+        },
+        {
+          "label": "after_ctc_load",
+          "phys_footprint_mb": 28.079,
+          "resident_max_mb": 646.922,
+          "resident_mb": 128.922
+        },
+        {
+          "label": "after_warm_runs",
+          "phys_footprint_mb": 30.641,
+          "resident_max_mb": 646.922,
+          "resident_mb": 130.344
+        },
+        {
+          "label": "after_second_load",
+          "phys_footprint_mb": 28.719,
+          "resident_max_mb": 646.922,
+          "resident_mb": 96.016
+        }
+      ],
+      "model": {
+        "encoder": "int8 (default), ANE (default units)",
+        "fluidaudio_variant": "AsrModelVersion.ultra",
+        "hf_repo": "FluidInference/parakeet-ultra-coreml",
+        "name": "Parakeet Ultra (moondream post-training of TDT 0.6B v3)",
+        "why": "design doc calls it 'Parakeet Ultra'; FluidAudio ships it directly"
+      },
+      "power": {
+        "battery": "-InternalBattery-0 \t100%; discharging; 7:15 remaining present: true",
+        "source": "Battery Power"
+      },
+      "records_baseline": [
+        {
+          "audio_s": 1.138,
+          "decode_ms": 32.708,
+          "has_orion": false,
+          "id": "c01",
+          "latency_ms": 32.708,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 34.786,
+          "text": "Pause the music.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "pause the music",
+            "ref_norm": "pause the music",
+            "ref_words": 3,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.043,
+          "decode_ms": 33.618,
+          "has_orion": false,
+          "id": "c03",
+          "latency_ms": 33.618,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 31.026,
+          "text": "Play some Drake.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "play some drake",
+            "ref_norm": "play some drake",
+            "ref_words": 3,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.155,
+          "decode_ms": 35.36,
+          "has_orion": false,
+          "id": "c05",
+          "latency_ms": 35.36,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 60.949,
+          "text": "Turn it down to like 20.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "turn it down to like twenty",
+            "ref_norm": "turn it down to like twenty",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.451,
+          "decode_ms": 35.72,
+          "has_orion": false,
+          "id": "c07",
+          "latency_ms": 35.72,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 68.606,
+          "text": "Set a timer for 25 minutes.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "set a timer for twenty five minutes",
+            "ref_norm": "set a timer for twenty five minutes",
+            "ref_words": 7,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.556,
+          "decode_ms": 32.656,
+          "has_orion": false,
+          "id": "c08",
+          "latency_ms": 32.656,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 47.643,
+          "text": "Turn on do not disturb.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "turn on do not disturb",
+            "ref_norm": "turn on do not disturb",
+            "ref_words": 5,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.121,
+          "decode_ms": 35.013,
+          "has_orion": false,
+          "id": "c13",
+          "latency_ms": 35.013,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 89.124,
+          "text": "At gym tomorrow at 7am for an hour.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "at gym tomorrow at seven am for an hour",
+            "ref_norm": "add gym tomorrow at seven am for an hour",
+            "ref_words": 9,
+            "wer": 0.111
+          }
+        },
+        {
+          "audio_s": 3.505,
+          "decode_ms": 38.688,
+          "has_orion": false,
+          "id": "c14",
+          "latency_ms": 38.688,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 90.596,
+          "text": "Schedule a study session with the team Thursday 3 to 5.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "schedule a study session with the team thursday three to five",
+            "ref_norm": "schedule a study session with the team thursday three to five",
+            "ref_words": 11,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.991,
+          "decode_ms": 35.862,
+          "has_orion": false,
+          "id": "c15",
+          "latency_ms": 35.862,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 83.407,
+          "text": "Remind me to submit the assignment tonight at 11.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.45,
+          "decode_ms": 33.389,
+          "has_orion": false,
+          "id": "c16",
+          "latency_ms": 33.389,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 73.373,
+          "text": "Any new emails from my professor?",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "any new emails from my professor",
+            "ref_norm": "any new emails from my professor",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.417,
+          "decode_ms": 35.369,
+          "has_orion": false,
+          "id": "c20",
+          "latency_ms": 35.369,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 68.342,
+          "text": "What's the weather gonna be like this weekend?",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "whats the weather gonna be like this weekend",
+            "ref_norm": "whats the weather gonna be like this weekend",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.795,
+          "decode_ms": 34.866,
+          "has_orion": false,
+          "id": "c25",
+          "latency_ms": 34.866,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 80.155,
+          "text": "Explain what a mutex is in two sentences.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "explain what a mutex is in two sentences",
+            "ref_norm": "explain what a mutex is in two sentences",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.941,
+          "decode_ms": 38.454,
+          "has_orion": false,
+          "id": "c30",
+          "latency_ms": 38.454,
+          "orion": false,
+          "rep": 0,
+          "rtfx": 102.494,
+          "text": "My sister's birthday is March 3rd, don't forget that.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "my sisters birthday is march third dont forget that",
+            "ref_norm": "my sisters birthday is march third dont forget that",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.183,
+          "decode_ms": 33.078,
+          "has_orion": false,
+          "id": "o1",
+          "latency_ms": 33.078,
+          "orion": true,
+          "rep": 0,
+          "rtfx": 65.997,
+          "text": "Hey Ryan, pause the music.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "hey ryan pause the music",
+            "ref_norm": "hey orion pause the music",
+            "ref_words": 5,
+            "wer": 0.2
+          }
+        },
+        {
+          "audio_s": 2.664,
+          "decode_ms": 35.053,
+          "has_orion": true,
+          "id": "o2",
+          "latency_ms": 35.053,
+          "orion": true,
+          "rep": 0,
+          "rtfx": 75.989,
+          "text": "Orion, what's on my calendar tomorrow?",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "orion whats on my calendar tomorrow",
+            "ref_norm": "orion whats on my calendar tomorrow",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.386,
+          "decode_ms": 35.137,
+          "has_orion": false,
+          "id": "o3",
+          "latency_ms": 35.137,
+          "orion": true,
+          "rep": 0,
+          "rtfx": 96.379,
+          "text": "Okay Ryan, set a timer for 10 minutes.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "ok ryan set a timer for ten minutes",
+            "ref_norm": "ok orion set a timer for ten minutes",
+            "ref_words": 8,
+            "wer": 0.125
+          }
+        },
+        {
+          "audio_s": 1.138,
+          "decode_ms": 31.239,
+          "has_orion": false,
+          "id": "c01",
+          "latency_ms": 31.239,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 36.422,
+          "text": "Pause the music.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "pause the music",
+            "ref_norm": "pause the music",
+            "ref_words": 3,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.043,
+          "decode_ms": 31.431,
+          "has_orion": false,
+          "id": "c03",
+          "latency_ms": 31.431,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 33.183,
+          "text": "Play some Drake.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "play some drake",
+            "ref_norm": "play some drake",
+            "ref_words": 3,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.155,
+          "decode_ms": 32.66,
+          "has_orion": false,
+          "id": "c05",
+          "latency_ms": 32.66,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 65.988,
+          "text": "Turn it down to like 20.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "turn it down to like twenty",
+            "ref_norm": "turn it down to like twenty",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.451,
+          "decode_ms": 33.381,
+          "has_orion": false,
+          "id": "c07",
+          "latency_ms": 33.381,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 73.414,
+          "text": "Set a timer for 25 minutes.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "set a timer for twenty five minutes",
+            "ref_norm": "set a timer for twenty five minutes",
+            "ref_words": 7,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.556,
+          "decode_ms": 32.382,
+          "has_orion": false,
+          "id": "c08",
+          "latency_ms": 32.382,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 48.045,
+          "text": "Turn on do not disturb.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "turn on do not disturb",
+            "ref_norm": "turn on do not disturb",
+            "ref_words": 5,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.121,
+          "decode_ms": 34.886,
+          "has_orion": false,
+          "id": "c13",
+          "latency_ms": 34.886,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 89.449,
+          "text": "At gym tomorrow at 7am for an hour.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "at gym tomorrow at seven am for an hour",
+            "ref_norm": "add gym tomorrow at seven am for an hour",
+            "ref_words": 9,
+            "wer": 0.111
+          }
+        },
+        {
+          "audio_s": 3.505,
+          "decode_ms": 38.051,
+          "has_orion": false,
+          "id": "c14",
+          "latency_ms": 38.051,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 92.111,
+          "text": "Schedule a study session with the team Thursday 3 to 5.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "schedule a study session with the team thursday three to five",
+            "ref_norm": "schedule a study session with the team thursday three to five",
+            "ref_words": 11,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.991,
+          "decode_ms": 35.918,
+          "has_orion": false,
+          "id": "c15",
+          "latency_ms": 35.918,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 83.278,
+          "text": "Remind me to submit the assignment tonight at 11.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.45,
+          "decode_ms": 33.314,
+          "has_orion": false,
+          "id": "c16",
+          "latency_ms": 33.314,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 73.54,
+          "text": "Any new emails from my professor?",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "any new emails from my professor",
+            "ref_norm": "any new emails from my professor",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.417,
+          "decode_ms": 35.586,
+          "has_orion": false,
+          "id": "c20",
+          "latency_ms": 35.586,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 67.924,
+          "text": "What's the weather gonna be like this weekend?",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "whats the weather gonna be like this weekend",
+            "ref_norm": "whats the weather gonna be like this weekend",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.795,
+          "decode_ms": 34.69,
+          "has_orion": false,
+          "id": "c25",
+          "latency_ms": 34.69,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 80.562,
+          "text": "Explain what a mutex is in two sentences.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "explain what a mutex is in two sentences",
+            "ref_norm": "explain what a mutex is in two sentences",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.941,
+          "decode_ms": 38.558,
+          "has_orion": false,
+          "id": "c30",
+          "latency_ms": 38.558,
+          "orion": false,
+          "rep": 1,
+          "rtfx": 102.215,
+          "text": "My sister's birthday is March 3rd, don't forget that.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "my sisters birthday is march third dont forget that",
+            "ref_norm": "my sisters birthday is march third dont forget that",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.183,
+          "decode_ms": 32.886,
+          "has_orion": false,
+          "id": "o1",
+          "latency_ms": 32.886,
+          "orion": true,
+          "rep": 1,
+          "rtfx": 66.383,
+          "text": "Hey Ryan, pause the music.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "hey ryan pause the music",
+            "ref_norm": "hey orion pause the music",
+            "ref_words": 5,
+            "wer": 0.2
+          }
+        },
+        {
+          "audio_s": 2.664,
+          "decode_ms": 34.603,
+          "has_orion": true,
+          "id": "o2",
+          "latency_ms": 34.603,
+          "orion": true,
+          "rep": 1,
+          "rtfx": 76.976,
+          "text": "Orion, what's on my calendar tomorrow?",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "orion whats on my calendar tomorrow",
+            "ref_norm": "orion whats on my calendar tomorrow",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.386,
+          "decode_ms": 34.885,
+          "has_orion": false,
+          "id": "o3",
+          "latency_ms": 34.885,
+          "orion": true,
+          "rep": 1,
+          "rtfx": 97.074,
+          "text": "Okay Ryan, set a timer for 10 minutes.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "ok ryan set a timer for ten minutes",
+            "ref_norm": "ok orion set a timer for ten minutes",
+            "ref_words": 8,
+            "wer": 0.125
+          }
+        },
+        {
+          "audio_s": 1.138,
+          "decode_ms": 30.887,
+          "has_orion": false,
+          "id": "c01",
+          "latency_ms": 30.887,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 36.838,
+          "text": "Pause the music.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "pause the music",
+            "ref_norm": "pause the music",
+            "ref_words": 3,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.043,
+          "decode_ms": 31.52,
+          "has_orion": false,
+          "id": "c03",
+          "latency_ms": 31.52,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 33.09,
+          "text": "Play some Drake.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "play some drake",
+            "ref_norm": "play some drake",
+            "ref_words": 3,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.155,
+          "decode_ms": 32.638,
+          "has_orion": false,
+          "id": "c05",
+          "latency_ms": 32.638,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 66.033,
+          "text": "Turn it down to like 20.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "turn it down to like twenty",
+            "ref_norm": "turn it down to like twenty",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.451,
+          "decode_ms": 33.093,
+          "has_orion": false,
+          "id": "c07",
+          "latency_ms": 33.093,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 74.052,
+          "text": "Set a timer for 25 minutes.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "set a timer for twenty five minutes",
+            "ref_norm": "set a timer for twenty five minutes",
+            "ref_words": 7,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.556,
+          "decode_ms": 32.306,
+          "has_orion": false,
+          "id": "c08",
+          "latency_ms": 32.306,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 48.159,
+          "text": "Turn on do not disturb.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "turn on do not disturb",
+            "ref_norm": "turn on do not disturb",
+            "ref_words": 5,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.121,
+          "decode_ms": 34.874,
+          "has_orion": false,
+          "id": "c13",
+          "latency_ms": 34.874,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 89.48,
+          "text": "At gym tomorrow at 7am for an hour.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "at gym tomorrow at seven am for an hour",
+            "ref_norm": "add gym tomorrow at seven am for an hour",
+            "ref_words": 9,
+            "wer": 0.111
+          }
+        },
+        {
+          "audio_s": 3.505,
+          "decode_ms": 38.085,
+          "has_orion": false,
+          "id": "c14",
+          "latency_ms": 38.085,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 92.029,
+          "text": "Schedule a study session with the team Thursday 3 to 5.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "schedule a study session with the team thursday three to five",
+            "ref_norm": "schedule a study session with the team thursday three to five",
+            "ref_words": 11,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.991,
+          "decode_ms": 35.809,
+          "has_orion": false,
+          "id": "c15",
+          "latency_ms": 35.809,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 83.531,
+          "text": "Remind me to submit the assignment tonight at 11.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.45,
+          "decode_ms": 33.28,
+          "has_orion": false,
+          "id": "c16",
+          "latency_ms": 33.28,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 73.615,
+          "text": "Any new emails from my professor?",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "any new emails from my professor",
+            "ref_norm": "any new emails from my professor",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.417,
+          "decode_ms": 35.921,
+          "has_orion": false,
+          "id": "c20",
+          "latency_ms": 35.921,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 67.291,
+          "text": "What's the weather gonna be like this weekend?",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "whats the weather gonna be like this weekend",
+            "ref_norm": "whats the weather gonna be like this weekend",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.795,
+          "decode_ms": 34.481,
+          "has_orion": false,
+          "id": "c25",
+          "latency_ms": 34.481,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 81.05,
+          "text": "Explain what a mutex is in two sentences.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "explain what a mutex is in two sentences",
+            "ref_norm": "explain what a mutex is in two sentences",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.941,
+          "decode_ms": 38.029,
+          "has_orion": false,
+          "id": "c30",
+          "latency_ms": 38.029,
+          "orion": false,
+          "rep": 2,
+          "rtfx": 103.639,
+          "text": "My sister's birthday is March 3rd, don't forget that.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "my sisters birthday is march third dont forget that",
+            "ref_norm": "my sisters birthday is march third dont forget that",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.183,
+          "decode_ms": 32.945,
+          "has_orion": false,
+          "id": "o1",
+          "latency_ms": 32.945,
+          "orion": true,
+          "rep": 2,
+          "rtfx": 66.264,
+          "text": "Hey Ryan, pause the music.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "hey ryan pause the music",
+            "ref_norm": "hey orion pause the music",
+            "ref_words": 5,
+            "wer": 0.2
+          }
+        },
+        {
+          "audio_s": 2.664,
+          "decode_ms": 35.038,
+          "has_orion": true,
+          "id": "o2",
+          "latency_ms": 35.038,
+          "orion": true,
+          "rep": 2,
+          "rtfx": 76.021,
+          "text": "Orion, what's on my calendar tomorrow?",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "orion whats on my calendar tomorrow",
+            "ref_norm": "orion whats on my calendar tomorrow",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.386,
+          "decode_ms": 35.111,
+          "has_orion": false,
+          "id": "o3",
+          "latency_ms": 35.111,
+          "orion": true,
+          "rep": 2,
+          "rtfx": 96.45,
+          "text": "Okay Ryan, set a timer for 10 minutes.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "ok ryan set a timer for ten minutes",
+            "ref_norm": "ok orion set a timer for ten minutes",
+            "ref_words": 8,
+            "wer": 0.125
+          }
+        },
+        {
+          "audio_s": 1.138,
+          "decode_ms": 30.917,
+          "has_orion": false,
+          "id": "c01",
+          "latency_ms": 30.917,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 36.802,
+          "text": "Pause the music.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "pause the music",
+            "ref_norm": "pause the music",
+            "ref_words": 3,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.043,
+          "decode_ms": 31.674,
+          "has_orion": false,
+          "id": "c03",
+          "latency_ms": 31.674,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 32.929,
+          "text": "Play some Drake.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "play some drake",
+            "ref_norm": "play some drake",
+            "ref_words": 3,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.155,
+          "decode_ms": 32.588,
+          "has_orion": false,
+          "id": "c05",
+          "latency_ms": 32.588,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 66.135,
+          "text": "Turn it down to like 20.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "turn it down to like twenty",
+            "ref_norm": "turn it down to like twenty",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.451,
+          "decode_ms": 33.155,
+          "has_orion": false,
+          "id": "c07",
+          "latency_ms": 33.155,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 73.915,
+          "text": "Set a timer for 25 minutes.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "set a timer for twenty five minutes",
+            "ref_norm": "set a timer for twenty five minutes",
+            "ref_words": 7,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.556,
+          "decode_ms": 32.291,
+          "has_orion": false,
+          "id": "c08",
+          "latency_ms": 32.291,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 48.181,
+          "text": "Turn on do not disturb.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "turn on do not disturb",
+            "ref_norm": "turn on do not disturb",
+            "ref_words": 5,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.121,
+          "decode_ms": 34.891,
+          "has_orion": false,
+          "id": "c13",
+          "latency_ms": 34.891,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 89.436,
+          "text": "At gym tomorrow at 7am for an hour.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "at gym tomorrow at seven am for an hour",
+            "ref_norm": "add gym tomorrow at seven am for an hour",
+            "ref_words": 9,
+            "wer": 0.111
+          }
+        },
+        {
+          "audio_s": 3.505,
+          "decode_ms": 37.485,
+          "has_orion": false,
+          "id": "c14",
+          "latency_ms": 37.485,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 93.503,
+          "text": "Schedule a study session with the team Thursday 3 to 5.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "schedule a study session with the team thursday three to five",
+            "ref_norm": "schedule a study session with the team thursday three to five",
+            "ref_words": 11,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.991,
+          "decode_ms": 35.763,
+          "has_orion": false,
+          "id": "c15",
+          "latency_ms": 35.763,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 83.637,
+          "text": "Remind me to submit the assignment tonight at 11.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.45,
+          "decode_ms": 33.197,
+          "has_orion": false,
+          "id": "c16",
+          "latency_ms": 33.197,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 73.799,
+          "text": "Any new emails from my professor?",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "any new emails from my professor",
+            "ref_norm": "any new emails from my professor",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.417,
+          "decode_ms": 35.226,
+          "has_orion": false,
+          "id": "c20",
+          "latency_ms": 35.226,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 68.619,
+          "text": "What's the weather gonna be like this weekend?",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "whats the weather gonna be like this weekend",
+            "ref_norm": "whats the weather gonna be like this weekend",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.795,
+          "decode_ms": 34.528,
+          "has_orion": false,
+          "id": "c25",
+          "latency_ms": 34.528,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 80.94,
+          "text": "Explain what a mutex is in two sentences.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "explain what a mutex is in two sentences",
+            "ref_norm": "explain what a mutex is in two sentences",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.941,
+          "decode_ms": 38.558,
+          "has_orion": false,
+          "id": "c30",
+          "latency_ms": 38.558,
+          "orion": false,
+          "rep": 3,
+          "rtfx": 102.216,
+          "text": "My sister's birthday is March 3rd, don't forget that.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "my sisters birthday is march third dont forget that",
+            "ref_norm": "my sisters birthday is march third dont forget that",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.183,
+          "decode_ms": 32.953,
+          "has_orion": false,
+          "id": "o1",
+          "latency_ms": 32.953,
+          "orion": true,
+          "rep": 3,
+          "rtfx": 66.248,
+          "text": "Hey Ryan, pause the music.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "hey ryan pause the music",
+            "ref_norm": "hey orion pause the music",
+            "ref_words": 5,
+            "wer": 0.2
+          }
+        },
+        {
+          "audio_s": 2.664,
+          "decode_ms": 35.088,
+          "has_orion": true,
+          "id": "o2",
+          "latency_ms": 35.088,
+          "orion": true,
+          "rep": 3,
+          "rtfx": 75.912,
+          "text": "Orion, what's on my calendar tomorrow?",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "orion whats on my calendar tomorrow",
+            "ref_norm": "orion whats on my calendar tomorrow",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.386,
+          "decode_ms": 34.976,
+          "has_orion": false,
+          "id": "o3",
+          "latency_ms": 34.976,
+          "orion": true,
+          "rep": 3,
+          "rtfx": 96.823,
+          "text": "Okay Ryan, set a timer for 10 minutes.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "ok ryan set a timer for ten minutes",
+            "ref_norm": "ok orion set a timer for ten minutes",
+            "ref_words": 8,
+            "wer": 0.125
+          }
+        },
+        {
+          "audio_s": 1.138,
+          "decode_ms": 30.84,
+          "has_orion": false,
+          "id": "c01",
+          "latency_ms": 30.84,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 36.894,
+          "text": "Pause the music.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "pause the music",
+            "ref_norm": "pause the music",
+            "ref_words": 3,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.043,
+          "decode_ms": 31.579,
+          "has_orion": false,
+          "id": "c03",
+          "latency_ms": 31.579,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 33.028,
+          "text": "Play some Drake.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "play some drake",
+            "ref_norm": "play some drake",
+            "ref_words": 3,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.155,
+          "decode_ms": 32.287,
+          "has_orion": false,
+          "id": "c05",
+          "latency_ms": 32.287,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 66.751,
+          "text": "Turn it down to like 20.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "turn it down to like twenty",
+            "ref_norm": "turn it down to like twenty",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.451,
+          "decode_ms": 33.01,
+          "has_orion": false,
+          "id": "c07",
+          "latency_ms": 33.01,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 74.239,
+          "text": "Set a timer for 25 minutes.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "set a timer for twenty five minutes",
+            "ref_norm": "set a timer for twenty five minutes",
+            "ref_words": 7,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.556,
+          "decode_ms": 32.388,
+          "has_orion": false,
+          "id": "c08",
+          "latency_ms": 32.388,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 48.037,
+          "text": "Turn on do not disturb.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "turn on do not disturb",
+            "ref_norm": "turn on do not disturb",
+            "ref_words": 5,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.121,
+          "decode_ms": 34.778,
+          "has_orion": false,
+          "id": "c13",
+          "latency_ms": 34.778,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 89.725,
+          "text": "At gym tomorrow at 7am for an hour.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "at gym tomorrow at seven am for an hour",
+            "ref_norm": "add gym tomorrow at seven am for an hour",
+            "ref_words": 9,
+            "wer": 0.111
+          }
+        },
+        {
+          "audio_s": 3.505,
+          "decode_ms": 37.707,
+          "has_orion": false,
+          "id": "c14",
+          "latency_ms": 37.707,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 92.952,
+          "text": "Schedule a study session with the team Thursday 3 to 5.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "schedule a study session with the team thursday three to five",
+            "ref_norm": "schedule a study session with the team thursday three to five",
+            "ref_words": 11,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.991,
+          "decode_ms": 35.634,
+          "has_orion": false,
+          "id": "c15",
+          "latency_ms": 35.634,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 83.941,
+          "text": "Remind me to submit the assignment tonight at 11.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.45,
+          "decode_ms": 33.24,
+          "has_orion": false,
+          "id": "c16",
+          "latency_ms": 33.24,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 73.702,
+          "text": "Any new emails from my professor?",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "any new emails from my professor",
+            "ref_norm": "any new emails from my professor",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.417,
+          "decode_ms": 35.163,
+          "has_orion": false,
+          "id": "c20",
+          "latency_ms": 35.163,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 68.743,
+          "text": "What's the weather gonna be like this weekend?",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "whats the weather gonna be like this weekend",
+            "ref_norm": "whats the weather gonna be like this weekend",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.795,
+          "decode_ms": 34.572,
+          "has_orion": false,
+          "id": "c25",
+          "latency_ms": 34.572,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 80.838,
+          "text": "Explain what a mutex is in two sentences.",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "explain what a mutex is in two sentences",
+            "ref_norm": "explain what a mutex is in two sentences",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.941,
+          "decode_ms": 38.529,
+          "has_orion": false,
+          "id": "c30",
+          "latency_ms": 38.529,
+          "orion": false,
+          "rep": 4,
+          "rtfx": 102.292,
+          "text": "My sister's birthday is March 3rd, don't forget that.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "my sisters birthday is march third dont forget that",
+            "ref_norm": "my sisters birthday is march third dont forget that",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.183,
+          "decode_ms": 33.303,
+          "has_orion": false,
+          "id": "o1",
+          "latency_ms": 33.303,
+          "orion": true,
+          "rep": 4,
+          "rtfx": 65.552,
+          "text": "Hey Ryan, pause the music.",
+          "voice": "Daniel",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "hey ryan pause the music",
+            "ref_norm": "hey orion pause the music",
+            "ref_words": 5,
+            "wer": 0.2
+          }
+        },
+        {
+          "audio_s": 2.664,
+          "decode_ms": 35.044,
+          "has_orion": true,
+          "id": "o2",
+          "latency_ms": 35.044,
+          "orion": true,
+          "rep": 4,
+          "rtfx": 76.007,
+          "text": "Orion, what's on my calendar tomorrow?",
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "orion whats on my calendar tomorrow",
+            "ref_norm": "orion whats on my calendar tomorrow",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.386,
+          "decode_ms": 34.754,
+          "has_orion": false,
+          "id": "o3",
+          "latency_ms": 34.754,
+          "orion": true,
+          "rep": 4,
+          "rtfx": 97.441,
+          "text": "Okay Ryan, set a timer for 10 minutes.",
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "ok ryan set a timer for ten minutes",
+            "ref_norm": "ok orion set a timer for ten minutes",
+            "ref_words": 8,
+            "wer": 0.125
+          }
+        }
+      ],
+      "settings": {
+        "api": "AsrManager.transcribe([Float]) with a fresh TdtDecoderState per utterance, ASRConfig.default",
+        "utterances": 15,
+        "warm_reps": 5
+      },
+      "settings_cli": {
+        "ids": null,
+        "lead_silence_ms": 0,
+        "limit": null,
+        "reload": true,
+        "reps": 5,
+        "vocab": true,
+        "voices": null
+      },
+      "stage_started": "2026-12-18T13:21:56.965-05:00",
+      "stage_wall_s": 23.555,
+      "summary_baseline": {
+        "latency_ms": {
+          "max": 38.688,
+          "mean": 34.394,
+          "median": 34.69,
+          "min": 30.84,
+          "n": 75,
+          "p95": 38.529
+        },
+        "orion_recognized_rep0": "1/15",
+        "rtfx": {
+          "max": 103.639,
+          "mean": 72.296,
+          "median": 73.915,
+          "min": 31.026,
+          "n": 75,
+          "p95": 102.216
+        },
+        "wer_commands_rep0": 0.012,
+        "wer_rep0": 0.029
+      },
+      "vocabulary": {
+        "baseline_on_orion_utts": {
+          "latency_ms": {
+            "max": 35.137,
+            "mean": 34.324,
+            "median": 34.885,
+            "min": 32.886,
+            "n": 15,
+            "p95": 35.137
+          },
+          "orion_recognized_rep0": "1/3",
+          "rtfx": {
+            "max": 97.441,
+            "mean": 79.701,
+            "median": 76.007,
+            "min": 65.552,
+            "n": 15,
+            "p95": 97.441
+          },
+          "wer_rep0": 0.105
+        },
+        "ctc_rescoring": {
+          "api": "VocabularyBoostingSession.rescore after transcribe",
+          "hf_repo": "FluidInference/parakeet-ctc-110m-coreml",
+          "load": {
+            "downloaded_mb": 0,
+            "included_download": false,
+            "label": "ctc110m first_load",
+            "ms": 11323.062
+          },
+          "records": [
+            {
+              "audio_s": 2.183,
+              "ctc_detected_terms": [],
+              "decode_ms": 45.599,
+              "has_orion": false,
+              "id": "o1",
+              "latency_ms": 57.896,
+              "orion": true,
+              "rep": 0,
+              "rescore_ms": 12.297,
+              "rtfx": 37.707,
+              "text": "Hey Ryan, pause the music.",
+              "text_before_rescore": "Hey Ryan, pause the music.",
+              "voice": "Daniel",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "hey ryan pause the music",
+                "ref_norm": "hey orion pause the music",
+                "ref_words": 5,
+                "wer": 0.2
+              }
+            },
+            {
+              "audio_s": 2.664,
+              "ctc_detected_terms": [
+                "Orion"
+              ],
+              "decode_ms": 35.386,
+              "has_orion": true,
+              "id": "o2",
+              "latency_ms": 46.161,
+              "orion": true,
+              "rep": 0,
+              "rescore_ms": 10.775,
+              "rtfx": 57.703,
+              "text": "Orion, what's on my calendar tomorrow?",
+              "text_before_rescore": "Orion, what's on my calendar tomorrow?",
+              "voice": "Samantha",
+              "wer": {
+                "errors": 0,
+                "hyp_norm": "orion whats on my calendar tomorrow",
+                "ref_norm": "orion whats on my calendar tomorrow",
+                "ref_words": 6,
+                "wer": 0
+              }
+            },
+            {
+              "audio_s": 3.386,
+              "ctc_detected_terms": [
+                "Orion"
+              ],
+              "decode_ms": 35.049,
+              "has_orion": false,
+              "id": "o3",
+              "latency_ms": 45.999,
+              "orion": true,
+              "rep": 0,
+              "rescore_ms": 10.95,
+              "rtfx": 73.62,
+              "text": "Okay Ryan, set a timer for 10 minutes.",
+              "text_before_rescore": "Okay Ryan, set a timer for 10 minutes.",
+              "voice": "Reed (English (US))",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "ok ryan set a timer for ten minutes",
+                "ref_norm": "ok orion set a timer for ten minutes",
+                "ref_words": 8,
+                "wer": 0.125
+              }
+            },
+            {
+              "audio_s": 2.183,
+              "ctc_detected_terms": [],
+              "decode_ms": 33.236,
+              "has_orion": false,
+              "id": "o1",
+              "latency_ms": 43.888,
+              "orion": true,
+              "rep": 1,
+              "rescore_ms": 10.652,
+              "rtfx": 49.741,
+              "text": "Hey Ryan, pause the music.",
+              "text_before_rescore": "Hey Ryan, pause the music.",
+              "voice": "Daniel",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "hey ryan pause the music",
+                "ref_norm": "hey orion pause the music",
+                "ref_words": 5,
+                "wer": 0.2
+              }
+            },
+            {
+              "audio_s": 2.664,
+              "ctc_detected_terms": [
+                "Orion"
+              ],
+              "decode_ms": 35.325,
+              "has_orion": true,
+              "id": "o2",
+              "latency_ms": 45.987,
+              "orion": true,
+              "rep": 1,
+              "rescore_ms": 10.662,
+              "rtfx": 57.921,
+              "text": "Orion, what's on my calendar tomorrow?",
+              "text_before_rescore": "Orion, what's on my calendar tomorrow?",
+              "voice": "Samantha",
+              "wer": {
+                "errors": 0,
+                "hyp_norm": "orion whats on my calendar tomorrow",
+                "ref_norm": "orion whats on my calendar tomorrow",
+                "ref_words": 6,
+                "wer": 0
+              }
+            },
+            {
+              "audio_s": 3.386,
+              "ctc_detected_terms": [
+                "Orion"
+              ],
+              "decode_ms": 35.081,
+              "has_orion": false,
+              "id": "o3",
+              "latency_ms": 45.954,
+              "orion": true,
+              "rep": 1,
+              "rescore_ms": 10.874,
+              "rtfx": 73.691,
+              "text": "Okay Ryan, set a timer for 10 minutes.",
+              "text_before_rescore": "Okay Ryan, set a timer for 10 minutes.",
+              "voice": "Reed (English (US))",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "ok ryan set a timer for ten minutes",
+                "ref_norm": "ok orion set a timer for ten minutes",
+                "ref_words": 8,
+                "wer": 0.125
+              }
+            },
+            {
+              "audio_s": 2.183,
+              "ctc_detected_terms": [],
+              "decode_ms": 33.018,
+              "has_orion": false,
+              "id": "o1",
+              "latency_ms": 43.65,
+              "orion": true,
+              "rep": 2,
+              "rescore_ms": 10.631,
+              "rtfx": 50.013,
+              "text": "Hey Ryan, pause the music.",
+              "text_before_rescore": "Hey Ryan, pause the music.",
+              "voice": "Daniel",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "hey ryan pause the music",
+                "ref_norm": "hey orion pause the music",
+                "ref_words": 5,
+                "wer": 0.2
+              }
+            },
+            {
+              "audio_s": 2.664,
+              "ctc_detected_terms": [
+                "Orion"
+              ],
+              "decode_ms": 35.34,
+              "has_orion": true,
+              "id": "o2",
+              "latency_ms": 45.986,
+              "orion": true,
+              "rep": 2,
+              "rescore_ms": 10.646,
+              "rtfx": 57.922,
+              "text": "Orion, what's on my calendar tomorrow?",
+              "text_before_rescore": "Orion, what's on my calendar tomorrow?",
+              "voice": "Samantha",
+              "wer": {
+                "errors": 0,
+                "hyp_norm": "orion whats on my calendar tomorrow",
+                "ref_norm": "orion whats on my calendar tomorrow",
+                "ref_words": 6,
+                "wer": 0
+              }
+            },
+            {
+              "audio_s": 3.386,
+              "ctc_detected_terms": [
+                "Orion"
+              ],
+              "decode_ms": 35.122,
+              "has_orion": false,
+              "id": "o3",
+              "latency_ms": 45.984,
+              "orion": true,
+              "rep": 2,
+              "rescore_ms": 10.863,
+              "rtfx": 73.643,
+              "text": "Okay Ryan, set a timer for 10 minutes.",
+              "text_before_rescore": "Okay Ryan, set a timer for 10 minutes.",
+              "voice": "Reed (English (US))",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "ok ryan set a timer for ten minutes",
+                "ref_norm": "ok orion set a timer for ten minutes",
+                "ref_words": 8,
+                "wer": 0.125
+              }
+            },
+            {
+              "audio_s": 2.183,
+              "ctc_detected_terms": [],
+              "decode_ms": 33.032,
+              "has_orion": false,
+              "id": "o1",
+              "latency_ms": 43.657,
+              "orion": true,
+              "rep": 3,
+              "rescore_ms": 10.625,
+              "rtfx": 50.004,
+              "text": "Hey Ryan, pause the music.",
+              "text_before_rescore": "Hey Ryan, pause the music.",
+              "voice": "Daniel",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "hey ryan pause the music",
+                "ref_norm": "hey orion pause the music",
+                "ref_words": 5,
+                "wer": 0.2
+              }
+            },
+            {
+              "audio_s": 2.664,
+              "ctc_detected_terms": [
+                "Orion"
+              ],
+              "decode_ms": 35.12,
+              "has_orion": true,
+              "id": "o2",
+              "latency_ms": 45.748,
+              "orion": true,
+              "rep": 3,
+              "rescore_ms": 10.628,
+              "rtfx": 58.224,
+              "text": "Orion, what's on my calendar tomorrow?",
+              "text_before_rescore": "Orion, what's on my calendar tomorrow?",
+              "voice": "Samantha",
+              "wer": {
+                "errors": 0,
+                "hyp_norm": "orion whats on my calendar tomorrow",
+                "ref_norm": "orion whats on my calendar tomorrow",
+                "ref_words": 6,
+                "wer": 0
+              }
+            },
+            {
+              "audio_s": 3.386,
+              "ctc_detected_terms": [
+                "Orion"
+              ],
+              "decode_ms": 34.84,
+              "has_orion": false,
+              "id": "o3",
+              "latency_ms": 45.722,
+              "orion": true,
+              "rep": 3,
+              "rescore_ms": 10.882,
+              "rtfx": 74.065,
+              "text": "Okay Ryan, set a timer for 10 minutes.",
+              "text_before_rescore": "Okay Ryan, set a timer for 10 minutes.",
+              "voice": "Reed (English (US))",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "ok ryan set a timer for ten minutes",
+                "ref_norm": "ok orion set a timer for ten minutes",
+                "ref_words": 8,
+                "wer": 0.125
+              }
+            },
+            {
+              "audio_s": 2.183,
+              "ctc_detected_terms": [],
+              "decode_ms": 33.125,
+              "has_orion": false,
+              "id": "o1",
+              "latency_ms": 43.733,
+              "orion": true,
+              "rep": 4,
+              "rescore_ms": 10.608,
+              "rtfx": 49.919,
+              "text": "Hey Ryan, pause the music.",
+              "text_before_rescore": "Hey Ryan, pause the music.",
+              "voice": "Daniel",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "hey ryan pause the music",
+                "ref_norm": "hey orion pause the music",
+                "ref_words": 5,
+                "wer": 0.2
+              }
+            },
+            {
+              "audio_s": 2.664,
+              "ctc_detected_terms": [
+                "Orion"
+              ],
+              "decode_ms": 35.526,
+              "has_orion": true,
+              "id": "o2",
+              "latency_ms": 46.164,
+              "orion": true,
+              "rep": 4,
+              "rescore_ms": 10.638,
+              "rtfx": 57.7,
+              "text": "Orion, what's on my calendar tomorrow?",
+              "text_before_rescore": "Orion, what's on my calendar tomorrow?",
+              "voice": "Samantha",
+              "wer": {
+                "errors": 0,
+                "hyp_norm": "orion whats on my calendar tomorrow",
+                "ref_norm": "orion whats on my calendar tomorrow",
+                "ref_words": 6,
+                "wer": 0
+              }
+            },
+            {
+              "audio_s": 3.386,
+              "ctc_detected_terms": [
+                "Orion"
+              ],
+              "decode_ms": 34.941,
+              "has_orion": false,
+              "id": "o3",
+              "latency_ms": 45.792,
+              "orion": true,
+              "rep": 4,
+              "rescore_ms": 10.851,
+              "rtfx": 73.952,
+              "text": "Okay Ryan, set a timer for 10 minutes.",
+              "text_before_rescore": "Okay Ryan, set a timer for 10 minutes.",
+              "voice": "Reed (English (US))",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "ok ryan set a timer for ten minutes",
+                "ref_norm": "ok orion set a timer for ten minutes",
+                "ref_words": 8,
+                "wer": 0.125
+              }
+            }
+          ],
+          "summary": {
+            "latency_ms": {
+              "max": 57.896,
+              "mean": 46.155,
+              "median": 45.954,
+              "min": 43.65,
+              "n": 15,
+              "p95": 57.896
+            },
+            "orion_recognized_rep0": "1/3",
+            "rtfx": {
+              "max": 74.065,
+              "mean": 59.722,
+              "median": 57.921,
+              "min": 37.707,
+              "n": 15,
+              "p95": 74.065
+            },
+            "wer_rep0": 0.105
+          }
+        },
+        "decode_time_bias": {
+          "api": "AsrManager.setCustomVocabulary (NemotronVocabularyBias on TDT joint top-K)",
+          "records": [
+            {
+              "audio_s": 2.183,
+              "decode_ms": 41.972,
+              "has_orion": false,
+              "id": "o1",
+              "latency_ms": 41.972,
+              "orion": true,
+              "rep": 0,
+              "rtfx": 52.012,
+              "text": "Hey Ryan, pause the music.",
+              "voice": "Daniel",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "hey ryan pause the music",
+                "ref_norm": "hey orion pause the music",
+                "ref_words": 5,
+                "wer": 0.2
+              }
+            },
+            {
+              "audio_s": 2.664,
+              "decode_ms": 43.367,
+              "has_orion": true,
+              "id": "o2",
+              "latency_ms": 43.367,
+              "orion": true,
+              "rep": 0,
+              "rtfx": 61.421,
+              "text": "Orion, what's on my calendar tomorrow?",
+              "voice": "Samantha",
+              "wer": {
+                "errors": 0,
+                "hyp_norm": "orion whats on my calendar tomorrow",
+                "ref_norm": "orion whats on my calendar tomorrow",
+                "ref_words": 6,
+                "wer": 0
+              }
+            },
+            {
+              "audio_s": 3.386,
+              "decode_ms": 42.877,
+              "has_orion": false,
+              "id": "o3",
+              "latency_ms": 42.877,
+              "orion": true,
+              "rep": 0,
+              "rtfx": 78.981,
+              "text": "Okay Ryan, set a timer for 10 minutes.",
+              "voice": "Reed (English (US))",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "ok ryan set a timer for ten minutes",
+                "ref_norm": "ok orion set a timer for ten minutes",
+                "ref_words": 8,
+                "wer": 0.125
+              }
+            },
+            {
+              "audio_s": 2.183,
+              "decode_ms": 41.698,
+              "has_orion": false,
+              "id": "o1",
+              "latency_ms": 41.698,
+              "orion": true,
+              "rep": 1,
+              "rtfx": 52.355,
+              "text": "Hey Ryan, pause the music.",
+              "voice": "Daniel",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "hey ryan pause the music",
+                "ref_norm": "hey orion pause the music",
+                "ref_words": 5,
+                "wer": 0.2
+              }
+            },
+            {
+              "audio_s": 2.664,
+              "decode_ms": 43.795,
+              "has_orion": true,
+              "id": "o2",
+              "latency_ms": 43.795,
+              "orion": true,
+              "rep": 1,
+              "rtfx": 60.82,
+              "text": "Orion, what's on my calendar tomorrow?",
+              "voice": "Samantha",
+              "wer": {
+                "errors": 0,
+                "hyp_norm": "orion whats on my calendar tomorrow",
+                "ref_norm": "orion whats on my calendar tomorrow",
+                "ref_words": 6,
+                "wer": 0
+              }
+            },
+            {
+              "audio_s": 3.386,
+              "decode_ms": 43.672,
+              "has_orion": false,
+              "id": "o3",
+              "latency_ms": 43.672,
+              "orion": true,
+              "rep": 1,
+              "rtfx": 77.543,
+              "text": "Okay Ryan, set a timer for 10 minutes.",
+              "voice": "Reed (English (US))",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "ok ryan set a timer for ten minutes",
+                "ref_norm": "ok orion set a timer for ten minutes",
+                "ref_words": 8,
+                "wer": 0.125
+              }
+            },
+            {
+              "audio_s": 2.183,
+              "decode_ms": 41.912,
+              "has_orion": false,
+              "id": "o1",
+              "latency_ms": 41.912,
+              "orion": true,
+              "rep": 2,
+              "rtfx": 52.087,
+              "text": "Hey Ryan, pause the music.",
+              "voice": "Daniel",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "hey ryan pause the music",
+                "ref_norm": "hey orion pause the music",
+                "ref_words": 5,
+                "wer": 0.2
+              }
+            },
+            {
+              "audio_s": 2.664,
+              "decode_ms": 43.489,
+              "has_orion": true,
+              "id": "o2",
+              "latency_ms": 43.489,
+              "orion": true,
+              "rep": 2,
+              "rtfx": 61.248,
+              "text": "Orion, what's on my calendar tomorrow?",
+              "voice": "Samantha",
+              "wer": {
+                "errors": 0,
+                "hyp_norm": "orion whats on my calendar tomorrow",
+                "ref_norm": "orion whats on my calendar tomorrow",
+                "ref_words": 6,
+                "wer": 0
+              }
+            },
+            {
+              "audio_s": 3.386,
+              "decode_ms": 43.701,
+              "has_orion": false,
+              "id": "o3",
+              "latency_ms": 43.701,
+              "orion": true,
+              "rep": 2,
+              "rtfx": 77.491,
+              "text": "Okay Ryan, set a timer for 10 minutes.",
+              "voice": "Reed (English (US))",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "ok ryan set a timer for ten minutes",
+                "ref_norm": "ok orion set a timer for ten minutes",
+                "ref_words": 8,
+                "wer": 0.125
+              }
+            },
+            {
+              "audio_s": 2.183,
+              "decode_ms": 41.914,
+              "has_orion": false,
+              "id": "o1",
+              "latency_ms": 41.914,
+              "orion": true,
+              "rep": 3,
+              "rtfx": 52.085,
+              "text": "Hey Ryan, pause the music.",
+              "voice": "Daniel",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "hey ryan pause the music",
+                "ref_norm": "hey orion pause the music",
+                "ref_words": 5,
+                "wer": 0.2
+              }
+            },
+            {
+              "audio_s": 2.664,
+              "decode_ms": 43.542,
+              "has_orion": true,
+              "id": "o2",
+              "latency_ms": 43.542,
+              "orion": true,
+              "rep": 3,
+              "rtfx": 61.174,
+              "text": "Orion, what's on my calendar tomorrow?",
+              "voice": "Samantha",
+              "wer": {
+                "errors": 0,
+                "hyp_norm": "orion whats on my calendar tomorrow",
+                "ref_norm": "orion whats on my calendar tomorrow",
+                "ref_words": 6,
+                "wer": 0
+              }
+            },
+            {
+              "audio_s": 3.386,
+              "decode_ms": 43.103,
+              "has_orion": false,
+              "id": "o3",
+              "latency_ms": 43.103,
+              "orion": true,
+              "rep": 3,
+              "rtfx": 78.567,
+              "text": "Okay Ryan, set a timer for 10 minutes.",
+              "voice": "Reed (English (US))",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "ok ryan set a timer for ten minutes",
+                "ref_norm": "ok orion set a timer for ten minutes",
+                "ref_words": 8,
+                "wer": 0.125
+              }
+            },
+            {
+              "audio_s": 2.183,
+              "decode_ms": 41.593,
+              "has_orion": false,
+              "id": "o1",
+              "latency_ms": 41.593,
+              "orion": true,
+              "rep": 4,
+              "rtfx": 52.487,
+              "text": "Hey Ryan, pause the music.",
+              "voice": "Daniel",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "hey ryan pause the music",
+                "ref_norm": "hey orion pause the music",
+                "ref_words": 5,
+                "wer": 0.2
+              }
+            },
+            {
+              "audio_s": 2.664,
+              "decode_ms": 43.482,
+              "has_orion": true,
+              "id": "o2",
+              "latency_ms": 43.482,
+              "orion": true,
+              "rep": 4,
+              "rtfx": 61.258,
+              "text": "Orion, what's on my calendar tomorrow?",
+              "voice": "Samantha",
+              "wer": {
+                "errors": 0,
+                "hyp_norm": "orion whats on my calendar tomorrow",
+                "ref_norm": "orion whats on my calendar tomorrow",
+                "ref_words": 6,
+                "wer": 0
+              }
+            },
+            {
+              "audio_s": 3.386,
+              "decode_ms": 43.314,
+              "has_orion": false,
+              "id": "o3",
+              "latency_ms": 43.314,
+              "orion": true,
+              "rep": 4,
+              "rtfx": 78.184,
+              "text": "Okay Ryan, set a timer for 10 minutes.",
+              "voice": "Reed (English (US))",
+              "wer": {
+                "errors": 1,
+                "hyp_norm": "ok ryan set a timer for ten minutes",
+                "ref_norm": "ok orion set a timer for ten minutes",
+                "ref_words": 8,
+                "wer": 0.125
+              }
+            }
+          ],
+          "summary": {
+            "latency_ms": {
+              "max": 43.795,
+              "mean": 42.895,
+              "median": 43.314,
+              "min": 41.593,
+              "n": 15,
+              "p95": 43.795
+            },
+            "orion_recognized_rep0": "1/3",
+            "rtfx": {
+              "max": 78.981,
+              "mean": 63.848,
+              "median": 61.248,
+              "min": 52.012,
+              "n": 15,
+              "p95": 78.981
+            },
+            "wer_rep0": 0.105
+          }
+        },
+        "terms": [
+          "Orion"
+        ]
+      }
+    },
+    "asr-stream": {
+      "first_inference": {
+        "audio_s": 1.138,
+        "eou_confirmed": false,
+        "feeds": 4,
+        "final_latency_ms": 14.551,
+        "raw_eou_tokens_before_finish": 0,
+        "rtfx": 0.5,
+        "text": "the music",
+        "total_ms": 2276.432
+      },
+      "loads": [
+        {
+          "downloaded_mb": 0,
+          "included_download": false,
+          "label": "asr-stream first_load",
+          "ms": 1214.378
+        },
+        {
+          "downloaded_mb": 0,
+          "included_download": false,
+          "label": "asr-stream second_load",
+          "ms": 90.895
+        }
+      ],
+      "memory": [
+        {
+          "label": "start",
+          "phys_footprint_mb": 6.938,
+          "resident_max_mb": 13.172,
+          "resident_mb": 13.172
+        },
+        {
+          "label": "after_first_load",
+          "phys_footprint_mb": 35.11,
+          "resident_max_mb": 468.078,
+          "resident_mb": 270.016
+        },
+        {
+          "label": "after_warm_runs",
+          "phys_footprint_mb": 134.829,
+          "resident_max_mb": 468.078,
+          "resident_mb": 298
+        },
+        {
+          "label": "after_second_load",
+          "phys_footprint_mb": 86.47,
+          "resident_max_mb": 527.063,
+          "resident_mb": 324.125
+        }
+      ],
+      "model": {
+        "compute_units": "MLModelConfiguration default (.all)",
+        "eou_debounce_ms": 1280,
+        "fluidaudio_variant": "StreamingChunkSize.ms320",
+        "hf_repo": "FluidInference/parakeet-realtime-eou-120m-coreml/320ms",
+        "name": "Parakeet EOU 120M (streaming, 320 ms)"
+      },
+      "power": {
+        "battery": "-InternalBattery-0 \t100%; discharging; 7:25 remaining present: true",
+        "source": "Battery Power"
+      },
+      "records": [
+        {
+          "audio_s": 1.138,
+          "eou_confirmed": false,
+          "feeds": 4,
+          "final_latency_ms": 16.424,
+          "id": "c01",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 24.272,
+          "text": "the music",
+          "total_ms": 46.878,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "the music",
+            "ref_norm": "pause the music",
+            "ref_words": 3,
+            "wer": 0.333
+          }
+        },
+        {
+          "audio_s": 1.043,
+          "eou_confirmed": false,
+          "feeds": 4,
+          "final_latency_ms": 14.734,
+          "id": "c03",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 22.317,
+          "text": "some dra",
+          "total_ms": 46.735,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "some dra",
+            "ref_norm": "play some drake",
+            "ref_words": 3,
+            "wer": 0.667
+          }
+        },
+        {
+          "audio_s": 2.155,
+          "eou_confirmed": false,
+          "feeds": 7,
+          "final_latency_ms": 13.914,
+          "id": "c05",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 23.125,
+          "text": "",
+          "total_ms": 93.198,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 6,
+            "hyp_norm": "",
+            "ref_norm": "turn it down to like twenty",
+            "ref_words": 6,
+            "wer": 1
+          }
+        },
+        {
+          "audio_s": 2.451,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 16.604,
+          "id": "c07",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 24.594,
+          "text": "set a timer for twenty five minutes",
+          "total_ms": 99.642,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "set a timer for twenty five minutes",
+            "ref_norm": "set a timer for twenty five minutes",
+            "ref_words": 7,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.556,
+          "eou_confirmed": false,
+          "feeds": 5,
+          "final_latency_ms": 15.553,
+          "id": "c08",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 24.705,
+          "text": "turn on do not distur",
+          "total_ms": 62.976,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "turn on do not distur",
+            "ref_norm": "turn on do not disturb",
+            "ref_words": 5,
+            "wer": 0.2
+          }
+        },
+        {
+          "audio_s": 3.121,
+          "eou_confirmed": false,
+          "feeds": 10,
+          "final_latency_ms": 14.637,
+          "id": "c13",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 24.266,
+          "text": "at jim tomorrow at seven am for an hour",
+          "total_ms": 128.594,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "at jim tomorrow at seven am for an hour",
+            "ref_norm": "add gym tomorrow at seven am for an hour",
+            "ref_words": 9,
+            "wer": 0.222
+          }
+        },
+        {
+          "audio_s": 3.505,
+          "eou_confirmed": false,
+          "feeds": 11,
+          "final_latency_ms": 16.538,
+          "id": "c14",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 23.055,
+          "text": "scheduler study session with the team thursday three to f",
+          "total_ms": 152.028,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 3,
+            "hyp_norm": "scheduler study session with the team thursday three to f",
+            "ref_norm": "schedule a study session with the team thursday three to five",
+            "ref_words": 11,
+            "wer": 0.273
+          }
+        },
+        {
+          "audio_s": 2.991,
+          "eou_confirmed": false,
+          "feeds": 10,
+          "final_latency_ms": 15.808,
+          "id": "c15",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 20.968,
+          "text": "remind me to submit the assignment to night at ele",
+          "total_ms": 142.649,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 3,
+            "hyp_norm": "remind me to submit the assignment to night at ele",
+            "ref_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_words": 9,
+            "wer": 0.333
+          }
+        },
+        {
+          "audio_s": 2.45,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 12.307,
+          "id": "c16",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 23.073,
+          "text": "new emails from my professor",
+          "total_ms": 106.181,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "new emails from my professor",
+            "ref_norm": "any new emails from my professor",
+            "ref_words": 6,
+            "wer": 0.167
+          }
+        },
+        {
+          "audio_s": 2.417,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 16.306,
+          "id": "c20",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 23.672,
+          "text": "what's the weather gonna be like this weekend",
+          "total_ms": 102.113,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "whats the weather gonna be like this weekend",
+            "ref_norm": "whats the weather gonna be like this weekend",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.795,
+          "eou_confirmed": false,
+          "feeds": 9,
+          "final_latency_ms": 13.893,
+          "id": "c25",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 23.941,
+          "text": "explain what a mutex is in two sentences",
+          "total_ms": 116.735,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "explain what a mutex is in two sentences",
+            "ref_norm": "explain what a mutex is in two sentences",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.941,
+          "eou_confirmed": false,
+          "feeds": 13,
+          "final_latency_ms": 14.253,
+          "id": "c30",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 22.468,
+          "text": "my sister's birthday is march third don't forget that",
+          "total_ms": 175.414,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "my sisters birthday is march third dont forget that",
+            "ref_norm": "my sisters birthday is march third dont forget that",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.183,
+          "eou_confirmed": false,
+          "feeds": 7,
+          "final_latency_ms": 15.395,
+          "id": "o1",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 24.331,
+          "text": "hey ryan cause the music",
+          "total_ms": 89.722,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "hey ryan cause the music",
+            "ref_norm": "hey orion pause the music",
+            "ref_words": 5,
+            "wer": 0.4
+          }
+        },
+        {
+          "audio_s": 2.664,
+          "eou_confirmed": false,
+          "feeds": 9,
+          "final_latency_ms": 15.862,
+          "id": "o2",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 20.82,
+          "text": "orion what's on my calendar tomorrow",
+          "total_ms": 127.935,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "orion whats on my calendar tomorrow",
+            "ref_norm": "orion whats on my calendar tomorrow",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.386,
+          "eou_confirmed": false,
+          "feeds": 11,
+          "final_latency_ms": 15.631,
+          "id": "o3",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 0,
+          "rtfx": 23.321,
+          "text": "ok ryan said a timer for ten minutes",
+          "total_ms": 145.208,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "ok ryan said a timer for ten minutes",
+            "ref_norm": "ok orion set a timer for ten minutes",
+            "ref_words": 8,
+            "wer": 0.25
+          }
+        },
+        {
+          "audio_s": 1.138,
+          "eou_confirmed": false,
+          "feeds": 4,
+          "final_latency_ms": 15.638,
+          "id": "c01",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 23.715,
+          "text": "the music",
+          "total_ms": 47.979,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "the music",
+            "ref_norm": "pause the music",
+            "ref_words": 3,
+            "wer": 0.333
+          }
+        },
+        {
+          "audio_s": 1.043,
+          "eou_confirmed": false,
+          "feeds": 4,
+          "final_latency_ms": 15.038,
+          "id": "c03",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 25.363,
+          "text": "some dra",
+          "total_ms": 41.122,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "some dra",
+            "ref_norm": "play some drake",
+            "ref_words": 3,
+            "wer": 0.667
+          }
+        },
+        {
+          "audio_s": 2.155,
+          "eou_confirmed": false,
+          "feeds": 7,
+          "final_latency_ms": 14.849,
+          "id": "c05",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 24.736,
+          "text": "",
+          "total_ms": 87.127,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 6,
+            "hyp_norm": "",
+            "ref_norm": "turn it down to like twenty",
+            "ref_words": 6,
+            "wer": 1
+          }
+        },
+        {
+          "audio_s": 2.451,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 16.289,
+          "id": "c07",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 23.095,
+          "text": "set a timer for twenty five minutes",
+          "total_ms": 106.112,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "set a timer for twenty five minutes",
+            "ref_norm": "set a timer for twenty five minutes",
+            "ref_words": 7,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.556,
+          "eou_confirmed": false,
+          "feeds": 5,
+          "final_latency_ms": 16.319,
+          "id": "c08",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 24.614,
+          "text": "turn on do not distur",
+          "total_ms": 63.207,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "turn on do not distur",
+            "ref_norm": "turn on do not disturb",
+            "ref_words": 5,
+            "wer": 0.2
+          }
+        },
+        {
+          "audio_s": 3.121,
+          "eou_confirmed": false,
+          "feeds": 10,
+          "final_latency_ms": 15.388,
+          "id": "c13",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 23.119,
+          "text": "at jim tomorrow at seven am for an hour",
+          "total_ms": 134.977,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "at jim tomorrow at seven am for an hour",
+            "ref_norm": "add gym tomorrow at seven am for an hour",
+            "ref_words": 9,
+            "wer": 0.222
+          }
+        },
+        {
+          "audio_s": 3.505,
+          "eou_confirmed": false,
+          "feeds": 11,
+          "final_latency_ms": 12.574,
+          "id": "c14",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 22.645,
+          "text": "scheduler study session with the team thursday three to f",
+          "total_ms": 154.776,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 3,
+            "hyp_norm": "scheduler study session with the team thursday three to f",
+            "ref_norm": "schedule a study session with the team thursday three to five",
+            "ref_words": 11,
+            "wer": 0.273
+          }
+        },
+        {
+          "audio_s": 2.991,
+          "eou_confirmed": false,
+          "feeds": 10,
+          "final_latency_ms": 11.621,
+          "id": "c15",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 22.35,
+          "text": "remind me to submit the assignment to night at ele",
+          "total_ms": 133.833,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 3,
+            "hyp_norm": "remind me to submit the assignment to night at ele",
+            "ref_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_words": 9,
+            "wer": 0.333
+          }
+        },
+        {
+          "audio_s": 2.45,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 16.136,
+          "id": "c16",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 22.222,
+          "text": "new emails from my professor",
+          "total_ms": 110.244,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "new emails from my professor",
+            "ref_norm": "any new emails from my professor",
+            "ref_words": 6,
+            "wer": 0.167
+          }
+        },
+        {
+          "audio_s": 2.417,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 12.164,
+          "id": "c20",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 24.757,
+          "text": "what's the weather gonna be like this weekend",
+          "total_ms": 97.636,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "whats the weather gonna be like this weekend",
+            "ref_norm": "whats the weather gonna be like this weekend",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.795,
+          "eou_confirmed": false,
+          "feeds": 9,
+          "final_latency_ms": 16.151,
+          "id": "c25",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 22.051,
+          "text": "explain what a mutex is in two sentences",
+          "total_ms": 126.736,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "explain what a mutex is in two sentences",
+            "ref_norm": "explain what a mutex is in two sentences",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.941,
+          "eou_confirmed": false,
+          "feeds": 13,
+          "final_latency_ms": 15.7,
+          "id": "c30",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 21.404,
+          "text": "my sister's birthday is march third don't forget that",
+          "total_ms": 184.137,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "my sisters birthday is march third dont forget that",
+            "ref_norm": "my sisters birthday is march third dont forget that",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.183,
+          "eou_confirmed": false,
+          "feeds": 7,
+          "final_latency_ms": 15.761,
+          "id": "o1",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 25.026,
+          "text": "hey ryan cause the music",
+          "total_ms": 87.231,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "hey ryan cause the music",
+            "ref_norm": "hey orion pause the music",
+            "ref_words": 5,
+            "wer": 0.4
+          }
+        },
+        {
+          "audio_s": 2.664,
+          "eou_confirmed": false,
+          "feeds": 9,
+          "final_latency_ms": 15.348,
+          "id": "o2",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 23.654,
+          "text": "orion what's on my calendar tomorrow",
+          "total_ms": 112.606,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "orion whats on my calendar tomorrow",
+            "ref_norm": "orion whats on my calendar tomorrow",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.386,
+          "eou_confirmed": false,
+          "feeds": 11,
+          "final_latency_ms": 11.875,
+          "id": "o3",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 1,
+          "rtfx": 23.359,
+          "text": "ok ryan said a timer for ten minutes",
+          "total_ms": 144.971,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "ok ryan said a timer for ten minutes",
+            "ref_norm": "ok orion set a timer for ten minutes",
+            "ref_words": 8,
+            "wer": 0.25
+          }
+        },
+        {
+          "audio_s": 1.138,
+          "eou_confirmed": false,
+          "feeds": 4,
+          "final_latency_ms": 12.002,
+          "id": "c01",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 28.632,
+          "text": "the music",
+          "total_ms": 39.739,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "the music",
+            "ref_norm": "pause the music",
+            "ref_words": 3,
+            "wer": 0.333
+          }
+        },
+        {
+          "audio_s": 1.043,
+          "eou_confirmed": false,
+          "feeds": 4,
+          "final_latency_ms": 14.566,
+          "id": "c03",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 23.901,
+          "text": "some dra",
+          "total_ms": 43.639,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "some dra",
+            "ref_norm": "play some drake",
+            "ref_words": 3,
+            "wer": 0.667
+          }
+        },
+        {
+          "audio_s": 2.155,
+          "eou_confirmed": false,
+          "feeds": 7,
+          "final_latency_ms": 10.909,
+          "id": "c05",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 23.887,
+          "text": "",
+          "total_ms": 90.226,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 6,
+            "hyp_norm": "",
+            "ref_norm": "turn it down to like twenty",
+            "ref_words": 6,
+            "wer": 1
+          }
+        },
+        {
+          "audio_s": 2.451,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 16.409,
+          "id": "c07",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 22.025,
+          "text": "set a timer for twenty five minutes",
+          "total_ms": 111.267,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "set a timer for twenty five minutes",
+            "ref_norm": "set a timer for twenty five minutes",
+            "ref_words": 7,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.556,
+          "eou_confirmed": false,
+          "feeds": 5,
+          "final_latency_ms": 15.63,
+          "id": "c08",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 24.416,
+          "text": "turn on do not distur",
+          "total_ms": 63.72,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "turn on do not distur",
+            "ref_norm": "turn on do not disturb",
+            "ref_words": 5,
+            "wer": 0.2
+          }
+        },
+        {
+          "audio_s": 3.121,
+          "eou_confirmed": false,
+          "feeds": 10,
+          "final_latency_ms": 11.437,
+          "id": "c13",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 22.796,
+          "text": "at jim tomorrow at seven am for an hour",
+          "total_ms": 136.886,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "at jim tomorrow at seven am for an hour",
+            "ref_norm": "add gym tomorrow at seven am for an hour",
+            "ref_words": 9,
+            "wer": 0.222
+          }
+        },
+        {
+          "audio_s": 3.505,
+          "eou_confirmed": false,
+          "feeds": 11,
+          "final_latency_ms": 15.54,
+          "id": "c14",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 23.446,
+          "text": "scheduler study session with the team thursday three to f",
+          "total_ms": 149.491,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 3,
+            "hyp_norm": "scheduler study session with the team thursday three to f",
+            "ref_norm": "schedule a study session with the team thursday three to five",
+            "ref_words": 11,
+            "wer": 0.273
+          }
+        },
+        {
+          "audio_s": 2.991,
+          "eou_confirmed": false,
+          "feeds": 10,
+          "final_latency_ms": 15.032,
+          "id": "c15",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 22.103,
+          "text": "remind me to submit the assignment to night at ele",
+          "total_ms": 135.328,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 3,
+            "hyp_norm": "remind me to submit the assignment to night at ele",
+            "ref_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_words": 9,
+            "wer": 0.333
+          }
+        },
+        {
+          "audio_s": 2.45,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 14.198,
+          "id": "c16",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 24.138,
+          "text": "new emails from my professor",
+          "total_ms": 101.493,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "new emails from my professor",
+            "ref_norm": "any new emails from my professor",
+            "ref_words": 6,
+            "wer": 0.167
+          }
+        },
+        {
+          "audio_s": 2.417,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 15.481,
+          "id": "c20",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 24.469,
+          "text": "what's the weather gonna be like this weekend",
+          "total_ms": 98.787,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "whats the weather gonna be like this weekend",
+            "ref_norm": "whats the weather gonna be like this weekend",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.795,
+          "eou_confirmed": false,
+          "feeds": 9,
+          "final_latency_ms": 16.763,
+          "id": "c25",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 22.98,
+          "text": "explain what a mutex is in two sentences",
+          "total_ms": 121.613,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "explain what a mutex is in two sentences",
+            "ref_norm": "explain what a mutex is in two sentences",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.941,
+          "eou_confirmed": false,
+          "feeds": 13,
+          "final_latency_ms": 15.767,
+          "id": "c30",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 21.313,
+          "text": "my sister's birthday is march third don't forget that",
+          "total_ms": 184.922,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "my sisters birthday is march third dont forget that",
+            "ref_norm": "my sisters birthday is march third dont forget that",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.183,
+          "eou_confirmed": false,
+          "feeds": 7,
+          "final_latency_ms": 11.786,
+          "id": "o1",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 24.349,
+          "text": "hey ryan cause the music",
+          "total_ms": 89.657,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "hey ryan cause the music",
+            "ref_norm": "hey orion pause the music",
+            "ref_words": 5,
+            "wer": 0.4
+          }
+        },
+        {
+          "audio_s": 2.664,
+          "eou_confirmed": false,
+          "feeds": 9,
+          "final_latency_ms": 16.171,
+          "id": "o2",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 22.563,
+          "text": "orion what's on my calendar tomorrow",
+          "total_ms": 118.055,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "orion whats on my calendar tomorrow",
+            "ref_norm": "orion whats on my calendar tomorrow",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.386,
+          "eou_confirmed": false,
+          "feeds": 11,
+          "final_latency_ms": 15.344,
+          "id": "o3",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 2,
+          "rtfx": 22.445,
+          "text": "ok ryan said a timer for ten minutes",
+          "total_ms": 150.879,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "ok ryan said a timer for ten minutes",
+            "ref_norm": "ok orion set a timer for ten minutes",
+            "ref_words": 8,
+            "wer": 0.25
+          }
+        },
+        {
+          "audio_s": 1.138,
+          "eou_confirmed": false,
+          "feeds": 4,
+          "final_latency_ms": 15.794,
+          "id": "c01",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 24.574,
+          "text": "the music",
+          "total_ms": 46.301,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "the music",
+            "ref_norm": "pause the music",
+            "ref_words": 3,
+            "wer": 0.333
+          }
+        },
+        {
+          "audio_s": 1.043,
+          "eou_confirmed": false,
+          "feeds": 4,
+          "final_latency_ms": 16.055,
+          "id": "c03",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 21.057,
+          "text": "some dra",
+          "total_ms": 49.531,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "some dra",
+            "ref_norm": "play some drake",
+            "ref_words": 3,
+            "wer": 0.667
+          }
+        },
+        {
+          "audio_s": 2.155,
+          "eou_confirmed": false,
+          "feeds": 7,
+          "final_latency_ms": 15.797,
+          "id": "c05",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 22.905,
+          "text": "",
+          "total_ms": 94.093,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 6,
+            "hyp_norm": "",
+            "ref_norm": "turn it down to like twenty",
+            "ref_words": 6,
+            "wer": 1
+          }
+        },
+        {
+          "audio_s": 2.451,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 10.426,
+          "id": "c07",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 25.19,
+          "text": "set a timer for twenty five minutes",
+          "total_ms": 97.284,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "set a timer for twenty five minutes",
+            "ref_norm": "set a timer for twenty five minutes",
+            "ref_words": 7,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.556,
+          "eou_confirmed": false,
+          "feeds": 5,
+          "final_latency_ms": 16.622,
+          "id": "c08",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 24.201,
+          "text": "turn on do not distur",
+          "total_ms": 64.287,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "turn on do not distur",
+            "ref_norm": "turn on do not disturb",
+            "ref_words": 5,
+            "wer": 0.2
+          }
+        },
+        {
+          "audio_s": 3.121,
+          "eou_confirmed": false,
+          "feeds": 10,
+          "final_latency_ms": 15.673,
+          "id": "c13",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 22.767,
+          "text": "at jim tomorrow at seven am for an hour",
+          "total_ms": 137.065,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "at jim tomorrow at seven am for an hour",
+            "ref_norm": "add gym tomorrow at seven am for an hour",
+            "ref_words": 9,
+            "wer": 0.222
+          }
+        },
+        {
+          "audio_s": 3.505,
+          "eou_confirmed": false,
+          "feeds": 11,
+          "final_latency_ms": 15.377,
+          "id": "c14",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 21.964,
+          "text": "scheduler study session with the team thursday three to f",
+          "total_ms": 159.575,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 3,
+            "hyp_norm": "scheduler study session with the team thursday three to f",
+            "ref_norm": "schedule a study session with the team thursday three to five",
+            "ref_words": 11,
+            "wer": 0.273
+          }
+        },
+        {
+          "audio_s": 2.991,
+          "eou_confirmed": false,
+          "feeds": 10,
+          "final_latency_ms": 14.699,
+          "id": "c15",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 21.056,
+          "text": "remind me to submit the assignment to night at ele",
+          "total_ms": 142.057,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 3,
+            "hyp_norm": "remind me to submit the assignment to night at ele",
+            "ref_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_words": 9,
+            "wer": 0.333
+          }
+        },
+        {
+          "audio_s": 2.45,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 13.207,
+          "id": "c16",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 25.445,
+          "text": "new emails from my professor",
+          "total_ms": 96.28,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "new emails from my professor",
+            "ref_norm": "any new emails from my professor",
+            "ref_words": 6,
+            "wer": 0.167
+          }
+        },
+        {
+          "audio_s": 2.417,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 16.159,
+          "id": "c20",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 22.542,
+          "text": "what's the weather gonna be like this weekend",
+          "total_ms": 107.232,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "whats the weather gonna be like this weekend",
+            "ref_norm": "whats the weather gonna be like this weekend",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.795,
+          "eou_confirmed": false,
+          "feeds": 9,
+          "final_latency_ms": 15.349,
+          "id": "c25",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 23.375,
+          "text": "explain what a mutex is in two sentences",
+          "total_ms": 119.56,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "explain what a mutex is in two sentences",
+            "ref_norm": "explain what a mutex is in two sentences",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.941,
+          "eou_confirmed": false,
+          "feeds": 13,
+          "final_latency_ms": 15.934,
+          "id": "c30",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 21.507,
+          "text": "my sister's birthday is march third don't forget that",
+          "total_ms": 183.254,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "my sisters birthday is march third dont forget that",
+            "ref_norm": "my sisters birthday is march third dont forget that",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.183,
+          "eou_confirmed": false,
+          "feeds": 7,
+          "final_latency_ms": 16.077,
+          "id": "o1",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 26.801,
+          "text": "hey ryan cause the music",
+          "total_ms": 81.455,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "hey ryan cause the music",
+            "ref_norm": "hey orion pause the music",
+            "ref_words": 5,
+            "wer": 0.4
+          }
+        },
+        {
+          "audio_s": 2.664,
+          "eou_confirmed": false,
+          "feeds": 9,
+          "final_latency_ms": 14.858,
+          "id": "o2",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 22.249,
+          "text": "orion what's on my calendar tomorrow",
+          "total_ms": 119.717,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "orion whats on my calendar tomorrow",
+            "ref_norm": "orion whats on my calendar tomorrow",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.386,
+          "eou_confirmed": false,
+          "feeds": 11,
+          "final_latency_ms": 15.355,
+          "id": "o3",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 3,
+          "rtfx": 21.117,
+          "text": "ok ryan said a timer for ten minutes",
+          "total_ms": 160.369,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "ok ryan said a timer for ten minutes",
+            "ref_norm": "ok orion set a timer for ten minutes",
+            "ref_words": 8,
+            "wer": 0.25
+          }
+        },
+        {
+          "audio_s": 1.138,
+          "eou_confirmed": false,
+          "feeds": 4,
+          "final_latency_ms": 16.717,
+          "id": "c01",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 23.803,
+          "text": "the music",
+          "total_ms": 47.802,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "the music",
+            "ref_norm": "pause the music",
+            "ref_words": 3,
+            "wer": 0.333
+          }
+        },
+        {
+          "audio_s": 1.043,
+          "eou_confirmed": false,
+          "feeds": 4,
+          "final_latency_ms": 15.867,
+          "id": "c03",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 21.981,
+          "text": "some dra",
+          "total_ms": 47.451,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "some dra",
+            "ref_norm": "play some drake",
+            "ref_words": 3,
+            "wer": 0.667
+          }
+        },
+        {
+          "audio_s": 2.155,
+          "eou_confirmed": false,
+          "feeds": 7,
+          "final_latency_ms": 11.141,
+          "id": "c05",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 24.219,
+          "text": "",
+          "total_ms": 88.986,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 6,
+            "hyp_norm": "",
+            "ref_norm": "turn it down to like twenty",
+            "ref_words": 6,
+            "wer": 1
+          }
+        },
+        {
+          "audio_s": 2.451,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 15.017,
+          "id": "c07",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 22.347,
+          "text": "set a timer for twenty five minutes",
+          "total_ms": 109.66,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "set a timer for twenty five minutes",
+            "ref_norm": "set a timer for twenty five minutes",
+            "ref_words": 7,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 1.556,
+          "eou_confirmed": false,
+          "feeds": 5,
+          "final_latency_ms": 15.207,
+          "id": "c08",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 24.449,
+          "text": "turn on do not distur",
+          "total_ms": 63.634,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "turn on do not distur",
+            "ref_norm": "turn on do not disturb",
+            "ref_words": 5,
+            "wer": 0.2
+          }
+        },
+        {
+          "audio_s": 3.121,
+          "eou_confirmed": false,
+          "feeds": 10,
+          "final_latency_ms": 13.915,
+          "id": "c13",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 24.527,
+          "text": "at jim tomorrow at seven am for an hour",
+          "total_ms": 127.228,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "at jim tomorrow at seven am for an hour",
+            "ref_norm": "add gym tomorrow at seven am for an hour",
+            "ref_words": 9,
+            "wer": 0.222
+          }
+        },
+        {
+          "audio_s": 3.505,
+          "eou_confirmed": false,
+          "feeds": 11,
+          "final_latency_ms": 15.203,
+          "id": "c14",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 24.313,
+          "text": "scheduler study session with the team thursday three to f",
+          "total_ms": 144.156,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 3,
+            "hyp_norm": "scheduler study session with the team thursday three to f",
+            "ref_norm": "schedule a study session with the team thursday three to five",
+            "ref_words": 11,
+            "wer": 0.273
+          }
+        },
+        {
+          "audio_s": 2.991,
+          "eou_confirmed": false,
+          "feeds": 10,
+          "final_latency_ms": 14.117,
+          "id": "c15",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 21.835,
+          "text": "remind me to submit the assignment to night at ele",
+          "total_ms": 136.988,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 3,
+            "hyp_norm": "remind me to submit the assignment to night at ele",
+            "ref_norm": "remind me to submit the assignment tonight at eleven",
+            "ref_words": 9,
+            "wer": 0.333
+          }
+        },
+        {
+          "audio_s": 2.45,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 13.146,
+          "id": "c16",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 22.714,
+          "text": "new emails from my professor",
+          "total_ms": 107.856,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 1,
+            "hyp_norm": "new emails from my professor",
+            "ref_norm": "any new emails from my professor",
+            "ref_words": 6,
+            "wer": 0.167
+          }
+        },
+        {
+          "audio_s": 2.417,
+          "eou_confirmed": false,
+          "feeds": 8,
+          "final_latency_ms": 15.934,
+          "id": "c20",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 22.555,
+          "text": "what's the weather gonna be like this weekend",
+          "total_ms": 107.168,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "whats the weather gonna be like this weekend",
+            "ref_norm": "whats the weather gonna be like this weekend",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.795,
+          "eou_confirmed": false,
+          "feeds": 9,
+          "final_latency_ms": 11.926,
+          "id": "c25",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 24.577,
+          "text": "explain what a mutex is in two sentences",
+          "total_ms": 113.711,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "explain what a mutex is in two sentences",
+            "ref_norm": "explain what a mutex is in two sentences",
+            "ref_words": 8,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.941,
+          "eou_confirmed": false,
+          "feeds": 13,
+          "final_latency_ms": 15.8,
+          "id": "c30",
+          "orion": false,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 21.415,
+          "text": "my sister's birthday is march third don't forget that",
+          "total_ms": 184.042,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "my sisters birthday is march third dont forget that",
+            "ref_norm": "my sisters birthday is march third dont forget that",
+            "ref_words": 9,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 2.183,
+          "eou_confirmed": false,
+          "feeds": 7,
+          "final_latency_ms": 15.961,
+          "id": "o1",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 24.903,
+          "text": "hey ryan cause the music",
+          "total_ms": 87.664,
+          "voice": "Daniel",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "hey ryan cause the music",
+            "ref_norm": "hey orion pause the music",
+            "ref_words": 5,
+            "wer": 0.4
+          }
+        },
+        {
+          "audio_s": 2.664,
+          "eou_confirmed": false,
+          "feeds": 9,
+          "final_latency_ms": 15.789,
+          "id": "o2",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 22.292,
+          "text": "orion what's on my calendar tomorrow",
+          "total_ms": 119.487,
+          "voice": "Samantha",
+          "wer": {
+            "errors": 0,
+            "hyp_norm": "orion whats on my calendar tomorrow",
+            "ref_norm": "orion whats on my calendar tomorrow",
+            "ref_words": 6,
+            "wer": 0
+          }
+        },
+        {
+          "audio_s": 3.386,
+          "eou_confirmed": false,
+          "feeds": 11,
+          "final_latency_ms": 15.639,
+          "id": "o3",
+          "orion": true,
+          "raw_eou_tokens_before_finish": 0,
+          "rep": 4,
+          "rtfx": 24.554,
+          "text": "ok ryan said a timer for ten minutes",
+          "total_ms": 137.918,
+          "voice": "Reed (English (US))",
+          "wer": {
+            "errors": 2,
+            "hyp_norm": "ok ryan said a timer for ten minutes",
+            "ref_norm": "ok orion set a timer for ten minutes",
+            "ref_words": 8,
+            "wer": 0.25
+          }
+        }
+      ],
+      "settings": {
+        "feed_ms": 320,
+        "feed_samples": 5120,
+        "feeding": "back to back, no real-time pacing; no trailing silence beyond what `say` renders",
+        "model_chunk_samples": 10080,
+        "model_shift_samples": 5120,
+        "rearm_on_eou": false,
+        "utterances": 15,
+        "warm_reps": 5
+      },
+      "settings_cli": {
+        "ids": null,
+        "lead_silence_ms": 0,
+        "limit": null,
+        "reload": true,
+        "reps": 5,
+        "vocab": true,
+        "voices": null
+      },
+      "stage_started": "2026-12-18T13:21:41.588-05:00",
+      "stage_wall_s": 11.841,
+      "summary": {
+        "final_latency_ms": {
+          "max": 16.763,
+          "mean": 14.86,
+          "median": 15.395,
+          "min": 10.426,
+          "n": 75,
+          "p95": 16.604
+        },
+        "rtfx": {
+          "max": 28.632,
+          "mean": 23.356,
+          "median": 23.321,
+          "min": 20.82,
+          "n": 75,
+          "p95": 25.363
+        },
+        "total_ms": {
+          "max": 184.922,
+          "mean": 109.15,
+          "median": 109.66,
+          "min": 39.739,
+          "n": 75,
+          "p95": 183.254
+        },
+        "transcripts_identical_across_reps": true,
+        "wer_all_rep0": 0.223,
+        "wer_commands_rep0": 0.226,
+        "wer_orion_rep0": 0.211
+      }
+    },
+    "tts-kokoro": {
+      "first_use_per_voice": [
+        {
+          "total_ms": 5158.982,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "total_ms": 42.028,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        }
+      ],
+      "loads": [
+        {
+          "downloaded_mb": 0,
+          "included_download": false,
+          "label": "kokoro first_load",
+          "ms": 9144.66
+        },
+        {
+          "downloaded_mb": 0,
+          "included_download": false,
+          "label": "kokoro second_load",
+          "ms": 168.377
+        }
+      ],
+      "memory": [
+        {
+          "label": "start",
+          "phys_footprint_mb": 2.672,
+          "resident_max_mb": 7.016,
+          "resident_mb": 7.016
+        },
+        {
+          "label": "after_first_load",
+          "phys_footprint_mb": 61.126,
+          "resident_max_mb": 456.281,
+          "resident_mb": 105.828
+        },
+        {
+          "label": "after_warm_runs",
+          "phys_footprint_mb": 207.564,
+          "resident_max_mb": 586.609,
+          "resident_mb": 550.453
+        },
+        {
+          "label": "after_second_load",
+          "phys_footprint_mb": 196.079,
+          "resident_max_mb": 586.609,
+          "resident_mb": 236.391
+        }
+      ],
+      "model": {
+        "compute_units": "KokoroAneComputeUnits.default",
+        "fluidaudio_variant": "KokoroAneManager(version: .v3), defaults",
+        "folded_generator": "default (true)",
+        "hf_repo": "FluidInference/kokoro-82m-coreml (ANE-v3)",
+        "name": "Kokoro-82M (Apache-2.0)"
+      },
+      "power": {
+        "battery": "-InternalBattery-0 \t100%; discharging; 7:05 remaining present: true",
+        "source": "Battery Power"
+      },
+      "records": [
+        {
+          "audio_s": 2.275,
+          "latency_ms": 40.36,
+          "rep": 0,
+          "rtfx": 56.367,
+          "sentence_idx": 0,
+          "stage_total_ms": 41.389,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 2.275,
+          "latency_ms": 38.489,
+          "rep": 1,
+          "rtfx": 59.108,
+          "sentence_idx": 0,
+          "stage_total_ms": 39.524,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 2.275,
+          "latency_ms": 38.177,
+          "rep": 2,
+          "rtfx": 59.591,
+          "sentence_idx": 0,
+          "stage_total_ms": 39.213,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 2.275,
+          "latency_ms": 38.242,
+          "rep": 3,
+          "rtfx": 59.49,
+          "sentence_idx": 0,
+          "stage_total_ms": 39.243,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 2.275,
+          "latency_ms": 38.274,
+          "rep": 4,
+          "rtfx": 59.44,
+          "sentence_idx": 0,
+          "stage_total_ms": 39.337,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 4.15,
+          "latency_ms": 6012.048,
+          "rep": 0,
+          "rtfx": 0.69,
+          "sentence_idx": 1,
+          "stage_total_ms": 6014.613,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 4.15,
+          "latency_ms": 67.971,
+          "rep": 1,
+          "rtfx": 61.055,
+          "sentence_idx": 1,
+          "stage_total_ms": 70.004,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 4.15,
+          "latency_ms": 67.414,
+          "rep": 2,
+          "rtfx": 61.56,
+          "sentence_idx": 1,
+          "stage_total_ms": 69.422,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 4.15,
+          "latency_ms": 67.107,
+          "rep": 3,
+          "rtfx": 61.842,
+          "sentence_idx": 1,
+          "stage_total_ms": 69.166,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 4.15,
+          "latency_ms": 67.101,
+          "rep": 4,
+          "rtfx": 61.847,
+          "sentence_idx": 1,
+          "stage_total_ms": 69.188,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 3.45,
+          "latency_ms": 6067.487,
+          "rep": 0,
+          "rtfx": 0.569,
+          "sentence_idx": 2,
+          "stage_total_ms": 6067.823,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 3.45,
+          "latency_ms": 55.831,
+          "rep": 1,
+          "rtfx": 61.793,
+          "sentence_idx": 2,
+          "stage_total_ms": 56.142,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 3.45,
+          "latency_ms": 55.279,
+          "rep": 2,
+          "rtfx": 62.411,
+          "sentence_idx": 2,
+          "stage_total_ms": 55.509,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 3.45,
+          "latency_ms": 55.168,
+          "rep": 3,
+          "rtfx": 62.536,
+          "sentence_idx": 2,
+          "stage_total_ms": 55.536,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 3.45,
+          "latency_ms": 55.245,
+          "rep": 4,
+          "rtfx": 62.449,
+          "sentence_idx": 2,
+          "stage_total_ms": 55.53,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 6.125,
+          "latency_ms": 197.731,
+          "rep": 0,
+          "rtfx": 30.976,
+          "sentence_idx": 3,
+          "stage_total_ms": 194.003,
+          "used_fast_vocoder": false,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 6.125,
+          "latency_ms": 184.571,
+          "rep": 1,
+          "rtfx": 33.185,
+          "sentence_idx": 3,
+          "stage_total_ms": 182.122,
+          "used_fast_vocoder": false,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 6.125,
+          "latency_ms": 183.469,
+          "rep": 2,
+          "rtfx": 33.384,
+          "sentence_idx": 3,
+          "stage_total_ms": 182.051,
+          "used_fast_vocoder": false,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 6.125,
+          "latency_ms": 183.882,
+          "rep": 3,
+          "rtfx": 33.309,
+          "sentence_idx": 3,
+          "stage_total_ms": 182.304,
+          "used_fast_vocoder": false,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 6.125,
+          "latency_ms": 182.668,
+          "rep": 4,
+          "rtfx": 33.531,
+          "sentence_idx": 3,
+          "stage_total_ms": 181.512,
+          "used_fast_vocoder": false,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 5.175,
+          "latency_ms": 5695.009,
+          "rep": 0,
+          "rtfx": 0.909,
+          "sentence_idx": 4,
+          "stage_total_ms": 5696.924,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 5.175,
+          "latency_ms": 92.778,
+          "rep": 1,
+          "rtfx": 55.779,
+          "sentence_idx": 4,
+          "stage_total_ms": 93.906,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 5.175,
+          "latency_ms": 92.119,
+          "rep": 2,
+          "rtfx": 56.177,
+          "sentence_idx": 4,
+          "stage_total_ms": 93.371,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 5.175,
+          "latency_ms": 92.565,
+          "rep": 3,
+          "rtfx": 55.907,
+          "sentence_idx": 4,
+          "stage_total_ms": 93.671,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 5.175,
+          "latency_ms": 92.103,
+          "rep": 4,
+          "rtfx": 56.187,
+          "sentence_idx": 4,
+          "stage_total_ms": 93.358,
+          "used_fast_vocoder": true,
+          "voice": "bm_george"
+        },
+        {
+          "audio_s": 2.275,
+          "latency_ms": 38.189,
+          "rep": 0,
+          "rtfx": 59.571,
+          "sentence_idx": 0,
+          "stage_total_ms": 39.234,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 2.275,
+          "latency_ms": 38.054,
+          "rep": 1,
+          "rtfx": 59.783,
+          "sentence_idx": 0,
+          "stage_total_ms": 39.09,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 2.275,
+          "latency_ms": 38.06,
+          "rep": 2,
+          "rtfx": 59.774,
+          "sentence_idx": 0,
+          "stage_total_ms": 39.102,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 2.275,
+          "latency_ms": 38.048,
+          "rep": 3,
+          "rtfx": 59.792,
+          "sentence_idx": 0,
+          "stage_total_ms": 39.09,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 2.275,
+          "latency_ms": 38.029,
+          "rep": 4,
+          "rtfx": 59.823,
+          "sentence_idx": 0,
+          "stage_total_ms": 39.071,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 3.825,
+          "latency_ms": 6125.579,
+          "rep": 0,
+          "rtfx": 0.624,
+          "sentence_idx": 1,
+          "stage_total_ms": 6127.843,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 3.825,
+          "latency_ms": 61.243,
+          "rep": 1,
+          "rtfx": 62.456,
+          "sentence_idx": 1,
+          "stage_total_ms": 63.137,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 3.825,
+          "latency_ms": 60.948,
+          "rep": 2,
+          "rtfx": 62.759,
+          "sentence_idx": 1,
+          "stage_total_ms": 62.843,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 3.825,
+          "latency_ms": 60.741,
+          "rep": 3,
+          "rtfx": 62.972,
+          "sentence_idx": 1,
+          "stage_total_ms": 62.63,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 3.825,
+          "latency_ms": 60.688,
+          "rep": 4,
+          "rtfx": 63.027,
+          "sentence_idx": 1,
+          "stage_total_ms": 62.622,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 3.55,
+          "latency_ms": 61.654,
+          "rep": 0,
+          "rtfx": 57.579,
+          "sentence_idx": 2,
+          "stage_total_ms": 62.088,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 3.55,
+          "latency_ms": 61.459,
+          "rep": 1,
+          "rtfx": 57.762,
+          "sentence_idx": 2,
+          "stage_total_ms": 61.887,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 3.55,
+          "latency_ms": 61.422,
+          "rep": 2,
+          "rtfx": 57.797,
+          "sentence_idx": 2,
+          "stage_total_ms": 61.961,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 3.55,
+          "latency_ms": 61.394,
+          "rep": 3,
+          "rtfx": 57.823,
+          "sentence_idx": 2,
+          "stage_total_ms": 61.953,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 3.55,
+          "latency_ms": 61.273,
+          "rep": 4,
+          "rtfx": 57.937,
+          "sentence_idx": 2,
+          "stage_total_ms": 61.843,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 5.4,
+          "latency_ms": 91.707,
+          "rep": 0,
+          "rtfx": 58.883,
+          "sentence_idx": 3,
+          "stage_total_ms": 94.319,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 5.4,
+          "latency_ms": 91.24,
+          "rep": 1,
+          "rtfx": 59.185,
+          "sentence_idx": 3,
+          "stage_total_ms": 93.795,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 5.4,
+          "latency_ms": 91.416,
+          "rep": 2,
+          "rtfx": 59.071,
+          "sentence_idx": 3,
+          "stage_total_ms": 93.952,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 5.4,
+          "latency_ms": 91.312,
+          "rep": 3,
+          "rtfx": 59.138,
+          "sentence_idx": 3,
+          "stage_total_ms": 93.862,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 5.4,
+          "latency_ms": 91.43,
+          "rep": 4,
+          "rtfx": 59.062,
+          "sentence_idx": 3,
+          "stage_total_ms": 93.99,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 5.025,
+          "latency_ms": 91.953,
+          "rep": 0,
+          "rtfx": 54.647,
+          "sentence_idx": 4,
+          "stage_total_ms": 93.225,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 5.025,
+          "latency_ms": 92.104,
+          "rep": 1,
+          "rtfx": 54.558,
+          "sentence_idx": 4,
+          "stage_total_ms": 93.357,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 5.025,
+          "latency_ms": 91.97,
+          "rep": 2,
+          "rtfx": 54.637,
+          "sentence_idx": 4,
+          "stage_total_ms": 93.22,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 5.025,
+          "latency_ms": 91.722,
+          "rep": 3,
+          "rtfx": 54.785,
+          "sentence_idx": 4,
+          "stage_total_ms": 92.986,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        },
+        {
+          "audio_s": 5.025,
+          "latency_ms": 91.854,
+          "rep": 4,
+          "rtfx": 54.706,
+          "sentence_idx": 4,
+          "stage_total_ms": 93.157,
+          "used_fast_vocoder": true,
+          "voice": "bm_fable"
+        }
+      ],
+      "settings": {
+        "api": "synthesizeDetailed (not streaming: latency = whole reply = time to first audio)",
+        "replies": [
+          "Done, music's paused.",
+          "You've got two meetings tomorrow, the first one's at nine.",
+          "Timer's set for twenty-five minutes, go get it.",
+          "Honestly, I'd skip the takeout and make pasta, it's faster than delivery anyway.",
+          "Heads up, your professor emailed about Friday's deadline; want me to read it?"
+        ],
+        "warm_reps": 5,
+        "wav_note": "24 kHz, rep 0"
+      },
+      "settings_cli": {
+        "ids": null,
+        "lead_silence_ms": 0,
+        "limit": null,
+        "reload": true,
+        "reps": 5,
+        "vocab": true,
+        "voices": null
+      },
+      "stage_started": "2026-12-18T13:22:48.738-05:00",
+      "stage_wall_s": 42.141,
+      "summary": {
+        "latency_ms": {
+          "max": 6125.579,
+          "mean": 550.892,
+          "median": 67.261,
+          "min": 38.029,
+          "n": 50,
+          "p95": 6012.048
+        },
+        "per_voice": {
+          "bm_fable": {
+            "latency_ms": {
+              "max": 6125.579,
+              "mean": 311.34,
+              "median": 61.459,
+              "min": 38.029,
+              "n": 25,
+              "p95": 92.104
+            },
+            "rtfx": {
+              "max": 63.027,
+              "mean": 56.326,
+              "median": 59.062,
+              "min": 0.624,
+              "n": 25,
+              "p95": 62.972
+            }
+          },
+          "bm_george": {
+            "latency_ms": {
+              "max": 6067.487,
+              "mean": 790.444,
+              "median": 67.971,
+              "min": 38.177,
+              "n": 25,
+              "p95": 6012.048
+            },
+            "rtfx": {
+              "max": 62.536,
+              "mean": 47.204,
+              "median": 56.367,
+              "min": 0.569,
+              "n": 25,
+              "p95": 62.449
+            }
+          }
+        },
+        "rtfx": {
+          "max": 63.027,
+          "mean": 51.765,
+          "median": 58.973,
+          "min": 0.569,
+          "n": 50,
+          "p95": 62.759
+        }
+      },
+      "voices_used": [
+        "bm_george",
+        "bm_fable"
+      ],
+      "wav_dir": "audio/tts-with-llm/kokoro"
+    },
+    "tts-phonon": {
+      "first_use_per_voice": [
+        {
+          "total_ms": 169.56,
+          "ttfa_ms": 26.326,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "total_ms": 151.282,
+          "ttfa_ms": 15.945,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "total_ms": 151.207,
+          "ttfa_ms": 16.317,
+          "voice": "en_gb_Alfie"
+        }
+      ],
+      "loads": [
+        {
+          "downloaded_mb": 0,
+          "included_download": false,
+          "label": "phonon first_load",
+          "ms": 2731.761
+        },
+        {
+          "downloaded_mb": 0,
+          "included_download": false,
+          "label": "phonon second_load",
+          "ms": 85.008
+        }
+      ],
+      "memory": [
+        {
+          "label": "start",
+          "phys_footprint_mb": 2.657,
+          "resident_max_mb": 7.016,
+          "resident_mb": 7.016
+        },
+        {
+          "label": "after_first_load",
+          "phys_footprint_mb": 38.126,
+          "resident_max_mb": 151.688,
+          "resident_mb": 66.016
+        },
+        {
+          "label": "after_warm_runs",
+          "phys_footprint_mb": 86.751,
+          "resident_max_mb": 155.859,
+          "resident_mb": 149.859
+        },
+        {
+          "label": "after_second_load",
+          "phys_footprint_mb": 104.235,
+          "resident_max_mb": 167.969,
+          "resident_mb": 167.344
+        }
+      ],
+      "model": {
+        "compute_units": ".cpuAndNeuralEngine (default)",
+        "fluidaudio_variant": "PocketTtsSmallModel.phonon31m",
+        "hf_repo": "FluidInference/pocket-tts-coreml/phonon/phonon-31m-en",
+        "mimi_precision": "fp32 (default)",
+        "name": "Gradium Phonon 31m EN (Apache-2.0)"
+      },
+      "power": {
+        "battery": "-InternalBattery-0 \t100%; discharging; 7:15 remaining present: true",
+        "source": "Battery Power"
+      },
+      "records": [
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 0,
+          "rtfx": 15.884,
+          "sentence_idx": 0,
+          "total_ms": 146.059,
+          "ttfa_ms": 9.931,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 1,
+          "rtfx": 16.073,
+          "sentence_idx": 0,
+          "total_ms": 144.341,
+          "ttfa_ms": 9.178,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 2,
+          "rtfx": 16.099,
+          "sentence_idx": 0,
+          "total_ms": 144.107,
+          "ttfa_ms": 9.153,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 3,
+          "rtfx": 16.025,
+          "sentence_idx": 0,
+          "total_ms": 144.775,
+          "ttfa_ms": 9.147,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 4,
+          "rtfx": 16.089,
+          "sentence_idx": 0,
+          "total_ms": 144.198,
+          "ttfa_ms": 9.106,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 0,
+          "rtfx": 16.376,
+          "sentence_idx": 1,
+          "total_ms": 210.058,
+          "ttfa_ms": 9.384,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 1,
+          "rtfx": 16.344,
+          "sentence_idx": 1,
+          "total_ms": 210.478,
+          "ttfa_ms": 9.429,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 2,
+          "rtfx": 16.38,
+          "sentence_idx": 1,
+          "total_ms": 210.015,
+          "ttfa_ms": 9.476,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 3,
+          "rtfx": 16.107,
+          "sentence_idx": 1,
+          "total_ms": 213.574,
+          "ttfa_ms": 9.503,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 4,
+          "rtfx": 16.37,
+          "sentence_idx": 1,
+          "total_ms": 210.142,
+          "ttfa_ms": 9.501,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 0,
+          "rtfx": 16.421,
+          "sentence_idx": 2,
+          "total_ms": 209.487,
+          "ttfa_ms": 9.325,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 1,
+          "rtfx": 16.284,
+          "sentence_idx": 2,
+          "total_ms": 211.246,
+          "ttfa_ms": 9.371,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 2,
+          "rtfx": 16.36,
+          "sentence_idx": 2,
+          "total_ms": 210.271,
+          "ttfa_ms": 9.439,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 3,
+          "rtfx": 16.388,
+          "sentence_idx": 2,
+          "total_ms": 209.91,
+          "ttfa_ms": 9.413,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 4,
+          "rtfx": 16.418,
+          "sentence_idx": 2,
+          "total_ms": 209.524,
+          "ttfa_ms": 9.416,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 5.2,
+          "frames": 65,
+          "rep": 0,
+          "rtfx": 16.595,
+          "sentence_idx": 3,
+          "total_ms": 313.343,
+          "ttfa_ms": 9.639,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 5.2,
+          "frames": 65,
+          "rep": 1,
+          "rtfx": 16.64,
+          "sentence_idx": 3,
+          "total_ms": 312.493,
+          "ttfa_ms": 9.646,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 5.2,
+          "frames": 65,
+          "rep": 2,
+          "rtfx": 16.664,
+          "sentence_idx": 3,
+          "total_ms": 312.057,
+          "ttfa_ms": 9.598,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 5.2,
+          "frames": 65,
+          "rep": 3,
+          "rtfx": 16.54,
+          "sentence_idx": 3,
+          "total_ms": 314.382,
+          "ttfa_ms": 9.72,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 5.2,
+          "frames": 65,
+          "rep": 4,
+          "rtfx": 16.611,
+          "sentence_idx": 3,
+          "total_ms": 313.052,
+          "ttfa_ms": 9.527,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 4.88,
+          "frames": 61,
+          "rep": 0,
+          "rtfx": 16.602,
+          "sentence_idx": 4,
+          "total_ms": 293.938,
+          "ttfa_ms": 9.633,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 4.88,
+          "frames": 61,
+          "rep": 1,
+          "rtfx": 16.6,
+          "sentence_idx": 4,
+          "total_ms": 293.983,
+          "ttfa_ms": 9.539,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 4.88,
+          "frames": 61,
+          "rep": 2,
+          "rtfx": 16.513,
+          "sentence_idx": 4,
+          "total_ms": 295.53,
+          "ttfa_ms": 9.473,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 4.88,
+          "frames": 61,
+          "rep": 3,
+          "rtfx": 16.638,
+          "sentence_idx": 4,
+          "total_ms": 293.306,
+          "ttfa_ms": 9.57,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 4.88,
+          "frames": 61,
+          "rep": 4,
+          "rtfx": 16.604,
+          "sentence_idx": 4,
+          "total_ms": 293.904,
+          "ttfa_ms": 9.765,
+          "voice": "en_gb_Hugh"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 0,
+          "rtfx": 15.974,
+          "sentence_idx": 0,
+          "total_ms": 145.239,
+          "ttfa_ms": 9.39,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 1,
+          "rtfx": 16.098,
+          "sentence_idx": 0,
+          "total_ms": 144.115,
+          "ttfa_ms": 9.21,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 2,
+          "rtfx": 16.121,
+          "sentence_idx": 0,
+          "total_ms": 143.91,
+          "ttfa_ms": 9.189,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 3,
+          "rtfx": 16.131,
+          "sentence_idx": 0,
+          "total_ms": 143.826,
+          "ttfa_ms": 9.168,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 4,
+          "rtfx": 16.198,
+          "sentence_idx": 0,
+          "total_ms": 143.227,
+          "ttfa_ms": 9.006,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 0,
+          "rtfx": 16.355,
+          "sentence_idx": 1,
+          "total_ms": 210.335,
+          "ttfa_ms": 9.366,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 1,
+          "rtfx": 16.321,
+          "sentence_idx": 1,
+          "total_ms": 210.769,
+          "ttfa_ms": 9.44,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 2,
+          "rtfx": 16.322,
+          "sentence_idx": 1,
+          "total_ms": 210.755,
+          "ttfa_ms": 9.434,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 3,
+          "rtfx": 16.403,
+          "sentence_idx": 1,
+          "total_ms": 209.718,
+          "ttfa_ms": 9.473,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 4,
+          "rtfx": 16.382,
+          "sentence_idx": 1,
+          "total_ms": 209.993,
+          "ttfa_ms": 9.463,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 3.52,
+          "frames": 44,
+          "rep": 0,
+          "rtfx": 16.227,
+          "sentence_idx": 2,
+          "total_ms": 216.924,
+          "ttfa_ms": 9.347,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 3.52,
+          "frames": 44,
+          "rep": 1,
+          "rtfx": 16.328,
+          "sentence_idx": 2,
+          "total_ms": 215.584,
+          "ttfa_ms": 9.447,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 3.52,
+          "frames": 44,
+          "rep": 2,
+          "rtfx": 16.371,
+          "sentence_idx": 2,
+          "total_ms": 215.009,
+          "ttfa_ms": 9.863,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 3.52,
+          "frames": 44,
+          "rep": 3,
+          "rtfx": 16.461,
+          "sentence_idx": 2,
+          "total_ms": 213.835,
+          "ttfa_ms": 9.285,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 3.52,
+          "frames": 44,
+          "rep": 4,
+          "rtfx": 16.421,
+          "sentence_idx": 2,
+          "total_ms": 214.362,
+          "ttfa_ms": 9.362,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 5.2,
+          "frames": 65,
+          "rep": 0,
+          "rtfx": 16.604,
+          "sentence_idx": 3,
+          "total_ms": 313.177,
+          "ttfa_ms": 9.656,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 5.2,
+          "frames": 65,
+          "rep": 1,
+          "rtfx": 16.641,
+          "sentence_idx": 3,
+          "total_ms": 312.484,
+          "ttfa_ms": 9.723,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 5.2,
+          "frames": 65,
+          "rep": 2,
+          "rtfx": 16.667,
+          "sentence_idx": 3,
+          "total_ms": 311.997,
+          "ttfa_ms": 9.548,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 5.2,
+          "frames": 65,
+          "rep": 3,
+          "rtfx": 16.569,
+          "sentence_idx": 3,
+          "total_ms": 313.844,
+          "ttfa_ms": 9.464,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 5.2,
+          "frames": 65,
+          "rep": 4,
+          "rtfx": 16.526,
+          "sentence_idx": 3,
+          "total_ms": 314.65,
+          "ttfa_ms": 9.795,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 4.72,
+          "frames": 59,
+          "rep": 0,
+          "rtfx": 16.54,
+          "sentence_idx": 4,
+          "total_ms": 285.374,
+          "ttfa_ms": 9.713,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 4.72,
+          "frames": 59,
+          "rep": 1,
+          "rtfx": 16.568,
+          "sentence_idx": 4,
+          "total_ms": 284.879,
+          "ttfa_ms": 9.583,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 4.72,
+          "frames": 59,
+          "rep": 2,
+          "rtfx": 16.491,
+          "sentence_idx": 4,
+          "total_ms": 286.218,
+          "ttfa_ms": 9.523,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 4.72,
+          "frames": 59,
+          "rep": 3,
+          "rtfx": 16.598,
+          "sentence_idx": 4,
+          "total_ms": 284.378,
+          "ttfa_ms": 9.712,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 4.72,
+          "frames": 59,
+          "rep": 4,
+          "rtfx": 16.605,
+          "sentence_idx": 4,
+          "total_ms": 284.244,
+          "ttfa_ms": 9.609,
+          "voice": "en_gb_Edwin"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 0,
+          "rtfx": 15.897,
+          "sentence_idx": 0,
+          "total_ms": 145.937,
+          "ttfa_ms": 9.252,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 1,
+          "rtfx": 16.065,
+          "sentence_idx": 0,
+          "total_ms": 144.412,
+          "ttfa_ms": 9.072,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 2,
+          "rtfx": 16.115,
+          "sentence_idx": 0,
+          "total_ms": 143.966,
+          "ttfa_ms": 9.087,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 3,
+          "rtfx": 16.063,
+          "sentence_idx": 0,
+          "total_ms": 144.429,
+          "ttfa_ms": 9.341,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 2.32,
+          "frames": 29,
+          "rep": 4,
+          "rtfx": 16.091,
+          "sentence_idx": 0,
+          "total_ms": 144.176,
+          "ttfa_ms": 9.214,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 0,
+          "rtfx": 16.382,
+          "sentence_idx": 1,
+          "total_ms": 209.989,
+          "ttfa_ms": 9.511,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 1,
+          "rtfx": 16.297,
+          "sentence_idx": 1,
+          "total_ms": 211.082,
+          "ttfa_ms": 9.551,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 2,
+          "rtfx": 16.383,
+          "sentence_idx": 1,
+          "total_ms": 209.971,
+          "ttfa_ms": 9.441,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 3,
+          "rtfx": 16.46,
+          "sentence_idx": 1,
+          "total_ms": 208.995,
+          "ttfa_ms": 9.568,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 3.44,
+          "frames": 43,
+          "rep": 4,
+          "rtfx": 16.378,
+          "sentence_idx": 1,
+          "total_ms": 210.035,
+          "ttfa_ms": 9.462,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 3.36,
+          "frames": 42,
+          "rep": 0,
+          "rtfx": 16.401,
+          "sentence_idx": 2,
+          "total_ms": 204.87,
+          "ttfa_ms": 9.502,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 3.36,
+          "frames": 42,
+          "rep": 1,
+          "rtfx": 16.21,
+          "sentence_idx": 2,
+          "total_ms": 207.28,
+          "ttfa_ms": 9.463,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 3.36,
+          "frames": 42,
+          "rep": 2,
+          "rtfx": 16.301,
+          "sentence_idx": 2,
+          "total_ms": 206.117,
+          "ttfa_ms": 9.378,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 3.36,
+          "frames": 42,
+          "rep": 3,
+          "rtfx": 16.416,
+          "sentence_idx": 2,
+          "total_ms": 204.682,
+          "ttfa_ms": 9.364,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 3.36,
+          "frames": 42,
+          "rep": 4,
+          "rtfx": 16.4,
+          "sentence_idx": 2,
+          "total_ms": 204.884,
+          "ttfa_ms": 9.292,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 5.04,
+          "frames": 63,
+          "rep": 0,
+          "rtfx": 16.585,
+          "sentence_idx": 3,
+          "total_ms": 303.898,
+          "ttfa_ms": 9.627,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 5.04,
+          "frames": 63,
+          "rep": 1,
+          "rtfx": 16.634,
+          "sentence_idx": 3,
+          "total_ms": 303.002,
+          "ttfa_ms": 9.655,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 5.04,
+          "frames": 63,
+          "rep": 2,
+          "rtfx": 16.641,
+          "sentence_idx": 3,
+          "total_ms": 302.869,
+          "ttfa_ms": 9.699,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 5.04,
+          "frames": 63,
+          "rep": 3,
+          "rtfx": 16.748,
+          "sentence_idx": 3,
+          "total_ms": 300.924,
+          "ttfa_ms": 9.587,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 5.04,
+          "frames": 63,
+          "rep": 4,
+          "rtfx": 16.599,
+          "sentence_idx": 3,
+          "total_ms": 303.64,
+          "ttfa_ms": 9.606,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 4.64,
+          "frames": 58,
+          "rep": 0,
+          "rtfx": 16.571,
+          "sentence_idx": 4,
+          "total_ms": 280.002,
+          "ttfa_ms": 9.623,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 4.64,
+          "frames": 58,
+          "rep": 1,
+          "rtfx": 16.501,
+          "sentence_idx": 4,
+          "total_ms": 281.199,
+          "ttfa_ms": 9.637,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 4.64,
+          "frames": 58,
+          "rep": 2,
+          "rtfx": 16.477,
+          "sentence_idx": 4,
+          "total_ms": 281.609,
+          "ttfa_ms": 9.691,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 4.64,
+          "frames": 58,
+          "rep": 3,
+          "rtfx": 16.45,
+          "sentence_idx": 4,
+          "total_ms": 282.073,
+          "ttfa_ms": 9.85,
+          "voice": "en_gb_Alfie"
+        },
+        {
+          "audio_s": 4.64,
+          "frames": 58,
+          "rep": 4,
+          "rtfx": 16.582,
+          "sentence_idx": 4,
+          "total_ms": 279.824,
+          "ttfa_ms": 9.703,
+          "voice": "en_gb_Alfie"
+        }
+      ],
+      "settings": {
+        "api": "synthesizeStreaming (80 ms frames); ttfa = first non-empty frame; seed 42, default temperature",
+        "replies": [
+          "Done, music's paused.",
+          "You've got two meetings tomorrow, the first one's at nine.",
+          "Timer's set for twenty-five minutes, go get it.",
+          "Honestly, I'd skip the takeout and make pasta, it's faster than delivery anyway.",
+          "Heads up, your professor emailed about Friday's deadline; want me to read it?"
+        ],
+        "warm_reps": 5,
+        "wav_note": "saved WAVs are the raw streamed frames (no de-esser), 24 kHz, rep 0"
+      },
+      "settings_cli": {
+        "ids": null,
+        "lead_silence_ms": 0,
+        "limit": null,
+        "reload": true,
+        "reps": 5,
+        "vocab": true,
+        "voices": null
+      },
+      "stage_started": "2026-12-18T13:22:24.761-05:00",
+      "stage_wall_s": 20.76,
+      "summary": {
+        "per_voice": {
+          "en_gb_Alfie": {
+            "rtfx": {
+              "max": 16.748,
+              "mean": 16.386,
+              "median": 16.401,
+              "min": 15.897,
+              "n": 25,
+              "p95": 16.641
+            },
+            "total_ms": {
+              "max": 303.898,
+              "mean": 228.795,
+              "median": 209.989,
+              "min": 143.966,
+              "n": 25,
+              "p95": 303.64
+            },
+            "ttfa_ms": {
+              "max": 9.85,
+              "mean": 9.487,
+              "median": 9.511,
+              "min": 9.072,
+              "n": 25,
+              "p95": 9.703
+            }
+          },
+          "en_gb_Edwin": {
+            "rtfx": {
+              "max": 16.667,
+              "mean": 16.397,
+              "median": 16.403,
+              "min": 15.974,
+              "n": 25,
+              "p95": 16.641
+            },
+            "total_ms": {
+              "max": 314.65,
+              "mean": 233.554,
+              "median": 215.009,
+              "min": 143.227,
+              "n": 25,
+              "p95": 313.844
+            },
+            "ttfa_ms": {
+              "max": 9.863,
+              "mean": 9.471,
+              "median": 9.463,
+              "min": 9.006,
+              "n": 25,
+              "p95": 9.795
+            }
+          },
+          "en_gb_Hugh": {
+            "rtfx": {
+              "max": 16.664,
+              "mean": 16.385,
+              "median": 16.388,
+              "min": 15.884,
+              "n": 25,
+              "p95": 16.64
+            },
+            "total_ms": {
+              "max": 314.382,
+              "mean": 234.567,
+              "median": 210.478,
+              "min": 144.107,
+              "n": 25,
+              "p95": 313.343
+            },
+            "ttfa_ms": {
+              "max": 9.931,
+              "mean": 9.475,
+              "median": 9.476,
+              "min": 9.106,
+              "n": 25,
+              "p95": 9.765
+            }
+          }
+        },
+        "rtfx": {
+          "max": 16.748,
+          "mean": 16.389,
+          "median": 16.401,
+          "min": 15.884,
+          "n": 75,
+          "p95": 16.641
+        },
+        "total_ms": {
+          "max": 314.65,
+          "mean": 232.305,
+          "median": 211.082,
+          "min": 143.227,
+          "n": 75,
+          "p95": 313.343
+        },
+        "ttfa_ms": {
+          "max": 9.931,
+          "mean": 9.478,
+          "median": 9.473,
+          "min": 9.006,
+          "n": 75,
+          "p95": 9.795
+        }
+      },
+      "voices_available": [
+        "characters_Azgorath",
+        "characters_Captain Silas Blackwater",
+        "characters_Fairy Godmother",
+        "characters_Fennick the Young Elf",
+        "characters_Grub the Ogre",
+        "characters_Master Aldric",
+        "characters_Morwenna of the Deep",
+        "characters_Old Mortlake",
+        "characters_Sir Bramwell",
+        "characters_The Snow Queen",
+        "characters_The Thing Under the Stairs",
+        "characters_Vyrmathrax the Ancient",
+        "de_de_Annika",
+        "de_de_Anton",
+        "de_de_Henrik",
+        "de_de_Jette",
+        "de_de_Josefine",
+        "de_de_Jule",
+        "de_de_Leon",
+        "de_de_Lotta",
+        "de_de_Mats",
+        "de_de_Mika",
+        "de_de_Mirko",
+        "de_de_Nele",
+        "de_de_Svea",
+        "default",
+        "en_gb_Alfie",
+        "en_gb_Bryony",
+        "en_gb_Edwin",
+        "en_gb_Elodie-Rose",
+        "en_gb_Freya",
+        "en_gb_Hugh",
+        "en_gb_Imogen",
+        "en_gb_Lottie",
+        "en_gb_Maeve",
+        "en_gb_Pippa",
+        "en_gb_Spencer",
+        "en_gb_Teddy",
+        "en_gb_Toby",
+        "en_us_Delia",
+        "en_us_Easton",
+        "en_us_Everly",
+        "en_us_Hadley",
+        "en_us_Harper",
+        "en_us_Juniper",
+        "en_us_Micah",
+        "en_us_Miles",
+        "en_us_Preston",
+        "en_us_Russell",
+        "en_us_Trevor",
+        "en_us_Zoey",
+        "es_es_Alba",
+        "es_es_Alicia",
+        "es_es_Borja",
+        "es_es_Candela",
+        "es_es_Celia",
+        "es_es_Guillermo",
+        "es_es_Iker",
+        "es_es_Izan",
+        "es_es_Luci\u0301a-Sol",
+        "es_es_Marcos",
+        "es_es_Nerea",
+        "es_es_Noa",
+        "es_es_Nuno",
+        "es_mx_Aldo",
+        "es_mx_Azucena",
+        "es_mx_Danae",
+        "es_mx_Jimena",
+        "es_mx_Lalo",
+        "es_mx_Leonel",
+        "es_mx_Nico",
+        "es_mx_Rebeca",
+        "es_mx_Regina",
+        "es_mx_Ulises",
+        "es_mx_Ximena",
+        "es_mx_Yael",
+        "fr_fr_Arnaud",
+        "fr_fr_Augustin",
+        "fr_fr_Baptiste",
+        "fr_fr_Coralie",
+        "fr_fr_He\u0301le\u0300ne",
+        "fr_fr_Jules",
+        "fr_fr_Lilou",
+        "fr_fr_Lucien",
+        "fr_fr_Marius",
+        "fr_fr_Mae\u0308lys",
+        "fr_fr_Ninon",
+        "fr_fr_Noe\u0301mie",
+        "fr_fr_Orianne",
+        "fr_fr_Sole\u0300ne",
+        "fr_fr_Tiphaine",
+        "pt_br_Clarice",
+        "pt_br_Davi",
+        "pt_br_De\u0301bora",
+        "pt_br_Fla\u0301via",
+        "pt_br_Igor",
+        "pt_br_Isadora",
+        "pt_br_Kaua\u0303",
+        "pt_br_Manuela-Lu",
+        "pt_br_Marcelo",
+        "pt_br_Ota\u0301vio",
+        "pt_br_Rafaela",
+        "pt_br_Vitor"
+      ],
+      "voices_used": [
+        "en_gb_Hugh",
+        "en_gb_Edwin",
+        "en_gb_Alfie"
+      ],
+      "wav_dir": "audio/tts-with-llm/phonon"
+    },
+    "vad": {
+      "first_inference": {
+        "ms": 0.946
+      },
+      "loads": [
+        {
+          "downloaded_mb": 0,
+          "included_download": false,
+          "label": "vad first_load",
+          "ms": 186.617
+        },
+        {
+          "downloaded_mb": 0,
+          "included_download": false,
+          "label": "vad second_load",
+          "ms": 15.499
+        }
+      ],
+      "memory": [
+        {
+          "label": "start",
+          "phys_footprint_mb": 6.954,
+          "resident_max_mb": 13.172,
+          "resident_mb": 13.172
+        },
+        {
+          "label": "after_first_load",
+          "phys_footprint_mb": 20.876,
+          "resident_max_mb": 31.094,
+          "resident_mb": 29.797
+        },
+        {
+          "label": "after_warm_runs",
+          "phys_footprint_mb": 21.219,
+          "resident_max_mb": 31.469,
+          "resident_mb": 31.469
+        },
+        {
+          "label": "after_second_load",
+          "phys_footprint_mb": 21.36,
+          "resident_max_mb": 31.672,
+          "resident_mb": 31.641
+        }
+      ],
+      "model": {
+        "compute_units": "VadConfig.default",
+        "fluidaudio_model": "silero-vad-unified-256ms-v6.2.1",
+        "hf_repo": "FluidInference/silero-vad-coreml",
+        "name": "Silero VAD"
+      },
+      "note": "This FluidAudio release has no 512-sample Silero model: 512-sample calls are padded to 4096 inside FluidAudio, so per_512_sample_call_ms is a full 256 ms inference. The design doc's 'v6.3' is not what FluidAudio ships (v6.2.1).",
+      "power": {
+        "battery": "-InternalBattery-0 \t100%; discharging; 7:25 remaining present: true",
+        "source": "Battery Power"
+      },
+      "settings": {
+        "api": "VadManager.processStreamingChunk (model call + Silero-style hysteresis), per-call timing",
+        "utterances": 15,
+        "warm_reps": 5
+      },
+      "settings_cli": {
+        "ids": null,
+        "lead_silence_ms": 0,
+        "limit": null,
+        "reload": true,
+        "reps": 5,
+        "vocab": true,
+        "voices": null
+      },
+      "stage_started": "2026-12-18T13:21:35.868-05:00",
+      "stage_wall_s": 1.473,
+      "summary": {
+        "per_4096_sample_call_ms (256 ms audio, native)": {
+          "max": 0.249,
+          "mean": 0.184,
+          "median": 0.184,
+          "min": 0.174,
+          "n": 780,
+          "p95": 0.19
+        },
+        "per_512_sample_call_ms (32 ms audio, padded to 4096)": {
+          "max": 0.217,
+          "mean": 0.184,
+          "median": 0.184,
+          "min": 0.157,
+          "n": 5945,
+          "p95": 0.191
+        },
+        "speech_fraction_512": 0.353,
+        "speech_fraction_native": 0.91
+      }
+    }
+  }
+}

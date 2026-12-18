@@ -66,3 +66,7 @@ node_modules/
 # Logs
 logs/
 *.log
+
+# Spikes: third-party source checkouts and generated audio
+spikes/**/vendor/
+spikes/**/audio/

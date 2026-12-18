@@ -1,6 +1,6 @@
 # Orion: design
 
-**Status:** Draft v0, 2026-12-18. The approach in §6 is recommended but still needs the owner's pick. Nothing is built yet.
+**Status:** Draft v1, 2026-12-18. The owner picked approach A (§6). Milestone M0, the benchmark spike, is done: its measured numbers are folded in below, and the full results are in [spikes/m0-bench/RESULTS.md](../../../spikes/m0-bench/RESULTS.md). No product code yet.
 **Research behind this doc:** [docs/research/2026-12-18-stack-research.md](../../research/2026-12-18-stack-research.md)
 
 ## 1. What Orion is and why
@@ -44,7 +44,7 @@ Orion is a personal AI assistant that lives on one MacBook. You talk or type to 
 - **macOS 27.3 permissions:** for non-assistive apps, Accessibility is now "System & App Protection Override", granted per target app through a multi-step flow. Every permission grant is lost whenever the app's code signature changes. So Orion needs a stable signing identity, a fixed bundle ID (proposed `dev.pujanpatel08.orion`) and a fixed install path (`/Applications/Orion.app`). Never use ad-hoc builds.
 - **Privacy:** all personal data lives in `~/Library/Application Support/Orion/` and never goes into git.
 
-## 6. Approaches considered (owner to pick)
+## 6. Approaches considered (owner picked A on 2026-12-18)
 
 | | A. Swift body + Python brain *(recommended)* | B. All-Swift | C. Build on OpenClaw |
 |---|---|---|---|
@@ -52,7 +52,7 @@ Orion is a personal AI assistant that lives on one MacBook. You talk or type to 
 | Good | Plays to the owner's Python and React skills; Python has the best agent, memory and scheduling libraries; macOS permissions stay attached to one stable app; small always-on footprint. | One process, the most Apple-native, nothing extra to run. | The fastest route to something working; proven UX. |
 | Bad | Two processes plus a local socket to secure. | All logic in a language the owner doesn't know; loses PydanticAI, APScheduler, dateparser and friends. | 470 published security advisories, including a one-click remote code execution bug and malicious skills that shipped a Mac infostealer. A huge Node codebase. No style learning. Hard to make your own. |
 
-**Recommendation: A.** C is ruled out by the security record, and it wouldn't be the owner's own project. B is viable but puts everything in the owner's weakest language. OpenClaw stays useful as a source of ideas and MIT-licensed code (its Swabble wake gate, AXorcist, its persona and memory file conventions).
+**Picked: A.** C is ruled out by the security record, and it wouldn't be the owner's own project. B is viable but puts everything in the owner's weakest language. OpenClaw stays useful as a source of ideas and MIT-licensed code (its Swabble wake gate, AXorcist, its persona and memory file conventions).
 
 ## 7. Architecture (Approach A)
 
@@ -85,29 +85,31 @@ Orion is a personal AI assistant that lives on one MacBook. You talk or type to 
 
 | Piece | Pick | Runner-up | Notes |
 |---|---|---|---|
-| Wake word, day one | Zero-training open-vocabulary keyword spotting (sherpa-onnx KWS-Zipformer, ~4 MB), then the already-loaded STT model double-checks the last 2 s for "Orion" before showing the UI | Swabble (OpenClaw's SpeechAnalyzer transcript gate) | Too noisy to run alone; the ASR double-check is what makes a bare "Orion" safe. Show the popup in a "tentative" state while it checks. |
+| Wake word, day one | Zero-training open-vocabulary keyword spotting (sherpa-onnx KWS-Zipformer, ~4 MB), then the already-loaded STT model double-checks the last 2 s for "Orion" before showing the UI | Swabble (OpenClaw's SpeechAnalyzer transcript gate) | Too noisy to run alone; the ASR double-check is what makes a bare "Orion" safe. Show the popup in a "tentative" state while it checks. **M0:** Parakeet heard "Hey/Okay Orion" as "Ryan" in 2 of 3 synthetic clips, so the double-check must accept "Ryan" at the start of an utterance (or retest vocabulary boosting with "Ryan" as an alias) until it's tested on the owner's voice. |
 | Wake word, dedicated | A trained "Orion" model: **LiveKit WakeWord** (Apache-2.0, Swift client, ~7 MB, ~1–2% of one core) | openWakeWord + Piper, trained fully offline | LiveKit training needs a free LiveKit Cloud account to generate its training clips. Porcupine is out (free tier ended June 2026). Apple has no custom wake-word API. |
-| Speech to text | FluidAudio Parakeet EOU 120M streams live captions; at end of turn, Parakeet Ultra re-decodes with **custom vocabulary** taken from the memory lexicon (names, slang, app names) | Apple SpeechTranscriber | English only. Pre-warm every model at login. |
+| Speech to text | FluidAudio Parakeet EOU 120M streams live captions; at end of turn, Parakeet Ultra re-decodes with **custom vocabulary** taken from the memory lexicon (names, slang, app names) | Apple SpeechTranscriber | English only. Pre-warm every model at login. **M0:** Ultra's final decode took 34.7 ms median with 2.9% WER on synthetic commands. EOU streaming drops first and last words unless the stream gets ~300 ms of pre-roll and ~800 ms of trailing silence before `finish()` (WER 22% → 13%), so it stays captions-only. |
 | End of turn | Silero VAD v6.3 + Smart Turn v3.2. The popup is push-to-talk (release = done). | Silence timeout only | Published turn-end delays are 1–1.6 s untuned, so tune on the owner's own speech. |
 | Echo cancellation + interrupting | AVAudioEngine voice processing, with TTS played through the same engine. Stop speaking within ~200 ms and keep only the words actually spoken in history. | LocalVQE neural AEC | Voice processing ducks other apps' audio, so enable it only during conversation. |
-| Voice (TTS) | **Gradium Phonon 31m** (Apache-2.0, ~20 ms to first audio, several British male voices) via FluidAudio | Kokoro-82M | AVSpeechSynthesizer as an emergency fallback. Never clone a real actor's voice. |
+| Voice (TTS) | **Gradium Phonon 31m** (Apache-2.0, ~20 ms to first audio, several British male voices) via FluidAudio | Kokoro-82M | AVSpeechSynthesizer as an emergency fallback. Never clone a real actor's voice. **M0:** Phonon's first frame takes 8.2 ms of compute, but the first ~130–180 ms of its audio is silence, so trim it. A whole reply takes 171 ms. Kokoro takes 67 ms warm but stalled 10–12 s on a fresh compile cache. |
 | Mic | Pin to the built-in mic, never AirPods (opening the AirPods mic wrecks playback quality). Pause listening during calls and when the screen is locked. | Hotkey-only mode on battery | The orange mic dot stays on while listening; that's expected. |
 
 Latency targets: wake word → UI ≤ 250 ms (with an earcon), end of speech → first spoken word ≤ 1.0 s. How: models resident and pre-warmed, a static cached prompt prefix, TTS starting at the first clause, a speculative LLM start when Smart Turn says the user is done, and pre-rendered "On it." clips before tool calls.
+
+**M0 measured** (push-to-talk, everything warm, cached prompt prefix): a chat reply via Qwen reaches its first audio frame in 790 ms median (988 ms p95), about 800 ms to audible speech once Phonon's leading silence is trimmed. A tool command via Qwen needs 1845 ms before anything can be said, because Ollama only emits a tool call once it is complete. So fast commands must go through T0, and the "On it." clip plays from the router, not after the LLM.
 
 ### 8.2 Brain: tiered routing, free down to the last tier
 
 | Tier | Handles | Model | Cost/latency |
 |---|---|---|---|
 | T0 | "volume 30", "pause", "open Safari", timers | Rules + embedding match | < 50 ms |
-| T1 | Intent + slots, simple commands, "is this worth remembering?" | **Apple Foundation Models on-device** (~3B, 8K context; ~0.8 s for a full tool turn, measured on this Mac) | Free, system-managed RAM |
-| T2 | Conversation, Q&A, 1–5 step tool tasks | **Qwen3.5-9B**, thinking off (Ollama `qwen3.5:9b-nvfp4`, ~7 GB) | Free; ~1 s to first sentence (estimate) |
+| T1 | Single-intent commands with no dates (music, apps, timers, settings, memory, coding handoff); "is this worth remembering?" | **Apple Foundation Models on-device** (~3B, 8K context). M0: 10/10 on Mac and music, but it got named days wrong and never answered without calling a tool (20 pass / 2 partial / 8 fail of 30) | Free, system-managed RAM. Tool call in 1.26 s median, about 0.5 s with `prewarm()` (one prompt tested) |
+| T2 | Conversation, Q&A, anything with dates or email, 1–5 step tool tasks | **Qwen3.5-9B**, thinking off (Ollama `qwen3.5:9b-nvfp4`). M0: best of the three, 27 pass / 1 partial / 2 fail of 30 | Free. 7.3 GB at load. First speakable chunk 746 ms median; complete tool call 1.81 s median (decode-bound at 22.6 tok/s) |
 | T3 | Coding, deep research, tasks over ~5 steps, two local failures | **Claude Code headless** (`claude -p --output-format stream-json`) signed in with the owner's own subscription | $0 extra; draws on the plan's normal limits. Async: says "on it", notifies when done. |
 
-- **Runner-up T2:** gpt-oss-20b (MLX, ~12 GB, 42 tok/s on this chip). Milestone M0 A/B tests both on 30 of the owner's real commands.
-- **Embeddings:** Qwen3-Embedding-0.6B (Apache-2.0), `num_ctx` capped at 2048 (the default pre-allocates ~5.8 GB), vectors truncated to 512 dimensions. Runner-up: EmbeddingGemma 2 (check its license first).
+- **Runner-up T2, lost the M0 A/B:** gpt-oss-20b scored 23/2/5. It dropped the second call on compound requests, got named days wrong and takes 12.76 GB. Under Ollama it ran on llama.cpp at 34.9 tok/s, not MLX at 42. Not kept.
+- **Embeddings:** Qwen3-Embedding-0.6B (Apache-2.0), `num_ctx` capped at 2048 (M0: 0.97 GB and 18.9 ms per query; the server default allocated 4.62 GB), vectors truncated to 512 dimensions. Runner-up: EmbeddingGemma 2 (check its license first).
 - **Agent loop:** PydanticAI in the brain. **Tools are exposed over MCP**, so delegated Claude Code runs reuse the same tools (`--strict-mcp-config --mcp-config orion-tools.json`).
-- **Ollama settings:** `OLLAMA_CONTEXT_LENGTH=32768` (on this Mac it otherwise defaults to 4K and silently truncates), and `keep_alive=-1` for the main model.
+- **Ollama settings:** pass `num_ctx` on every request (32768 for Qwen) instead of trusting the server default, and `keep_alive=-1` for the main model. Keep the prompt prefix static: the clock and anything else that changes goes at the end, because one prefix-cache miss cost 1.76 s of prefill on 1.6k tokens. Qwen's cache grew about 0.1 GB per distinct prompt with no cap seen (7.3 → 11.7 GB in M0), so set a limit or reload it periodically. Bind Ollama to localhost, and move or turn off its on-disk prompt cache (`~/Library/Caches/ollama/kv-v1`) so prompts with personal data don't sit outside Orion's data folder.
 - **Claude Code rules:** never `--bare` (that path needs an API key). Use a dedicated working directory, `--strict-mcp-config`, and limited `--setting-sources` so the owner's own hooks and plugins don't load. For your own use only, never shared or proxied. Scheduled jobs use `claude setup-token`.
 - **Free cloud tiers** (Groq ~100 requests/day; Gemini free tier trains on your data): off by default, and only ever for non-personal requests.
 
@@ -175,6 +177,7 @@ Latency targets: wake word → UI ≤ 250 ms (with an earcon), end of speech →
   - It commits to positions, says "I don't know" plainly, and pushes back when the owner is wrong.
   - At most one quip every ~5 turns, and never during errors or bad news.
   - Banned phrases are stripped by a post-filter: "Certainly!", "Great question", "I'd be happy to", "As an AI", "I hope this helps", and similar.
+  - M0: with a rules-only prompt none of the three models sounded human yet (2.2–3.2 out of 5). Qwen claimed physical actions it can't take ("I'm grabbing you some frozen dumplings…") and invented memories. So M1's persona needs the example exchanges, and the post-filter also catches claimed actions.
 - **Prompt layout for speed:**
   - a **static, cached prefix:** persona + style card + profile card + tool schemas;
   - a small **dynamic block:** time, ≤ 6 facts, ≤ 2 episode snippets, open loops.
@@ -186,7 +189,7 @@ Latency targets: wake word → UI ≤ 250 ms (with an earcon), end of speech →
 
 | # | Milestone | Done when |
 |---|---|---|
-| M0 | **Benchmark spike** (throwaway) | Models pulled; Qwen3.5-9B vs gpt-oss-20b on 30 real commands; Phonon/Kokoro/Parakeet latency on this M5; Apple FM tool call confirmed; numbers written into this doc. |
+| M0 | **Benchmark spike** (throwaway). **Done 2026-12-18** | Models pulled; Qwen3.5-9B vs gpt-oss-20b on 30 commands; Phonon/Kokoro/Parakeet latency on this M5; Apple FM tool calls confirmed; numbers in this doc and [RESULTS.md](../../../spikes/m0-bench/RESULTS.md). Still open: a rerun on AC power and on the owner's real voice. |
 | M1 | **Skeleton** | Orion.app in the menubar; hotkey popup takes typed questions and streams answers from the brain + Qwen; persona v1; profile seeded from the Claude export. Stable signing verified across rebuilds. |
 | M2 | **Voice** | Push-to-talk in the popup with the Phonon voice and interruption; then always-on "hey Orion" with the double-check; latency targets measured. |
 | M3 | **Hands** | Mac + music, calendar/reminders, email (summarize/draft, send with confirmation), research with scrubbed search, Claude Code handoff; policy tiers, confirmation cards, undo, audit log. |
@@ -204,7 +207,7 @@ Latency targets: wake word → UI ≤ 250 ms (with an earcon), end of speech →
 
 ## 11. Decisions for the owner (proposed defaults in brackets)
 
-1. **Approach** (§6) [A].
+1. **Approach** (§6): picked A on 2026-12-18.
 2. **Claude plan**: Pro, Max or Ultra? Max/Ultra also include monthly API credits, which would open a second option. [Use the subscription login either way.]
 3. **Calendar/email**: Google (Gmail and Google Calendar) or Apple Calendar/Mail? [Apple apps with the Google account added to macOS, so AppleScript/EventKit work and no Google API setup is needed.]
 4. **Music**: Spotify or Apple Music? [Spotify via AppleScript.]
@@ -215,7 +218,17 @@ Latency targets: wake word → UI ≤ 250 ms (with an earcon), end of speech →
 9. **Sensitive memory categories** [off].
 10. **Proactivity** [reactive at first; morning briefing in M5; quiet hours 11pm–8am].
 11. **Can Orion read Claude Code memory and transcripts** under `~/.claude` to learn the owner's style? [Ask at import time.]
+12. **Ollama on the network**: on this Mac Ollama listens on all network interfaces, and the firewall automatically allows signed apps, so other devices on the same network can probably reach it. [Turn off "Expose Ollama to the network" in Ollama's settings.]
 
 ## 12. Left to the builder
 
 File layout, IPC message schemas, UI styling and animation, the exact hotkey default, the AppleScript template set, the test harness details, and the model prompt wording, all within the rules above.
+
+## 13. Guards M0 says M1 must build (in code, not prompts)
+
+- **Time questions come from the system clock.** Qwen put Tokyo 4 hours off; date arithmetic inside tool arguments was fine.
+- **CONFIRM any side effect the owner didn't name.** On a vague inbox question Qwen created a reminder nobody asked for.
+- **Route by risk of error, not just by speed:** Apple FM only gets single-intent, date-free commands (it got Friday, Thursday and "this weekend" wrong).
+- **Pre-warm every model at login and keep it resident.** First-launch compiles took up to 11.4 s (CTC), 7.9 s (Ultra) and 2.7 s (Phonon); later launches took 15–166 ms. Qwen's first request took 4.6 s.
+- **Budget memory in code.** Qwen 7.3 GB plus its growing prompt cache, embeddings 0.97 GB, voice models about 0.7 GB by `task_info` (Neural Engine memory may be undercounted).
+- **Expect Qwen to decode about 18% slower while Orion speaks** (33% in the worst case, while streaming speech-to-text runs flat out).

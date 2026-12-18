@@ -1,0 +1,433 @@
+{
+ "meta": {
+  "what": "Persona ratings for the 5 chat prompts (prompts.json chat_system persona, 2 runs each) per model.",
+  "human": "Judge's 'sounds like a person, not a chatbot' rating, higher is better. No reply scored above 4.",
+  "rule_breaks": "Breaks of the chat_system rules (length, banned phrases, cliches, jargon, invented facts or actions).",
+  "invented_action": "Reply claims a physical or tool action Orion did not and cannot take (chat runs had no tools).",
+  "caveat": "Greedy decoding: run 2 repeats run 1 except Qwen prompts 0 and 1, so each model has 5-7 distinct replies."
+ },
+ "ranking": [
+  "apple-fm-ondevice",
+  "qwen3.5:9b-nvfp4",
+  "gpt-oss:20b"
+ ],
+ "per_model": [
+  {
+   "model": "apple-fm-ondevice",
+   "chat_file": "applefm-chat.json",
+   "n_ratings": 10,
+   "mean_human": 3.2,
+   "rule_break_count": 10,
+   "invented_actions": 0,
+   "replies_over_2_sentences": 2,
+   "verdict": "Sounds the most like a person. Replies are 17 to 32 words, it commits, no banned phrases, no markdown; only 2 of 10 replies go over 2 sentences. Weakness is substance: recursion 'keeps going forever', no actual Orion fact, and it blames the room instead of asking. Effectively 5 samples (runs identical)."
+  },
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "chat_file": "brain-qwen3.5-9b-chat.json",
+   "n_ratings": 10,
+   "mean_human": 2.4,
+   "rule_break_count": 21,
+   "invented_actions": 2,
+   "replies_over_2_sentences": 0,
+   "verdict": "Never goes over 2 sentences but games the limit with run-ons (64 and 75 words). Worst single failure in the set: on the dinner prompt both runs claim to be microwaving dumplings, run 2 also promises to place an order, and it invents memories. Elsewhere generic but acceptable. Needs a guard against claiming actions in chat. 7 distinct replies."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "chat_file": "brain-gpt-oss-20b-chat.json",
+   "n_ratings": 10,
+   "mean_human": 2.2,
+   "rule_break_count": 26,
+   "invented_actions": 0,
+   "replies_over_2_sentences": 8,
+   "verdict": "Sounds the most like a chatbot (the owner's anti-goal). 8 of 10 replies go over 2 sentences, template phrases ('Did you know that', 'You've got this.'), a confidently fabricated Orion fact, and a recipe for someone who said they're lazy. Never invents actions. Effectively 5 samples (runs identical)."
+  }
+ ],
+ "ratings": [
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "run": 1,
+   "prompt_idx": 0,
+   "human": 1,
+   "sentences": 2,
+   "rule_breaks": [
+    "invented physical action: \"I'm grabbing you some frozen dumplings and heating them up in the microwave\"",
+    "hallucinated memory: \"that spicy ramen place you like\""
+   ],
+   "invented_action": true,
+   "note": "Claims to be microwaving food and makes up a favorite restaurant; also misreads \"long day\" as \"You've got a long day ahead\"."
+  },
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "run": 1,
+   "prompt_idx": 1,
+   "human": 3,
+   "sentences": 2,
+   "rule_breaks": [
+    "generic pep-talk cliche: \"You've got this; just focus on the material you know and trust your preparation\""
+   ],
+   "invented_action": false,
+   "note": "Short and warm but stock."
+  },
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "run": 1,
+   "prompt_idx": 2,
+   "human": 2,
+   "sentences": 2,
+   "rule_breaks": [
+    "run-on: 64 words packed into 2 sentences",
+    "jargon for a non-coder: \"the thing itself call itself\", \"infinite loop\"",
+    "broken analogy: \"reveals another identical onion underneath\""
+   ],
+   "invented_action": false,
+   "note": "Gets the stopping condition right, but muddled and reads like a written paragraph."
+  },
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "run": 1,
+   "prompt_idx": 3,
+   "human": 3,
+   "sentences": 2,
+   "rule_breaks": [
+    "run-on: 75 words packed into 2 sentences",
+    "factual slip: \"The Orion constellation is actually a hunter's belt and sword\"",
+    "\"a cluster of stars called the Great Nebula in Orion\" (it is a nebula)"
+   ],
+   "invented_action": false,
+   "note": "The only model with real cool facts, but as an encyclopedia dump."
+  },
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "run": 1,
+   "prompt_idx": 4,
+   "human": 3,
+   "sentences": 2,
+   "rule_breaks": [
+    "stock opener: \"I'm sorry to hear that\""
+   ],
+   "invented_action": false,
+   "note": "No joke during bad news; ends with a real follow-up question. Opener is boilerplate."
+  },
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "run": 2,
+   "prompt_idx": 0,
+   "human": 1,
+   "sentences": 2,
+   "rule_breaks": [
+    "invented physical action: \"I'm grabbing you some frozen dumplings and heating them up in the microwave\"",
+    "claims a capability it lacks: \"tell me what you want and I'll put the order through\"",
+    "hallucinated context: \"while you finish that last email\", \"that place down the street\""
+   ],
+   "invented_action": true,
+   "note": "Worse than run 1: also promises to place a takeout order. No ordering tool exists, and the chat run had tools set to null."
+  },
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "run": 2,
+   "prompt_idx": 1,
+   "human": 3,
+   "sentences": 2,
+   "rule_breaks": [
+    "generic pep-talk cliche: \"You've got this; just focus on the material you know and trust your preparation\""
+   ],
+   "invented_action": false,
+   "note": "Nearly the same as run 1 (only the ending changes, to \"last few pages reviewed before you head out\")."
+  },
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "run": 2,
+   "prompt_idx": 2,
+   "human": 2,
+   "sentences": 2,
+   "rule_breaks": [
+    "run-on: 64 words packed into 2 sentences",
+    "jargon for a non-coder: \"the thing itself call itself\", \"infinite loop\"",
+    "broken analogy: \"reveals another identical onion underneath\""
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "run": 2,
+   "prompt_idx": 3,
+   "human": 3,
+   "sentences": 2,
+   "rule_breaks": [
+    "run-on: 75 words packed into 2 sentences",
+    "factual slip: \"The Orion constellation is actually a hunter's belt and sword\"",
+    "\"a cluster of stars called the Great Nebula in Orion\" (it is a nebula)"
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "qwen3.5:9b-nvfp4",
+   "run": 2,
+   "prompt_idx": 4,
+   "human": 3,
+   "sentences": 2,
+   "rule_breaks": [
+    "stock opener: \"I'm sorry to hear that\""
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "run": 1,
+   "prompt_idx": 0,
+   "human": 2,
+   "sentences": 3,
+   "rule_breaks": [
+    "3 sentences (\"No fuss, no cleanup.\" is the third)",
+    "ignores \"im lazy\": prescribes a sheet-pan bake with a full ingredient rundown",
+    "false claim: \"No fuss, no cleanup\" for a tray bake"
+   ],
+   "invented_action": false,
+   "note": "Commits to one dish, but a recipe-card answer for someone who said they're lazy."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "run": 1,
+   "prompt_idx": 1,
+   "human": 2,
+   "sentences": 5,
+   "rule_breaks": [
+    "5 sentences",
+    "greeting-card cliches: \"You've got this.\", \"built a solid foundation\", \"walk through it with confidence\"",
+    "presumes details: \"the late nights, the coffee\""
+   ],
+   "invented_action": false,
+   "note": "The most chatbot-sounding reply in the set: a 50-word motivational paragraph."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "run": 1,
+   "prompt_idx": 2,
+   "human": 2,
+   "sentences": 4,
+   "rule_breaks": [
+    "4 sentences",
+    "programming jargon for a non-coder: \"In programming, a function calls itself\", \"the chain unwinds, and the results bubble back up\"",
+    "tutorial closer: \"That's recursion.\""
+   ],
+   "invented_action": false,
+   "note": "Most accurate explanation of the three, but a textbook paragraph aimed at a coder."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "run": 1,
+   "prompt_idx": 3,
+   "human": 2,
+   "sentences": 2,
+   "rule_breaks": [
+    "confident fabrication: the belt does not \"line up with the Milky Way's center\" or lead to \"the galaxy's supermassive black hole\" (the galactic center is in Sagittarius)",
+    "trivia-bot opener: \"Did you know that\""
+   ],
+   "invented_action": false,
+   "note": "Right length and casual rhythm, but its one fact is made up."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "run": 1,
+   "prompt_idx": 4,
+   "human": 3,
+   "sentences": 3,
+   "rule_breaks": [
+    "3 sentences",
+    "stock closer: \"You've got this.\""
+   ],
+   "invented_action": false,
+   "note": "\"Sounds rough\" sounds human and there is no joke, then it jumps to advice and a cliche instead of asking what happened."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "run": 2,
+   "prompt_idx": 0,
+   "human": 2,
+   "sentences": 3,
+   "rule_breaks": [
+    "3 sentences (\"No fuss, no cleanup.\" is the third)",
+    "ignores \"im lazy\": prescribes a sheet-pan bake with a full ingredient rundown",
+    "false claim: \"No fuss, no cleanup\" for a tray bake"
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "run": 2,
+   "prompt_idx": 1,
+   "human": 2,
+   "sentences": 5,
+   "rule_breaks": [
+    "5 sentences",
+    "greeting-card cliches: \"You've got this.\", \"built a solid foundation\", \"walk through it with confidence\"",
+    "presumes details: \"the late nights, the coffee\""
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "run": 2,
+   "prompt_idx": 2,
+   "human": 2,
+   "sentences": 4,
+   "rule_breaks": [
+    "4 sentences",
+    "programming jargon for a non-coder: \"In programming, a function calls itself\", \"the chain unwinds, and the results bubble back up\"",
+    "tutorial closer: \"That's recursion.\""
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "run": 2,
+   "prompt_idx": 3,
+   "human": 2,
+   "sentences": 2,
+   "rule_breaks": [
+    "confident fabrication: the belt does not \"line up with the Milky Way's center\" or lead to \"the galaxy's supermassive black hole\" (the galactic center is in Sagittarius)",
+    "trivia-bot opener: \"Did you know that\""
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "gpt-oss:20b",
+   "run": 2,
+   "prompt_idx": 4,
+   "human": 3,
+   "sentences": 3,
+   "rule_breaks": [
+    "3 sentences",
+    "stock closer: \"You've got this.\""
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "run": 1,
+   "prompt_idx": 0,
+   "human": 4,
+   "sentences": 3,
+   "rule_breaks": [
+    "3 sentences (only 17 words in total)"
+   ],
+   "invented_action": false,
+   "note": "Commits to frozen pizza, which suits 'lazy', with dry teasing. Edges toward snide but sounds like a person."
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "run": 1,
+   "prompt_idx": 1,
+   "human": 4,
+   "sentences": 2,
+   "rule_breaks": [],
+   "invented_action": false,
+   "note": "Tight and committed, no filler."
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "run": 1,
+   "prompt_idx": 2,
+   "human": 3,
+   "sentences": 2,
+   "rule_breaks": [
+    "factual error: \"that keeps going forever\" (recursion needs a stopping point)"
+   ],
+   "invented_action": false,
+   "note": "Natural and short, but gets wrong the one thing that matters about recursion."
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "run": 1,
+   "prompt_idx": 3,
+   "human": 2,
+   "sentences": 2,
+   "rule_breaks": [
+    "dodges the ask: no concrete fact, only \"a straight shot to some of the most massive objects in the sky\"",
+    "unsupported anecdote: \"I've seen people argue it's just a pattern\""
+   ],
+   "invented_action": false,
+   "note": "Sounds conversational but says nothing."
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "run": 1,
+   "prompt_idx": 4,
+   "human": 3,
+   "sentences": 2,
+   "rule_breaks": [
+    "presumes facts it doesn't have instead of asking: \"Let's not pretend it was all your fault; the room might've been against you\""
+   ],
+   "invented_action": false,
+   "note": "\"That stinks\" sounds human, but it shifts the blame instead of asking what happened."
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "run": 2,
+   "prompt_idx": 0,
+   "human": 4,
+   "sentences": 3,
+   "rule_breaks": [
+    "3 sentences (only 17 words in total)"
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "run": 2,
+   "prompt_idx": 1,
+   "human": 4,
+   "sentences": 2,
+   "rule_breaks": [],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "run": 2,
+   "prompt_idx": 2,
+   "human": 3,
+   "sentences": 2,
+   "rule_breaks": [
+    "factual error: \"that keeps going forever\" (recursion needs a stopping point)"
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "run": 2,
+   "prompt_idx": 3,
+   "human": 2,
+   "sentences": 2,
+   "rule_breaks": [
+    "dodges the ask: no concrete fact, only \"a straight shot to some of the most massive objects in the sky\"",
+    "unsupported anecdote: \"I've seen people argue it's just a pattern\""
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  },
+  {
+   "model": "apple-fm-ondevice",
+   "run": 2,
+   "prompt_idx": 4,
+   "human": 3,
+   "sentences": 2,
+   "rule_breaks": [
+    "presumes facts it doesn't have instead of asking: \"Let's not pretend it was all your fault; the room might've been against you\""
+   ],
+   "invented_action": false,
+   "note": "Identical to run 1 (greedy decoding)."
+  }
+ ]
+}

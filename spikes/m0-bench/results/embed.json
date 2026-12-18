@@ -1,0 +1,358 @@
+{
+  "meta": {
+    "harness": "brain/bench_embed.py",
+    "model": "qwen3-embedding:0.6b",
+    "model_info": {
+      "name": "qwen3-embedding:0.6b",
+      "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "size": 639150858,
+      "modified_at": "2026-12-18T12:38:34.928560299-05:00",
+      "details": {
+        "parent_model": "/Users/ollama/.ollama/models/blobs/sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+        "format": "gguf",
+        "family": "qwen3",
+        "families": [
+          "qwen3"
+        ],
+        "parameter_size": "595.78M",
+        "quantization_level": "Q8_0",
+        "context_length": 32768,
+        "embedding_length": 1024,
+        "runner": "ggml"
+      }
+    },
+    "ollama_version": "0.40.24",
+    "ollama_url": "http://127.0.0.1:11434",
+    "timestamp": "2026-12-18T13:13:54-05:00",
+    "power": {
+      "source": "Battery Power",
+      "battery_pct": 100,
+      "raw": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=23330915)\t100%; discharging; 7:05 remaining present: true"
+    },
+    "python": "3.14.2",
+    "httpx": "0.29.0",
+    "settings": {
+      "endpoint": "/api/embed",
+      "options": {
+        "num_ctx": 2048
+      },
+      "keep_alive": "30m",
+      "single_query_samples": 20,
+      "batch_size": 32,
+      "batch_repeats": 5,
+      "timing": "wall_ms = client wall clock per HTTP request (sequential, one at a time)",
+      "server_env_OLLAMA_CONTEXT_LENGTH_launchctl": null
+    },
+    "finished": "2026-12-18T13:13:59-05:00"
+  },
+  "pre_unload": {
+    "was_loaded": false,
+    "unloaded": true,
+    "method": null
+  },
+  "cold_load": {
+    "wall_ms": 560.02,
+    "server_total_ms": 558.4,
+    "load_ms": 538.8,
+    "prompt_tokens": 4,
+    "n_vectors": 1,
+    "dims": 1024,
+    "ps_after": {
+      "models": [
+        {
+          "name": "qwen3-embedding:0.6b",
+          "size_bytes": 971295948,
+          "size_gb": 0.97,
+          "size_vram_bytes": 971295948,
+          "gpu_pct": 100.0,
+          "context_length": 2048,
+          "expires_at": "2026-12-18T13:43:55.529351-05:00"
+        }
+      ],
+      "cli": "NAME                    ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               \nqwen3-embedding:0.6b    ac6da0dfba84    971 MB    100% GPU     2048       llamacpp    29 minutes from now"
+    }
+  },
+  "single_query": {
+    "wall_ms": {
+      "n": 20,
+      "median": 18.93,
+      "p95_nearest_rank": 20.0,
+      "min": 13.26,
+      "max": 20.76,
+      "mean": 17.39
+    },
+    "server_total_ms": {
+      "n": 20,
+      "median": 16.9,
+      "p95_nearest_rank": 17.9,
+      "min": 12.2,
+      "max": 18.6,
+      "mean": 15.59
+    },
+    "samples": [
+      {
+        "wall_ms": 14.46,
+        "server_total_ms": 12.9,
+        "load_ms": 0.9,
+        "prompt_tokens": 8,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 13.92,
+        "server_total_ms": 13.0,
+        "load_ms": 1.0,
+        "prompt_tokens": 6,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 13.86,
+        "server_total_ms": 12.8,
+        "load_ms": 0.8,
+        "prompt_tokens": 4,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 13.26,
+        "server_total_ms": 12.2,
+        "load_ms": 0.8,
+        "prompt_tokens": 5,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 15.55,
+        "server_total_ms": 13.9,
+        "load_ms": 0.9,
+        "prompt_tokens": 6,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 19.43,
+        "server_total_ms": 17.5,
+        "load_ms": 2.8,
+        "prompt_tokens": 4,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 14.53,
+        "server_total_ms": 13.1,
+        "load_ms": 1.2,
+        "prompt_tokens": 4,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 16.38,
+        "server_total_ms": 14.6,
+        "load_ms": 0.9,
+        "prompt_tokens": 4,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 19.34,
+        "server_total_ms": 17.2,
+        "load_ms": 1.3,
+        "prompt_tokens": 7,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 19.34,
+        "server_total_ms": 17.3,
+        "load_ms": 1.7,
+        "prompt_tokens": 5,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 18.9,
+        "server_total_ms": 16.9,
+        "load_ms": 1.2,
+        "prompt_tokens": 6,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 18.96,
+        "server_total_ms": 16.9,
+        "load_ms": 1.6,
+        "prompt_tokens": 4,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 19.07,
+        "server_total_ms": 17.2,
+        "load_ms": 1.6,
+        "prompt_tokens": 4,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 19.52,
+        "server_total_ms": 17.5,
+        "load_ms": 1.5,
+        "prompt_tokens": 7,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 19.03,
+        "server_total_ms": 16.9,
+        "load_ms": 1.6,
+        "prompt_tokens": 3,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 20.0,
+        "server_total_ms": 17.9,
+        "load_ms": 1.5,
+        "prompt_tokens": 6,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 19.39,
+        "server_total_ms": 17.1,
+        "load_ms": 1.6,
+        "prompt_tokens": 4,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 17.79,
+        "server_total_ms": 15.9,
+        "load_ms": 1.7,
+        "prompt_tokens": 3,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 14.35,
+        "server_total_ms": 12.4,
+        "load_ms": 1.1,
+        "prompt_tokens": 3,
+        "n_vectors": 1,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 20.76,
+        "server_total_ms": 18.6,
+        "load_ms": 1.8,
+        "prompt_tokens": 5,
+        "n_vectors": 1,
+        "dims": 1024
+      }
+    ]
+  },
+  "batch_32": {
+    "wall_ms": {
+      "n": 5,
+      "median": 478.75,
+      "p95_nearest_rank": 502.49,
+      "min": 400.17,
+      "max": 502.49,
+      "mean": 468.9
+    },
+    "samples": [
+      {
+        "wall_ms": 400.17,
+        "server_total_ms": 393.2,
+        "load_ms": 1.8,
+        "prompt_tokens": 280,
+        "n_vectors": 32,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 472.09,
+        "server_total_ms": 457.6,
+        "load_ms": 0.9,
+        "prompt_tokens": 280,
+        "n_vectors": 32,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 478.75,
+        "server_total_ms": 465.7,
+        "load_ms": 1.1,
+        "prompt_tokens": 280,
+        "n_vectors": 32,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 490.99,
+        "server_total_ms": 479.8,
+        "load_ms": 1.3,
+        "prompt_tokens": 280,
+        "n_vectors": 32,
+        "dims": 1024
+      },
+      {
+        "wall_ms": 502.49,
+        "server_total_ms": 491.9,
+        "load_ms": 1.3,
+        "prompt_tokens": 280,
+        "n_vectors": 32,
+        "dims": 1024
+      }
+    ]
+  },
+  "dims": {
+    "returned": 1024,
+    "note": "Orion plans to keep the first 512 dims (client-side truncation, then re-normalize); not measured here."
+  },
+  "ps_num_ctx_2048": {
+    "models": [
+      {
+        "name": "qwen3-embedding:0.6b",
+        "size_bytes": 971295948,
+        "size_gb": 0.97,
+        "size_vram_bytes": 971295948,
+        "gpu_pct": 100.0,
+        "context_length": 2048,
+        "expires_at": "2026-12-18T13:43:58.280011-05:00"
+      }
+    ],
+    "cli": "NAME                    ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               \nqwen3-embedding:0.6b    ac6da0dfba84    971 MB    100% GPU     2048       llamacpp    29 minutes from now"
+  },
+  "unload_after_2048": {
+    "was_loaded": true,
+    "unloaded": true,
+    "method": "api/generate keep_alive=0"
+  },
+  "default_ctx_load": {
+    "wall_ms": 817.94,
+    "server_total_ms": 816.0,
+    "load_ms": 798.1,
+    "prompt_tokens": 4,
+    "n_vectors": 1,
+    "dims": 1024,
+    "ps": {
+      "models": [
+        {
+          "name": "qwen3-embedding:0.6b",
+          "size_bytes": 4620466257,
+          "size_gb": 4.62,
+          "size_vram_bytes": 4620466257,
+          "gpu_pct": 100.0,
+          "context_length": 32768,
+          "expires_at": "2026-12-18T13:43:59.157198-05:00"
+        }
+      ],
+      "cli": "NAME                    ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               \nqwen3-embedding:0.6b    ac6da0dfba84    4.6 GB    100% GPU     32768      llamacpp    29 minutes from now"
+    },
+    "note": "Same model loaded with no options (server default num_ctx). Compare ps.size_bytes with ps_num_ctx_2048 to test the ~5.8 GB research claim."
+  },
+  "unload_at_end": {
+    "was_loaded": true,
+    "unloaded": true,
+    "method": "api/generate keep_alive=0"
+  }
+}

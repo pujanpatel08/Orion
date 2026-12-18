@@ -1,0 +1,2399 @@
+{
+  "meta": {
+    "harness": "brain/bench_tools.py",
+    "model": "gpt-oss:20b",
+    "model_info": {
+      "name": "gpt-oss:20b",
+      "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "size": 13793441566,
+      "modified_at": "2026-12-18T12:43:03.040632894-05:00",
+      "details": {
+        "parent_model": "dhiltgen/gpt-oss:20b-llamacpp",
+        "format": "gguf",
+        "family": "gpt-oss",
+        "families": [
+          "gpt-oss"
+        ],
+        "parameter_size": "20.9B",
+        "quantization_level": "MXFP4",
+        "context_length": 131072,
+        "embedding_length": 2880,
+        "runner": "llamacpp"
+      }
+    },
+    "ollama_version": "0.40.24",
+    "ollama_url": "http://127.0.0.1:11434",
+    "timestamp": "2026-12-18T13:11:47-05:00",
+    "power": {
+      "source": "Battery Power",
+      "battery_pct": 100,
+      "raw": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=23330915)\t100%; discharging; 7:25 remaining present: true"
+    },
+    "python": "3.14.2",
+    "httpx": "0.29.0",
+    "settings": {
+      "endpoint": "/api/chat",
+      "stream": true,
+      "think": "low",
+      "options": {
+        "temperature": 0,
+        "seed": 1,
+        "num_ctx": 32768
+      },
+      "keep_alive": "30m",
+      "runs": 2,
+      "n_commands": 30,
+      "order": "run 1 commands in id order, then run 2, ...",
+      "request_cap_s": 300.0,
+      "eval_sha256": {
+        "tools.json": "4e7495a5019c9769fea265dff816666e08de8670d09fbc43742b465a59dd132f",
+        "commands.json": "bcf403958e52292e4082da82a37dba5ee55af6360716a104da59d49e2a3f4c96",
+        "prompts.json": "ef1ab9a6f821890dfd1ad60ffe2b9fe982f94d407cb6ec12b659c5cbf39db535"
+      }
+    },
+    "field_notes": {
+      "ttft_ms": "first non-thinking content chunk or tool-call chunk, from request send",
+      "t_tool_ms": "first chunk carrying tool_calls (ollama.t_tool_last_ms = last one)",
+      "total_ms": "wall clock until the done chunk",
+      "prompt_tokens": "prompt_eval_count (full prompt; ollama.prompt_cached_tokens = prompt_eval_cached_count, the part reused from the KV cache)",
+      "output_tokens": "eval_count (includes thinking tokens, if any)",
+      "decode_tps": "eval_count / eval_duration"
+    },
+    "warmup": {
+      "was_loaded_before": false,
+      "unloaded_first": {
+        "was_loaded": false,
+        "unloaded": true,
+        "method": null
+      },
+      "cold": true,
+      "load_ms": 3858.2,
+      "wall_ms": 5816.8,
+      "prompt_tokens": 785,
+      "prompt_cached_tokens": 0,
+      "output_tokens": 22,
+      "reply_preview": "Hello! How can I help you today?",
+      "tool_calls": [],
+      "error": null,
+      "ps_after": {
+        "models": [
+          {
+            "name": "gpt-oss:20b",
+            "size_bytes": 12757384559,
+            "size_gb": 12.76,
+            "size_vram_bytes": 12757384559,
+            "gpu_pct": 100.0,
+            "context_length": 32768,
+            "expires_at": "2026-12-18T13:41:53.750276-05:00"
+          }
+        ],
+        "cli": "NAME           ID              SIZE     PROCESSOR    CONTEXT    RUNNER      UNTIL               \ngpt-oss:20b    f38aa0c53da5    12 GB    100% GPU     32768      llamacpp    29 minutes from now"
+      },
+      "note": "cold = model not resident in Ollama before the request; weights may still be in the macOS file cache, so this is not a disk-cold load."
+    },
+    "cold_load_ms": 3858.2,
+    "ps_after_warmup": {
+      "models": [
+        {
+          "name": "gpt-oss:20b",
+          "size_bytes": 12757384559,
+          "size_gb": 12.76,
+          "size_vram_bytes": 12757384559,
+          "gpu_pct": 100.0,
+          "context_length": 32768,
+          "expires_at": "2026-12-18T13:41:53.750276-05:00"
+        }
+      ],
+      "cli": "NAME           ID              SIZE     PROCESSOR    CONTEXT    RUNNER      UNTIL               \ngpt-oss:20b    f38aa0c53da5    12 GB    100% GPU     32768      llamacpp    29 minutes from now"
+    },
+    "finished": "2026-12-18T13:13:29-05:00",
+    "ps_at_end": {
+      "models": [
+        {
+          "name": "gpt-oss:20b",
+          "size_bytes": 12757384559,
+          "size_gb": 12.76,
+          "size_vram_bytes": 12757384559,
+          "gpu_pct": 100.0,
+          "context_length": 32768,
+          "expires_at": "2026-12-18T13:43:29.174987-05:00"
+        }
+      ],
+      "cli": "NAME           ID              SIZE     PROCESSOR    CONTEXT    RUNNER      UNTIL               \ngpt-oss:20b    f38aa0c53da5    12 GB    100% GPU     32768      llamacpp    29 minutes from now"
+    }
+  },
+  "records": [
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 1,
+      "text": "pause the music",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "pause"
+          }
+        }
+      ],
+      "ttft_ms": 1104.1,
+      "t_tool_ms": 1104.1,
+      "total_ms": 1104.1,
+      "prompt_tokens": 787,
+      "output_tokens": 33,
+      "decode_tps": 35.04,
+      "thinking_chars": 45,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 253.6,
+        "t_first_thinking_ms": 253.6,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1104.1,
+        "think_tags_in_content": false,
+        "n_chunks": 10,
+        "done_reason": "stop",
+        "load_ms": 1.6,
+        "prompt_eval_ms": 150.7,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 941.7,
+        "server_total_ms": 1102.7,
+        "prefill_tps": 5220.81
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 2,
+      "text": "skip this song",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "next"
+          }
+        }
+      ],
+      "ttft_ms": 1259.7,
+      "t_tool_ms": 1259.7,
+      "total_ms": 1259.7,
+      "prompt_tokens": 787,
+      "output_tokens": 41,
+      "decode_tps": 34.98,
+      "thinking_chars": 80,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 176.7,
+        "t_first_thinking_ms": 176.7,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1259.7,
+        "think_tags_in_content": false,
+        "n_chunks": 18,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 77.6,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1172.2,
+        "server_total_ms": 1257.2,
+        "prefill_tps": 10140.18
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 3,
+      "text": "play some drake",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "play_music",
+          "arguments": {
+            "kind": "artist",
+            "query": "Drake"
+          }
+        }
+      ],
+      "ttft_ms": 1454.0,
+      "t_tool_ms": 1454.0,
+      "total_ms": 1454.0,
+      "prompt_tokens": 788,
+      "output_tokens": 47,
+      "decode_tps": 34.9,
+      "thinking_chars": 70,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 195.8,
+        "t_first_thinking_ms": 195.8,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1454.0,
+        "think_tags_in_content": false,
+        "n_chunks": 19,
+        "done_reason": "stop",
+        "load_ms": 1.6,
+        "prompt_eval_ms": 97.4,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1346.7,
+        "server_total_ms": 1451.8,
+        "prefill_tps": 8093.59
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 4,
+      "text": "put on my lofi playlist",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "play_music",
+          "arguments": {
+            "kind": "playlist",
+            "query": "lofi"
+          }
+        }
+      ],
+      "ttft_ms": 1359.2,
+      "t_tool_ms": 1359.2,
+      "total_ms": 1359.2,
+      "prompt_tokens": 790,
+      "output_tokens": 43,
+      "decode_tps": 34.36,
+      "thinking_chars": 64,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 196.8,
+        "t_first_thinking_ms": 196.8,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1359.2,
+        "think_tags_in_content": false,
+        "n_chunks": 15,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 98.2,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1251.3,
+        "server_total_ms": 1357.1,
+        "prefill_tps": 8044.56
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 5,
+      "text": "turn it down to like 20",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "set_volume",
+          "arguments": {
+            "level": 20
+          }
+        }
+      ],
+      "ttft_ms": 1072.8,
+      "t_tool_ms": 1072.8,
+      "total_ms": 1072.8,
+      "prompt_tokens": 791,
+      "output_tokens": 33,
+      "decode_tps": 35.12,
+      "thinking_chars": 31,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 222.2,
+        "t_first_thinking_ms": 222.2,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1072.8,
+        "think_tags_in_content": false,
+        "n_chunks": 10,
+        "done_reason": "stop",
+        "load_ms": 2.3,
+        "prompt_eval_ms": 123.1,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 939.7,
+        "server_total_ms": 1071.1,
+        "prefill_tps": 6424.68
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 6,
+      "text": "open vs code",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "open_app",
+          "arguments": {
+            "name": "Visual Studio Code"
+          }
+        }
+      ],
+      "ttft_ms": 1034.5,
+      "t_tool_ms": 1034.5,
+      "total_ms": 1034.5,
+      "prompt_tokens": 787,
+      "output_tokens": 33,
+      "decode_tps": 34.9,
+      "thinking_chars": 25,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 181.4,
+        "t_first_thinking_ms": 181.4,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1034.5,
+        "think_tags_in_content": false,
+        "n_chunks": 8,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 80.3,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 945.6,
+        "server_total_ms": 1033.3,
+        "prefill_tps": 9806.61
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 7,
+      "text": "set a timer for 25 minutes",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "set_timer",
+          "arguments": {
+            "duration_seconds": 1500,
+            "label": "Pomodoro"
+          }
+        }
+      ],
+      "ttft_ms": 1179.2,
+      "t_tool_ms": 1179.2,
+      "total_ms": 1179.2,
+      "prompt_tokens": 791,
+      "output_tokens": 37,
+      "decode_tps": 34.89,
+      "thinking_chars": 23,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 207.4,
+        "t_first_thinking_ms": 207.4,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1179.2,
+        "think_tags_in_content": false,
+        "n_chunks": 7,
+        "done_reason": "stop",
+        "load_ms": 1.2,
+        "prompt_eval_ms": 109.5,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1060.6,
+        "server_total_ms": 1177.1,
+        "prefill_tps": 7221.24
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 8,
+      "text": "turn on do not disturb",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "system_setting",
+          "arguments": {
+            "setting": "do_not_disturb",
+            "value": "on"
+          }
+        }
+      ],
+      "ttft_ms": 1396.0,
+      "t_tool_ms": 1396.0,
+      "total_ms": 1396.0,
+      "prompt_tokens": 789,
+      "output_tokens": 45,
+      "decode_tps": 34.68,
+      "thinking_chars": 66,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 186.7,
+        "t_first_thinking_ms": 186.7,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1396.0,
+        "think_tags_in_content": false,
+        "n_chunks": 15,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 91.0,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1297.5,
+        "server_total_ms": 1394.5,
+        "prefill_tps": 8666.04
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 9,
+      "text": "pause the music and set a timer for 10 minutes",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "pause"
+          }
+        }
+      ],
+      "ttft_ms": 1116.4,
+      "t_tool_ms": 1116.4,
+      "total_ms": 1116.4,
+      "prompt_tokens": 795,
+      "output_tokens": 32,
+      "decode_tps": 35.32,
+      "thinking_chars": 34,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 299.0,
+        "t_first_thinking_ms": 299.0,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1116.4,
+        "think_tags_in_content": false,
+        "n_chunks": 9,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 200.8,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 906.1,
+        "server_total_ms": 1114.2,
+        "prefill_tps": 3960.07
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 10,
+      "text": "open spotify and play something chill",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "open_app",
+          "arguments": {
+            "name": "Spotify"
+          }
+        }
+      ],
+      "ttft_ms": 1251.2,
+      "t_tool_ms": 1251.2,
+      "total_ms": 1251.2,
+      "prompt_tokens": 790,
+      "output_tokens": 40,
+      "decode_tps": 35.1,
+      "thinking_chars": 75,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 199.7,
+        "t_first_thinking_ms": 199.7,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1251.2,
+        "think_tags_in_content": false,
+        "n_chunks": 17,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 101.1,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1139.6,
+        "server_total_ms": 1248.5,
+        "prefill_tps": 7816.06
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 11,
+      "text": "what's on my calendar tomorrow",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-17T00:00",
+            "end": "2026-12-17T23:59"
+          }
+        }
+      ],
+      "ttft_ms": 2942.1,
+      "t_tool_ms": 2942.1,
+      "total_ms": 2942.1,
+      "prompt_tokens": 790,
+      "output_tokens": 97,
+      "decode_tps": 34.26,
+      "thinking_chars": 153,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 200.4,
+        "t_first_thinking_ms": 200.4,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2942.1,
+        "think_tags_in_content": false,
+        "n_chunks": 51,
+        "done_reason": "stop",
+        "load_ms": 1.7,
+        "prompt_eval_ms": 101.2,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 2831.4,
+        "server_total_ms": 2940.3,
+        "prefill_tps": 7808.95
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 12,
+      "text": "am i free friday afternoon",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-15T12:00",
+            "end": "2026-12-15T17:00"
+          }
+        }
+      ],
+      "ttft_ms": 2985.3,
+      "t_tool_ms": 2985.3,
+      "total_ms": 2985.3,
+      "prompt_tokens": 789,
+      "output_tokens": 99,
+      "decode_tps": 34.38,
+      "thinking_chars": 194,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 194.2,
+        "t_first_thinking_ms": 194.2,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2985.3,
+        "think_tags_in_content": false,
+        "n_chunks": 53,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 95.7,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 2879.8,
+        "server_total_ms": 2983.2,
+        "prefill_tps": 8240.73
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 13,
+      "text": "add gym tomorrow at 7am for an hour",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_create_event",
+          "arguments": {
+            "start": "2026-12-17T07:00",
+            "end": "2026-12-17T08:00",
+            "title": "Gym",
+            "location": ""
+          }
+        }
+      ],
+      "ttft_ms": 2443.4,
+      "t_tool_ms": 2443.4,
+      "total_ms": 2443.4,
+      "prompt_tokens": 794,
+      "output_tokens": 79,
+      "decode_tps": 34.37,
+      "thinking_chars": 68,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 234.0,
+        "t_first_thinking_ms": 234.0,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2443.4,
+        "think_tags_in_content": false,
+        "n_chunks": 25,
+        "done_reason": "stop",
+        "load_ms": 1.5,
+        "prompt_eval_ms": 134.8,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 2298.4,
+        "server_total_ms": 2441.2,
+        "prefill_tps": 5892.09
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 14,
+      "text": "schedule a study session with the team thursday 3 to 5",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_create_event",
+          "arguments": {
+            "start": "2026-12-17T15:00",
+            "end": "2026-12-17T17:00",
+            "title": "Study session with the team",
+            "location": "Zoom"
+          }
+        }
+      ],
+      "ttft_ms": 2014.6,
+      "t_tool_ms": 2014.6,
+      "total_ms": 2014.6,
+      "prompt_tokens": 798,
+      "output_tokens": 64,
+      "decode_tps": 34.65,
+      "thinking_chars": 27,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 255.8,
+        "t_first_thinking_ms": 255.8,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2014.6,
+        "think_tags_in_content": false,
+        "n_chunks": 6,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 157.9,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1846.9,
+        "server_total_ms": 2012.4,
+        "prefill_tps": 5052.26
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 15,
+      "text": "remind me to submit the assignment tonight at 11",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "reminders_create",
+          "arguments": {
+            "due": "2026-12-16T23:00",
+            "title": "Submit assignment"
+          }
+        }
+      ],
+      "ttft_ms": 1807.6,
+      "t_tool_ms": 1807.6,
+      "total_ms": 1807.6,
+      "prompt_tokens": 795,
+      "output_tokens": 54,
+      "decode_tps": 32.62,
+      "thinking_chars": 34,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 240.4,
+        "t_first_thinking_ms": 240.4,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1807.6,
+        "think_tags_in_content": false,
+        "n_chunks": 16,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 142.1,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1655.7,
+        "server_total_ms": 1805.5,
+        "prefill_tps": 5593.27
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 16,
+      "text": "any new emails from my professor?",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "email_search",
+          "arguments": {
+            "limit": 5,
+            "query": "professor",
+            "since": "2026-12-01",
+            "unread_only": true
+          }
+        }
+      ],
+      "ttft_ms": 1701.1,
+      "t_tool_ms": 1701.1,
+      "total_ms": 1701.1,
+      "prompt_tokens": 791,
+      "output_tokens": 49,
+      "decode_tps": 30.99,
+      "thinking_chars": 21,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 222.9,
+        "t_first_thinking_ms": 222.9,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1701.1,
+        "think_tags_in_content": false,
+        "n_chunks": 6,
+        "done_reason": "stop",
+        "load_ms": 0.8,
+        "prompt_eval_ms": 111.9,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1581.1,
+        "server_total_ms": 1699.2,
+        "prefill_tps": 7069.25
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 17,
+      "text": "did i get anything important today",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "email_search",
+          "arguments": {
+            "limit": 10,
+            "query": "important",
+            "since": "2026-12-16",
+            "unread_only": true
+          }
+        }
+      ],
+      "ttft_ms": 1837.8,
+      "t_tool_ms": 1837.8,
+      "total_ms": 1837.8,
+      "prompt_tokens": 790,
+      "output_tokens": 55,
+      "decode_tps": 31.95,
+      "thinking_chars": 59,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 205.3,
+        "t_first_thinking_ms": 205.3,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1837.8,
+        "think_tags_in_content": false,
+        "n_chunks": 13,
+        "done_reason": "stop",
+        "load_ms": 1.2,
+        "prompt_eval_ms": 99.7,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1721.3,
+        "server_total_ms": 1835.1,
+        "prefill_tps": 7920.04
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 18,
+      "text": "draft an email to alex@example.com saying i'll be late to the meeting",
+      "content": "Sure! Here’s a draft you can review and send:\n\n**Subject:** Running Late for Today’s Meeting\n\n**To:** alex@example.com\n\n**Body:**\nHi Alex,\n\nI wanted to let you know that I’ll be running a bit late to our meeting today. I’m on my way and should be there within the next 15–20 minutes. Apologies for any inconvenience.\n\nThanks for your understanding.\n\nBest,\n[Your Name]",
+      "tool_calls": [],
+      "ttft_ms": 642.8,
+      "t_tool_ms": null,
+      "total_ms": 3477.9,
+      "prompt_tokens": 798,
+      "output_tokens": 105,
+      "decode_tps": 31.8,
+      "thinking_chars": 20,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 275.6,
+        "t_first_thinking_ms": 275.6,
+        "t_first_nonspace_ms": 642.8,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 96,
+        "done_reason": "stop",
+        "load_ms": 1.9,
+        "prompt_eval_ms": 163.7,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 3302.1,
+        "server_total_ms": 3474.2,
+        "prefill_tps": 4875.9
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 19,
+      "text": "check my calendar tomorrow and remind me to prep for the first meeting",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-17T00:00",
+            "end": "2026-12-17T23:59"
+          }
+        }
+      ],
+      "ttft_ms": 1918.8,
+      "t_tool_ms": 1918.8,
+      "total_ms": 1918.8,
+      "prompt_tokens": 797,
+      "output_tokens": 61,
+      "decode_tps": 34.66,
+      "thinking_chars": 60,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 247.1,
+        "t_first_thinking_ms": 247.1,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1918.8,
+        "think_tags_in_content": false,
+        "n_chunks": 15,
+        "done_reason": "stop",
+        "load_ms": 1.7,
+        "prompt_eval_ms": 148.6,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1760.1,
+        "server_total_ms": 1916.7,
+        "prefill_tps": 5364.55
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 20,
+      "text": "what's the weather gonna be like this weekend",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "weather December 17-18 2026 New York"
+          }
+        }
+      ],
+      "ttft_ms": 1223.3,
+      "t_tool_ms": 1223.3,
+      "total_ms": 1223.3,
+      "prompt_tokens": 793,
+      "output_tokens": 38,
+      "decode_tps": 34.84,
+      "thinking_chars": 16,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 221.1,
+        "t_first_thinking_ms": 221.1,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1223.3,
+        "think_tags_in_content": false,
+        "n_chunks": 5,
+        "done_reason": "stop",
+        "load_ms": 1.5,
+        "prompt_eval_ms": 122.8,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1090.6,
+        "server_total_ms": 1221.2,
+        "prefill_tps": 6459.97
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 21,
+      "text": "who won the knicks game last night",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "Knicks game last night score"
+          }
+        }
+      ],
+      "ttft_ms": 1079.6,
+      "t_tool_ms": 1079.6,
+      "total_ms": 1079.6,
+      "prompt_tokens": 792,
+      "output_tokens": 33,
+      "decode_tps": 34.75,
+      "thinking_chars": 16,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 219.0,
+        "t_first_thinking_ms": 219.0,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1079.6,
+        "think_tags_in_content": false,
+        "n_chunks": 5,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 116.9,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 949.7,
+        "server_total_ms": 1077.5,
+        "prefill_tps": 6776.93
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 22,
+      "text": "look up the fastest way to learn swift",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "fastest way to learn swift"
+          }
+        }
+      ],
+      "ttft_ms": 1063.2,
+      "t_tool_ms": 1063.2,
+      "total_ms": 1063.2,
+      "prompt_tokens": 792,
+      "output_tokens": 33,
+      "decode_tps": 35.1,
+      "thinking_chars": 16,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 211.2,
+        "t_first_thinking_ms": 211.2,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1063.2,
+        "think_tags_in_content": false,
+        "n_chunks": 5,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 113.7,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 940.3,
+        "server_total_ms": 1061.0,
+        "prefill_tps": 6962.82
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 23,
+      "text": "what time is it in tokyo rn",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "current time in Tokyo"
+          }
+        }
+      ],
+      "ttft_ms": 1021.8,
+      "t_tool_ms": 1021.8,
+      "total_ms": 1021.8,
+      "prompt_tokens": 792,
+      "output_tokens": 31,
+      "decode_tps": 34.5,
+      "thinking_chars": 16,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 219.5,
+        "t_first_thinking_ms": 219.5,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1021.8,
+        "think_tags_in_content": false,
+        "n_chunks": 5,
+        "done_reason": "stop",
+        "load_ms": 1.0,
+        "prompt_eval_ms": 115.2,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 898.6,
+        "server_total_ms": 1020.6,
+        "prefill_tps": 6873.15
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 24,
+      "text": "what's 15% of 84",
+      "content": "15% of 84 is 12.6.",
+      "tool_calls": [],
+      "ttft_ms": 731.0,
+      "t_tool_ms": null,
+      "total_ms": 1053.4,
+      "prompt_tokens": 792,
+      "output_tokens": 33,
+      "decode_tps": 35.19,
+      "thinking_chars": 21,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 204.5,
+        "t_first_thinking_ms": 204.5,
+        "t_first_nonspace_ms": 731.0,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 24,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 106.0,
+        "prompt_cached_tokens": 782,
+        "eval_ms": 937.8,
+        "server_total_ms": 1051.4,
+        "prefill_tps": 7471.2
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 25,
+      "text": "explain what a mutex is in two sentences",
+      "content": "A mutex (mutual exclusion) is a synchronization primitive that ensures only one thread can hold the lock at a time, preventing concurrent access to shared resources. When a thread acquires a mutex, all other threads attempting to lock it must wait until it is released.",
+      "tool_calls": [],
+      "ttft_ms": 489.9,
+      "t_tool_ms": null,
+      "total_ms": 2065.6,
+      "prompt_tokens": 793,
+      "output_tokens": 66,
+      "decode_tps": 34.1,
+      "thinking_chars": 12,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 218.3,
+        "t_first_thinking_ms": 218.3,
+        "t_first_nonspace_ms": 489.9,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 57,
+        "done_reason": "stop",
+        "load_ms": 1.5,
+        "prompt_eval_ms": 120.1,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1935.6,
+        "server_total_ms": 2063.5,
+        "prefill_tps": 6603.71
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 26,
+      "text": "yo what's good",
+      "content": "Hey! Just here, ready to help with anything you need. What’s on your mind?",
+      "tool_calls": [],
+      "ttft_ms": 440.1,
+      "t_tool_ms": null,
+      "total_ms": 1006.1,
+      "prompt_tokens": 787,
+      "output_tokens": 32,
+      "decode_tps": 34.93,
+      "thinking_chars": 11,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 178.3,
+        "t_first_thinking_ms": 178.3,
+        "t_first_nonspace_ms": 440.1,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 23,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 80.4,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 916.1,
+        "server_total_ms": 1004.1,
+        "prefill_tps": 9791.11
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 27,
+      "text": "have claude code fix the failing tests in my orion repo",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "claude_code_task",
+          "arguments": {
+            "instructions": "Fix the failing tests in the Orion repository.",
+            "project": "orion"
+          }
+        }
+      ],
+      "ttft_ms": 1518.4,
+      "t_tool_ms": 1518.4,
+      "total_ms": 1518.4,
+      "prompt_tokens": 797,
+      "output_tokens": 47,
+      "decode_tps": 34.64,
+      "thinking_chars": 30,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 250.6,
+        "t_first_thinking_ms": 250.6,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1518.4,
+        "think_tags_in_content": false,
+        "n_chunks": 9,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 151.8,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1356.8,
+        "server_total_ms": 1516.4,
+        "prefill_tps": 5251.75
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 28,
+      "text": "get claude to add a dark mode toggle to my portfolio site",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "claude_code_task",
+          "arguments": {
+            "instructions": "Add a dark mode toggle to the portfolio site. Implement a button that switches CSS variables or classes to dark mode, store preference in localStorage, and apply on load.",
+            "project": "portfolio"
+          }
+        }
+      ],
+      "ttft_ms": 2346.8,
+      "t_tool_ms": 2346.8,
+      "total_ms": 2346.8,
+      "prompt_tokens": 797,
+      "output_tokens": 73,
+      "decode_tps": 33.41,
+      "thinking_chars": 37,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 250.0,
+        "t_first_thinking_ms": 250.0,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2346.8,
+        "think_tags_in_content": false,
+        "n_chunks": 11,
+        "done_reason": "stop",
+        "load_ms": 1.2,
+        "prompt_eval_ms": 152.0,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 2185.1,
+        "server_total_ms": 2344.3,
+        "prefill_tps": 5243.28
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 29,
+      "text": "remember that i take my coffee black",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "remember_fact",
+          "arguments": {
+            "category": "Coffee Preference",
+            "fact": "Owner prefers black coffee"
+          }
+        }
+      ],
+      "ttft_ms": 1215.7,
+      "t_tool_ms": 1215.7,
+      "total_ms": 1215.7,
+      "prompt_tokens": 791,
+      "output_tokens": 38,
+      "decode_tps": 34.55,
+      "thinking_chars": 22,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 205.2,
+        "t_first_thinking_ms": 205.2,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1215.7,
+        "think_tags_in_content": false,
+        "n_chunks": 6,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 106.2,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1099.9,
+        "server_total_ms": 1213.5,
+        "prefill_tps": 7448.0
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 1,
+      "id": 30,
+      "text": "my sister's birthday is march 3rd, don't forget that",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "remember_fact",
+          "arguments": {
+            "category": "birthday",
+            "fact": "Sister's birthday is March 3"
+          }
+        }
+      ],
+      "ttft_ms": 1337.1,
+      "t_tool_ms": 1337.1,
+      "total_ms": 1337.1,
+      "prompt_tokens": 797,
+      "output_tokens": 41,
+      "decode_tps": 34.79,
+      "thinking_chars": 22,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 246.9,
+        "t_first_thinking_ms": 246.9,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1337.1,
+        "think_tags_in_content": false,
+        "n_chunks": 6,
+        "done_reason": "stop",
+        "load_ms": 1.5,
+        "prompt_eval_ms": 148.5,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1178.5,
+        "server_total_ms": 1334.8,
+        "prefill_tps": 5367.83
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 1,
+      "text": "pause the music",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "pause"
+          }
+        }
+      ],
+      "ttft_ms": 1021.3,
+      "t_tool_ms": 1021.3,
+      "total_ms": 1021.3,
+      "prompt_tokens": 787,
+      "output_tokens": 33,
+      "decode_tps": 35.28,
+      "thinking_chars": 45,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 174.2,
+        "t_first_thinking_ms": 174.2,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1021.3,
+        "think_tags_in_content": false,
+        "n_chunks": 10,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 76.5,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 935.3,
+        "server_total_ms": 1019.4,
+        "prefill_tps": 10282.47
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 2,
+      "text": "skip this song",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "next"
+          }
+        }
+      ],
+      "ttft_ms": 1255.6,
+      "t_tool_ms": 1255.6,
+      "total_ms": 1255.6,
+      "prompt_tokens": 787,
+      "output_tokens": 41,
+      "decode_tps": 35.05,
+      "thinking_chars": 80,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 174.3,
+        "t_first_thinking_ms": 174.3,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1255.6,
+        "think_tags_in_content": false,
+        "n_chunks": 18,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 77.4,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1169.8,
+        "server_total_ms": 1254.3,
+        "prefill_tps": 10170.72
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 3,
+      "text": "play some drake",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "play_music",
+          "arguments": {
+            "kind": "artist",
+            "query": "Drake"
+          }
+        }
+      ],
+      "ttft_ms": 1442.3,
+      "t_tool_ms": 1442.3,
+      "total_ms": 1442.3,
+      "prompt_tokens": 788,
+      "output_tokens": 47,
+      "decode_tps": 34.84,
+      "thinking_chars": 70,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 182.7,
+        "t_first_thinking_ms": 182.7,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1442.3,
+        "think_tags_in_content": false,
+        "n_chunks": 19,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 84.1,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1349.0,
+        "server_total_ms": 1440.2,
+        "prefill_tps": 9371.36
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 4,
+      "text": "put on my lofi playlist",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "play_music",
+          "arguments": {
+            "kind": "playlist",
+            "query": "lofi"
+          }
+        }
+      ],
+      "ttft_ms": 1337.5,
+      "t_tool_ms": 1337.5,
+      "total_ms": 1337.5,
+      "prompt_tokens": 790,
+      "output_tokens": 43,
+      "decode_tps": 34.97,
+      "thinking_chars": 64,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 196.2,
+        "t_first_thinking_ms": 196.2,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1337.5,
+        "think_tags_in_content": false,
+        "n_chunks": 15,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 98.3,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1229.8,
+        "server_total_ms": 1335.4,
+        "prefill_tps": 8037.85
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 5,
+      "text": "turn it down to like 20",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "set_volume",
+          "arguments": {
+            "level": 20
+          }
+        }
+      ],
+      "ttft_ms": 1049.9,
+      "t_tool_ms": 1049.9,
+      "total_ms": 1049.9,
+      "prompt_tokens": 791,
+      "output_tokens": 33,
+      "decode_tps": 35.28,
+      "thinking_chars": 31,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 204.2,
+        "t_first_thinking_ms": 204.2,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1049.9,
+        "think_tags_in_content": false,
+        "n_chunks": 10,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 105.2,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 935.3,
+        "server_total_ms": 1047.8,
+        "prefill_tps": 7522.37
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 6,
+      "text": "open vs code",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "open_app",
+          "arguments": {
+            "name": "Visual Studio Code"
+          }
+        }
+      ],
+      "ttft_ms": 1022.1,
+      "t_tool_ms": 1022.1,
+      "total_ms": 1022.1,
+      "prompt_tokens": 787,
+      "output_tokens": 33,
+      "decode_tps": 35.3,
+      "thinking_chars": 25,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 176.7,
+        "t_first_thinking_ms": 176.7,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1022.1,
+        "think_tags_in_content": false,
+        "n_chunks": 8,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 77.6,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 934.9,
+        "server_total_ms": 1020.0,
+        "prefill_tps": 10136.79
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 7,
+      "text": "set a timer for 25 minutes",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "set_timer",
+          "arguments": {
+            "duration_seconds": 1500,
+            "label": "Pomodoro"
+          }
+        }
+      ],
+      "ttft_ms": 1166.6,
+      "t_tool_ms": 1166.6,
+      "total_ms": 1166.6,
+      "prompt_tokens": 791,
+      "output_tokens": 37,
+      "decode_tps": 35.17,
+      "thinking_chars": 23,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 203.6,
+        "t_first_thinking_ms": 203.6,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1166.6,
+        "think_tags_in_content": false,
+        "n_chunks": 7,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 105.2,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1052.2,
+        "server_total_ms": 1164.5,
+        "prefill_tps": 7516.65
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 8,
+      "text": "turn on do not disturb",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "system_setting",
+          "arguments": {
+            "setting": "do_not_disturb",
+            "value": "on"
+          }
+        }
+      ],
+      "ttft_ms": 1387.3,
+      "t_tool_ms": 1387.3,
+      "total_ms": 1387.3,
+      "prompt_tokens": 789,
+      "output_tokens": 45,
+      "decode_tps": 34.96,
+      "thinking_chars": 66,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 188.7,
+        "t_first_thinking_ms": 188.7,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1387.3,
+        "think_tags_in_content": false,
+        "n_chunks": 15,
+        "done_reason": "stop",
+        "load_ms": 1.1,
+        "prompt_eval_ms": 91.0,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1287.3,
+        "server_total_ms": 1385.2,
+        "prefill_tps": 8667.95
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 9,
+      "text": "pause the music and set a timer for 10 minutes",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "media_control",
+          "arguments": {
+            "action": "pause"
+          }
+        }
+      ],
+      "ttft_ms": 1049.5,
+      "t_tool_ms": 1049.5,
+      "total_ms": 1049.5,
+      "prompt_tokens": 795,
+      "output_tokens": 32,
+      "decode_tps": 35.32,
+      "thinking_chars": 34,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 232.0,
+        "t_first_thinking_ms": 232.0,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1049.5,
+        "think_tags_in_content": false,
+        "n_chunks": 9,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 133.8,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 906.0,
+        "server_total_ms": 1047.4,
+        "prefill_tps": 5940.55
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 10,
+      "text": "open spotify and play something chill",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "open_app",
+          "arguments": {
+            "name": "Spotify"
+          }
+        }
+      ],
+      "ttft_ms": 1247.6,
+      "t_tool_ms": 1247.6,
+      "total_ms": 1247.6,
+      "prompt_tokens": 790,
+      "output_tokens": 40,
+      "decode_tps": 35.09,
+      "thinking_chars": 75,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 195.9,
+        "t_first_thinking_ms": 195.9,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1247.6,
+        "think_tags_in_content": false,
+        "n_chunks": 17,
+        "done_reason": "stop",
+        "load_ms": 1.2,
+        "prompt_eval_ms": 98.2,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1140.1,
+        "server_total_ms": 1245.5,
+        "prefill_tps": 8042.43
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 11,
+      "text": "what's on my calendar tomorrow",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-17T00:00",
+            "end": "2026-12-17T23:59"
+          }
+        }
+      ],
+      "ttft_ms": 2922.2,
+      "t_tool_ms": 2922.2,
+      "total_ms": 2922.2,
+      "prompt_tokens": 790,
+      "output_tokens": 97,
+      "decode_tps": 34.47,
+      "thinking_chars": 153,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 196.3,
+        "t_first_thinking_ms": 196.3,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2922.2,
+        "think_tags_in_content": false,
+        "n_chunks": 51,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 98.4,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 2814.4,
+        "server_total_ms": 2920.2,
+        "prefill_tps": 8030.5
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 12,
+      "text": "am i free friday afternoon",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-15T12:00",
+            "end": "2026-12-15T17:00"
+          }
+        }
+      ],
+      "ttft_ms": 2987.6,
+      "t_tool_ms": 2987.6,
+      "total_ms": 2987.6,
+      "prompt_tokens": 789,
+      "output_tokens": 99,
+      "decode_tps": 34.27,
+      "thinking_chars": 194,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 188.0,
+        "t_first_thinking_ms": 188.0,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2987.6,
+        "think_tags_in_content": false,
+        "n_chunks": 53,
+        "done_reason": "stop",
+        "load_ms": 0.7,
+        "prompt_eval_ms": 91.1,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 2888.7,
+        "server_total_ms": 2986.5,
+        "prefill_tps": 8656.35
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 13,
+      "text": "add gym tomorrow at 7am for an hour",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_create_event",
+          "arguments": {
+            "start": "2026-12-17T07:00",
+            "end": "2026-12-17T08:00",
+            "title": "Gym",
+            "location": ""
+          }
+        }
+      ],
+      "ttft_ms": 2442.8,
+      "t_tool_ms": 2442.8,
+      "total_ms": 2442.8,
+      "prompt_tokens": 794,
+      "output_tokens": 79,
+      "decode_tps": 34.3,
+      "thinking_chars": 68,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 233.9,
+        "t_first_thinking_ms": 233.9,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2442.8,
+        "think_tags_in_content": false,
+        "n_chunks": 25,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 130.0,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 2303.0,
+        "server_total_ms": 2440.6,
+        "prefill_tps": 6108.21
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 14,
+      "text": "schedule a study session with the team thursday 3 to 5",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_create_event",
+          "arguments": {
+            "start": "2026-12-17T15:00",
+            "end": "2026-12-17T17:00",
+            "title": "Study session with the team",
+            "location": "Zoom"
+          }
+        }
+      ],
+      "ttft_ms": 2007.7,
+      "t_tool_ms": 2007.7,
+      "total_ms": 2007.7,
+      "prompt_tokens": 798,
+      "output_tokens": 64,
+      "decode_tps": 34.76,
+      "thinking_chars": 27,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 255.0,
+        "t_first_thinking_ms": 255.0,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2007.7,
+        "think_tags_in_content": false,
+        "n_chunks": 6,
+        "done_reason": "stop",
+        "load_ms": 1.5,
+        "prompt_eval_ms": 156.1,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1841.0,
+        "server_total_ms": 2005.2,
+        "prefill_tps": 5111.55
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 15,
+      "text": "remind me to submit the assignment tonight at 11",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "reminders_create",
+          "arguments": {
+            "due": "2026-12-16T23:00",
+            "title": "Submit assignment"
+          }
+        }
+      ],
+      "ttft_ms": 1703.4,
+      "t_tool_ms": 1703.4,
+      "total_ms": 1703.4,
+      "prompt_tokens": 795,
+      "output_tokens": 54,
+      "decode_tps": 34.8,
+      "thinking_chars": 34,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 240.1,
+        "t_first_thinking_ms": 240.1,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1703.4,
+        "think_tags_in_content": false,
+        "n_chunks": 16,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 142.0,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1551.7,
+        "server_total_ms": 1701.3,
+        "prefill_tps": 5596.9
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 16,
+      "text": "any new emails from my professor?",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "email_search",
+          "arguments": {
+            "limit": 5,
+            "query": "professor",
+            "since": "2026-12-01",
+            "unread_only": true
+          }
+        }
+      ],
+      "ttft_ms": 1523.5,
+      "t_tool_ms": 1523.5,
+      "total_ms": 1523.5,
+      "prompt_tokens": 791,
+      "output_tokens": 49,
+      "decode_tps": 34.91,
+      "thinking_chars": 21,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 208.2,
+        "t_first_thinking_ms": 208.2,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1523.5,
+        "think_tags_in_content": false,
+        "n_chunks": 6,
+        "done_reason": "stop",
+        "load_ms": 6.7,
+        "prompt_eval_ms": 105.2,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1403.5,
+        "server_total_ms": 1521.2,
+        "prefill_tps": 7520.51
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 17,
+      "text": "did i get anything important today",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "email_search",
+          "arguments": {
+            "limit": 10,
+            "query": "important",
+            "since": "2026-12-16",
+            "unread_only": true
+          }
+        }
+      ],
+      "ttft_ms": 1686.0,
+      "t_tool_ms": 1686.0,
+      "total_ms": 1686.0,
+      "prompt_tokens": 790,
+      "output_tokens": 55,
+      "decode_tps": 34.84,
+      "thinking_chars": 59,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 196.1,
+        "t_first_thinking_ms": 196.1,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1686.0,
+        "think_tags_in_content": false,
+        "n_chunks": 13,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 98.0,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1578.5,
+        "server_total_ms": 1683.9,
+        "prefill_tps": 8060.48
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 18,
+      "text": "draft an email to alex@example.com saying i'll be late to the meeting",
+      "content": "Sure! Here’s a draft you can review and send:\n\n**Subject:** Running Late for Today’s Meeting\n\n**To:** alex@example.com\n\n**Body:**\nHi Alex,\n\nI wanted to let you know that I’ll be running a bit late to our meeting today. I’m on my way and should be there within the next 15–20 minutes. Apologies for any inconvenience.\n\nThanks for your understanding.\n\nBest,\n[Your Name]",
+      "tool_calls": [],
+      "ttft_ms": 574.3,
+      "t_tool_ms": null,
+      "total_ms": 3209.1,
+      "prompt_tokens": 798,
+      "output_tokens": 105,
+      "decode_tps": 34.5,
+      "thinking_chars": 20,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 254.4,
+        "t_first_thinking_ms": 254.4,
+        "t_first_nonspace_ms": 574.3,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 96,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 155.9,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 3043.9,
+        "server_total_ms": 3207.1,
+        "prefill_tps": 5118.9
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 19,
+      "text": "check my calendar tomorrow and remind me to prep for the first meeting",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "calendar_list_events",
+          "arguments": {
+            "start": "2026-12-17T00:00",
+            "end": "2026-12-17T23:59"
+          }
+        }
+      ],
+      "ttft_ms": 1910.9,
+      "t_tool_ms": 1910.9,
+      "total_ms": 1910.9,
+      "prompt_tokens": 797,
+      "output_tokens": 61,
+      "decode_tps": 34.76,
+      "thinking_chars": 60,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 245.3,
+        "t_first_thinking_ms": 245.3,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1910.9,
+        "think_tags_in_content": false,
+        "n_chunks": 15,
+        "done_reason": "stop",
+        "load_ms": 0.7,
+        "prompt_eval_ms": 148.8,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1754.7,
+        "server_total_ms": 1909.9,
+        "prefill_tps": 5357.12
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 20,
+      "text": "what's the weather gonna be like this weekend",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "weather December 17-18 2026 New York"
+          }
+        }
+      ],
+      "ttft_ms": 1211.8,
+      "t_tool_ms": 1211.8,
+      "total_ms": 1211.8,
+      "prompt_tokens": 793,
+      "output_tokens": 38,
+      "decode_tps": 35.1,
+      "thinking_chars": 16,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 217.6,
+        "t_first_thinking_ms": 217.6,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1211.8,
+        "think_tags_in_content": false,
+        "n_chunks": 5,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 120.0,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1082.5,
+        "server_total_ms": 1209.7,
+        "prefill_tps": 6606.74
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 21,
+      "text": "who won the knicks game last night",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "Knicks game last night score"
+          }
+        }
+      ],
+      "ttft_ms": 1058.2,
+      "t_tool_ms": 1058.2,
+      "total_ms": 1058.2,
+      "prompt_tokens": 792,
+      "output_tokens": 33,
+      "decode_tps": 35.23,
+      "thinking_chars": 16,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 210.0,
+        "t_first_thinking_ms": 210.0,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1058.2,
+        "think_tags_in_content": false,
+        "n_chunks": 5,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 112.2,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 936.6,
+        "server_total_ms": 1056.1,
+        "prefill_tps": 7060.52
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 22,
+      "text": "look up the fastest way to learn swift",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "fastest way to learn swift"
+          }
+        }
+      ],
+      "ttft_ms": 1059.4,
+      "t_tool_ms": 1059.4,
+      "total_ms": 1059.4,
+      "prompt_tokens": 792,
+      "output_tokens": 33,
+      "decode_tps": 35.21,
+      "thinking_chars": 16,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 211.1,
+        "t_first_thinking_ms": 211.1,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1059.4,
+        "think_tags_in_content": false,
+        "n_chunks": 5,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 112.5,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 937.1,
+        "server_total_ms": 1057.2,
+        "prefill_tps": 7038.56
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 23,
+      "text": "what time is it in tokyo rn",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": {
+            "query": "current time in Tokyo"
+          }
+        }
+      ],
+      "ttft_ms": 1000.1,
+      "t_tool_ms": 1000.1,
+      "total_ms": 1000.1,
+      "prompt_tokens": 792,
+      "output_tokens": 31,
+      "decode_tps": 35.31,
+      "thinking_chars": 16,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 210.8,
+        "t_first_thinking_ms": 210.8,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1000.1,
+        "think_tags_in_content": false,
+        "n_chunks": 5,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 112.7,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 878.0,
+        "server_total_ms": 998.0,
+        "prefill_tps": 7025.39
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 24,
+      "text": "what's 15% of 84",
+      "content": "15% of 84 is 12.6.",
+      "tool_calls": [],
+      "ttft_ms": 729.1,
+      "t_tool_ms": null,
+      "total_ms": 1051.4,
+      "prompt_tokens": 792,
+      "output_tokens": 33,
+      "decode_tps": 35.24,
+      "thinking_chars": 21,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 203.4,
+        "t_first_thinking_ms": 203.4,
+        "t_first_nonspace_ms": 729.1,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 24,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 105.2,
+        "prompt_cached_tokens": 782,
+        "eval_ms": 936.4,
+        "server_total_ms": 1049.4,
+        "prefill_tps": 7526.44
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 25,
+      "text": "explain what a mutex is in two sentences",
+      "content": "A mutex (mutual exclusion) is a synchronization primitive that ensures only one thread can hold the lock at a time, preventing concurrent access to shared resources. When a thread acquires a mutex, all other threads attempting to lock it must wait until it is released.",
+      "tool_calls": [],
+      "ttft_ms": 479.2,
+      "t_tool_ms": null,
+      "total_ms": 2028.0,
+      "prompt_tokens": 793,
+      "output_tokens": 66,
+      "decode_tps": 34.74,
+      "thinking_chars": 12,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 217.1,
+        "t_first_thinking_ms": 217.1,
+        "t_first_nonspace_ms": 479.2,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 57,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 119.6,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1899.7,
+        "server_total_ms": 2026.5,
+        "prefill_tps": 6630.27
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 26,
+      "text": "yo what's good",
+      "content": "Hey! Just here, ready to help with anything you need. What’s on your mind?",
+      "tool_calls": [],
+      "ttft_ms": 437.5,
+      "t_tool_ms": null,
+      "total_ms": 993.3,
+      "prompt_tokens": 787,
+      "output_tokens": 32,
+      "decode_tps": 35.31,
+      "thinking_chars": 11,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 175.7,
+        "t_first_thinking_ms": 175.7,
+        "t_first_nonspace_ms": 437.5,
+        "t_tool_last_ms": null,
+        "think_tags_in_content": false,
+        "n_chunks": 23,
+        "done_reason": "stop",
+        "load_ms": 1.4,
+        "prompt_eval_ms": 77.7,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 906.2,
+        "server_total_ms": 991.3,
+        "prefill_tps": 10133.79
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 27,
+      "text": "have claude code fix the failing tests in my orion repo",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "claude_code_task",
+          "arguments": {
+            "instructions": "Fix the failing tests in the Orion repository.",
+            "project": "orion"
+          }
+        }
+      ],
+      "ttft_ms": 1504.0,
+      "t_tool_ms": 1504.0,
+      "total_ms": 1504.0,
+      "prompt_tokens": 797,
+      "output_tokens": 47,
+      "decode_tps": 34.9,
+      "thinking_chars": 30,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 245.8,
+        "t_first_thinking_ms": 245.8,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1504.0,
+        "think_tags_in_content": false,
+        "n_chunks": 9,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 147.7,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1346.7,
+        "server_total_ms": 1501.9,
+        "prefill_tps": 5395.27
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 28,
+      "text": "get claude to add a dark mode toggle to my portfolio site",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "claude_code_task",
+          "arguments": {
+            "instructions": "Add a dark mode toggle to the portfolio site. Implement a button that switches CSS variables or classes to dark mode, store preference in localStorage, and apply on load.",
+            "project": "portfolio"
+          }
+        }
+      ],
+      "ttft_ms": 2259.2,
+      "t_tool_ms": 2259.2,
+      "total_ms": 2259.2,
+      "prompt_tokens": 797,
+      "output_tokens": 73,
+      "decode_tps": 34.73,
+      "thinking_chars": 37,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 246.0,
+        "t_first_thinking_ms": 246.0,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 2259.2,
+        "think_tags_in_content": false,
+        "n_chunks": 11,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 148.0,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 2101.6,
+        "server_total_ms": 2257.1,
+        "prefill_tps": 5385.06
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 29,
+      "text": "remember that i take my coffee black",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "remember_fact",
+          "arguments": {
+            "category": "Coffee Preference",
+            "fact": "Owner prefers black coffee"
+          }
+        }
+      ],
+      "ttft_ms": 1196.1,
+      "t_tool_ms": 1196.1,
+      "total_ms": 1196.1,
+      "prompt_tokens": 791,
+      "output_tokens": 38,
+      "decode_tps": 35.17,
+      "thinking_chars": 22,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 203.8,
+        "t_first_thinking_ms": 203.8,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1196.1,
+        "think_tags_in_content": false,
+        "n_chunks": 6,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 105.8,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1080.6,
+        "server_total_ms": 1194.0,
+        "prefill_tps": 7476.37
+      }
+    },
+    {
+      "model": "gpt-oss:20b",
+      "run": 2,
+      "id": 30,
+      "text": "my sister's birthday is march 3rd, don't forget that",
+      "content": "",
+      "tool_calls": [
+        {
+          "name": "remember_fact",
+          "arguments": {
+            "category": "birthday",
+            "fact": "Sister's birthday is March 3"
+          }
+        }
+      ],
+      "ttft_ms": 1326.6,
+      "t_tool_ms": 1326.6,
+      "total_ms": 1326.6,
+      "prompt_tokens": 797,
+      "output_tokens": 41,
+      "decode_tps": 35.05,
+      "thinking_chars": 22,
+      "error": null,
+      "ollama": {
+        "t_first_chunk_ms": 245.3,
+        "t_first_thinking_ms": 245.3,
+        "t_first_nonspace_ms": null,
+        "t_tool_last_ms": 1326.6,
+        "think_tags_in_content": false,
+        "n_chunks": 6,
+        "done_reason": "stop",
+        "load_ms": 1.3,
+        "prompt_eval_ms": 147.5,
+        "prompt_cached_tokens": 781,
+        "eval_ms": 1169.7,
+        "server_total_ms": 1324.6,
+        "prefill_tps": 5402.62
+      }
+    }
+  ]
+}
