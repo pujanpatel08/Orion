@@ -12,3 +12,4 @@ Rules that are easy to break:
 - **Safety lives in code, not prompts:** the policy tiers (AUTO / CONFIRM / NEVER) are enforced in both the brain and the Swift executor.
 - **Web searches never contain personal details:** every query goes through the PII scrubber.
 - **Ollama:** pass `num_ctx` on every request (32768 for the chat model, 2048 for embeddings) and never trust the server default. Keep the prompt prefix static so Ollama's prefix cache hits (a miss cost 1.76 s in M0).
+- **Brain tests:** `cd brain && uv run pytest` (offline; no network, no real Ollama).

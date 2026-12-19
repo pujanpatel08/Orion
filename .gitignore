@@ -73,3 +73,6 @@ spikes/**/audio/
 
 # Local signing settings (team ID): never committed
 *.local.xcconfig
+
+# Brain eval reports
+brain/evals/results/
