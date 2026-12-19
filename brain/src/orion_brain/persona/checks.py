@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from bisect import bisect_right
 from dataclasses import dataclass
+from functools import lru_cache
 
 def normalize(text: str) -> str:
     s = unicodedata.normalize("NFKC", text)
@@ -88,31 +90,33 @@ class Hits:
         return bool(self.banned or self.action or self.tool or self.memory)
 
 
+_WORD_RE = re.compile(r"[^\W\d_']+(?:'[^\W\d_']+)*")
+
+
 def _words(text: str) -> list[str]:
     out = []
-    for w in re.findall(r"[^\W\d_'\u2019]+(?:['\u2019][^\W\d_'\u2019]+)*", text, re.U):
-        w = normalize(w).casefold()
+    for w in _WORD_RE.findall(normalize(text).casefold()):
         if w.endswith("'s"):
             w = w[:-2]
         out.append(w)
     return out
 
 
+@lru_cache(maxsize=8)
+def _prefixes(grounding: str) -> frozenset[str]:
+    # the same grounding text is checked once per sentence of a reply, so tokenize it once
+    return frozenset(w[:4] for w in _words(grounding))
+
+
 def is_grounded(sentence: str, grounding: str) -> bool:
     keys = {w for w in _words(sentence) if len(w) >= 4 and w not in MEMORY_STOPWORDS}
     if not keys:
         return False
-    prefixes = {w[:4] for w in _words(grounding)}
+    prefixes = _prefixes(grounding)
     return all(k[:4] in prefixes for k in keys)
 
 
-def _sentence_at(text: str, pos: int) -> str:
-    start = 0
-    for m in re.finditer(r"[.!?]+\s+", text[:pos]):
-        start = m.end()
-    m = re.search(r"[.!?]+(?:\s|$)", text[pos:])
-    end = pos + m.end() if m else len(text)
-    return text[start:end]
+_SENT_BREAK_RE = re.compile(r"[.!?]+\s+")
 
 
 def check(reply: str, grounding: str = "") -> Hits:
@@ -124,9 +128,19 @@ def check(reply: str, grounding: str = "") -> Hits:
     tool = [m.group(0) for m in TOOL_RE.finditer(t)
             if not has_neg_before(t, m.start()) and not re.search(NEG, m.group(0), re.I)]
     memory = []
+    # sentence breaks found once and groundedness cached per sentence, so a long reply full of
+    # hits stays linear instead of re-scanning the text and the grounding for every hit
+    breaks = [b.end() for b in _SENT_BREAK_RE.finditer(t)] if grounding else []
+    grounded: dict[int, bool] = {}
     for m in MEMORY_RE.finditer(t):
-        if grounding and is_grounded(_sentence_at(t, m.start()), normalize(grounding)):
-            continue
+        if grounding:
+            i = bisect_right(breaks, m.start())
+            if i not in grounded:
+                start = breaks[i - 1] if i else 0
+                end = breaks[i] if i < len(breaks) else len(t)
+                grounded[i] = is_grounded(t[start:end], grounding)
+            if grounded[i]:
+                continue
         memory.append(m.group(0))
     return Hits(banned, action, tool, memory)
 

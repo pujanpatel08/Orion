@@ -1,4 +1,5 @@
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -39,3 +40,11 @@ def test_strip_opener():
     assert strip_opener("Sure thing, on it.") == "On it."
     assert strip_opener("Certainly!") == ""
     assert strip_opener("Of course it failed.") == "Of course it failed."
+
+
+def test_grounding_stays_fast_on_long_input():
+    start = time.perf_counter()
+    hits = check("you told me " * 4_000, grounding="- Likes tea. " * 2_000)
+    assert len(hits.memory) == 4_000
+    assert not check("You told me your sister lives in Ohio. " * 500, grounding="Sister lives in Ohio.").memory
+    assert time.perf_counter() - start < 1.0
