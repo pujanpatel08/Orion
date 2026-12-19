@@ -7,7 +7,7 @@ import secrets
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from orion_brain.memory.facts import CATEGORIES
 from orion_brain.ollama import OllamaClient
@@ -53,7 +53,7 @@ class _Fact(BaseModel):
     category: Literal[CATEGORIES]  # type: ignore[valid-type]
     text: str
     evidence: str
-    confidence: float
+    confidence: float = Field(allow_inf_nan=False)
     sensitive: bool
     valid_from: str | None
 
@@ -99,18 +99,25 @@ def chunk_prose(items: list[SourceItem], *, max_chars: int = 7000, max_lines: in
         text = "\n".join(body).strip("\n")
         chunks.append(Chunk(buf[0][1], len(chunks), text))
 
+    def has_content(buf: list[tuple[str, str]]) -> bool:
+        return any(t.strip() and not t.startswith("### file: ") for t, _ in buf)
+
     buf: list[tuple[str, str]] = []
     for line in lines:
         while buf and not fits(buf + [line]):
             cut = None
             for k in range(len(buf), 0, -1):
                 nxt = buf[k] if k < len(buf) else line
-                if not buf[k - 1][0].strip() or nxt[0].startswith("### file: "):
+                # Cut after a blank line or before a heading (markdown or file marker).
+                if (not buf[k - 1][0].strip() or nxt[0].lstrip().startswith("#")) and has_content(buf[:k]):
                     cut = k
                     break
             if cut is None:
                 emit(buf)
-                buf = buf[-1:] if len(buf) > 1 else []
+                overlap = buf[-1:] if len(buf) > 1 else []
+                # Carry the overlap line only if it fits with the next line; otherwise the
+                # next pass would emit it again on its own.
+                buf = overlap if overlap and fits(overlap + [line]) else []
             else:
                 emit(buf[:cut])
                 buf = buf[cut:]
@@ -134,7 +141,8 @@ async def extract(client: OllamaClient, chunk: Chunk, *, nonce: str | None = Non
             parsed = _Extraction.model_validate(json.loads(raw))
         except (ValueError, ValidationError):
             continue
-        return [Candidate(f.category, f.text, f.evidence, f.confidence, f.sensitive, f.valid_from,
-                          chunk.source_id, chunk.index, chunk.text) for f in parsed.facts]
+        # Ollama's grammar does not enforce numeric bounds; the facts table CHECKs 0..1.
+        return [Candidate(f.category, f.text, f.evidence, min(max(f.confidence, 0.0), 1.0), f.sensitive,
+                          f.valid_from, chunk.source_id, chunk.index, chunk.text) for f in parsed.facts]
     log.info("extraction output unusable for chunk %d", chunk.index)
     return []

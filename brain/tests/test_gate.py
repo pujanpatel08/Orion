@@ -45,3 +45,22 @@ async def test_idle_seconds():
         pass
     now[0] = 107.5
     assert gate.idle_seconds() == 7.5
+
+
+@pytest.mark.anyio
+async def test_background_does_not_start_inside_a_back_to_back_chat():
+    gate, seen = ModelGate(), []
+
+    async def work():
+        seen.append(gate.chat_active)
+        return 1
+
+    first = gate.chat()
+    await first.__aenter__()
+    t = asyncio.create_task(gate.run_background(work))
+    await asyncio.sleep(0)
+    await first.__aexit__(None, None, None)
+    async with gate.chat():  # starts before the background task gets to run
+        await asyncio.sleep(0.05)
+        assert seen == []
+    assert await t == 1 and seen == [False]

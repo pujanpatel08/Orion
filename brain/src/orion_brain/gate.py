@@ -49,7 +49,9 @@ class ModelGate:
     async def run_background(self, factory: Callable[[], Awaitable[T]]) -> T:
         me = asyncio.current_task()
         while True:
-            await self._idle.wait()
+            # A chat can start between the event being set and this task resuming; re-check.
+            while self._active:
+                await self._idle.wait()
             task = asyncio.ensure_future(factory())
             self._bg.add(task)
             try:
