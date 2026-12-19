@@ -1,0 +1,49 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from orion_brain.persona.checks import check
+from orion_brain.persona.stream_filter import split_sentences
+from orion_brain.prompt import (CORRECTIVE_NOTE, PrefixHolder, build_messages, build_prefix,
+                                load_examples, load_rules)
+from orion_brain.sessions import Msg
+from orion_brain.tokens import estimate_tokens
+
+NOW = datetime(2026, 12, 16, 14, 30, tzinfo=ZoneInfo("America/New_York"))
+CARD = "## Preferences\n- Takes coffee black."
+
+
+def test_rules_fit_400_tokens(): assert estimate_tokens(load_rules()) <= 400
+
+
+def test_examples_count_and_pass_the_filter():
+    ex = load_examples()
+    assert 6 <= len(ex) <= 10
+    for _, reply in ex:
+        assert not check(reply).any() and len(split_sentences(reply)) <= 2 and len(reply.split()) <= 40
+
+
+def test_prefix_is_static_and_ends_with_the_card():
+    p = build_prefix(CARD)
+    assert p == build_prefix(CARD) and "Current time" not in p and "2026" not in p
+    assert p.endswith("## About the owner\n" + CARD)
+    assert build_prefix("").endswith("## About the owner\nNothing yet.")
+
+
+def test_message_layout():
+    p = build_prefix(CARD)
+    msgs = build_messages(p, [Msg("user", "hi"), Msg("assistant", "Hey.")], "what's up", NOW, "America/New_York")
+    assert msgs[0] == {"role": "system", "content": p}
+    assert msgs[1:4] == [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "Hey."},
+                         {"role": "user", "content": "what's up"}]
+    assert msgs[-1] == {"role": "system", "content": "Current time: Wednesday, December 16, 2026, 2:30 PM (America/New_York)."}
+
+
+def test_corrective_note_goes_in_the_tail():
+    msgs = build_messages("P", [], "x", NOW, "America/New_York", corrective_note=CORRECTIVE_NOTE)
+    assert msgs[0]["content"] == "P" and msgs[-1]["content"].endswith(CORRECTIVE_NOTE)
+
+
+def test_prefix_holder_versions_on_change():
+    h = PrefixHolder()
+    assert h.set_card(CARD) is True and h.version == 1
+    assert h.set_card(CARD) is False and h.version == 1
