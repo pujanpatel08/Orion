@@ -22,3 +22,9 @@ def test_card_stays_within_800_tokens_and_keeps_best_first():
 def test_empty_and_instruction_heading():
     assert build_profile_card([]) == ""
     assert build_profile_card([row("assistant_instruction", "Prefers short replies.")]).startswith("## How the owner likes replies")
+
+
+def test_card_never_ends_on_a_bare_heading():
+    filler = [row("identity", "y" * 2780, id="a")]  # about 795 tokens, leaving no room for another fact
+    card = build_profile_card(filler + [row("other", "Likes tea.", id="b")])
+    assert card == "## Identity\n- " + "y" * 2780

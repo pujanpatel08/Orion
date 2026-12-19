@@ -6,6 +6,9 @@
 # Personal data (defense in depth)
 data/
 memory/
+# ...but the code packages named memory are source, not data (core.ignorecase also matches Memory/)
+!brain/src/orion_brain/memory/
+!app/Orion/Memory/
 profile/
 recordings/
 transcripts/
