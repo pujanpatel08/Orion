@@ -161,6 +161,10 @@ class ChatService:
         except OllamaError:
             log.warning("model unavailable for request %s", rid)
             await self._notify("chat.error", {"request_id": rid, "message": MODEL_DOWN_MESSAGE})
+        except Exception as e:
+            # Any other failure must still end the turn, or the popup streams forever.
+            log.error("chat request %s failed: %s", rid, type(e).__name__)
+            await self._notify("chat.error", {"request_id": rid, "message": MODEL_DOWN_MESSAGE})
         except asyncio.CancelledError:
             if sid is not None and emitted:
                 self._sessions.add(sid, "assistant", "".join(emitted), request_id=rid, source="llm")

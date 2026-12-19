@@ -1,5 +1,8 @@
+import asyncio
+import json
 from datetime import UTC, datetime
 
+import httpx
 import pytest
 
 from fakes import FakeOllama, Recorder, make_client
@@ -12,6 +15,7 @@ from orion_brain.chat import (
 )
 from orion_brain.db import connect
 from orion_brain.gate import ModelGate
+from orion_brain.ollama import OllamaClient
 from orion_brain.prompt import CORRECTIVE_NOTE, PrefixHolder
 from orion_brain.rpc import INVALID_PARAMS, RpcError
 from orion_brain.sessions import SessionStore
@@ -128,3 +132,50 @@ async def test_grounded_memory_claim_passes(svc):
     s, rec, _ = svc(FakeOllama(replies=[["Last time you said you take it black."]]))
     await run(s, "how do i take my coffee")
     assert [p["text"] for m, p in rec.calls if m == "chat.delta"] == ["Last time you said you take it black."]
+
+
+class _StallAfterFirst(httpx.AsyncByteStream):
+    """One streamed chunk with two sentences, then the model hangs."""
+
+    def __init__(self, closed: list[bool]) -> None:
+        self._closed = closed
+
+    async def __aiter__(self):
+        yield (json.dumps({"message": {"content": "One. Two. "}, "done": False}) + "\n").encode()
+        await asyncio.sleep(60)
+
+    async def aclose(self) -> None:
+        self._closed.append(True)
+
+
+async def test_cancel_mid_reply_keeps_partial_text_and_goes_quiet(tmp_path):
+    closed: list[bool] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, stream=_StallAfterFirst(closed))
+
+    conn = connect(tmp_path / "o.sqlite")
+    rec = Recorder()
+    s = ChatService(client=OllamaClient("http://127.0.0.1:50000", "m", transport=httpx.MockTransport(handler)),
+                    sessions=SessionStore(conn, now=lambda: NOW), prefix=PrefixHolder(""), gate=ModelGate(),
+                    notify=rec, tz="America/New_York", now=lambda: NOW)
+    d = await s.send({"text": "count for me"}); d.after()
+    for _ in range(100):
+        if len(rec.calls) == 2: break
+        await asyncio.sleep(0.01)
+    assert await s.cancel({"request_id": d.result["request_id"]}) == {"ok": True}
+    assert closed == [True]                         # the Ollama stream is closed, not left generating
+    assert [m for m, _ in rec.calls] == ["chat.delta", "chat.delta"]
+    rows = [tuple(r) for r in conn.execute("select role, content, source from messages order by id")]
+    assert rows == [("user", "count for me", None), ("assistant", "One. Two.", "llm")]
+
+
+async def test_unexpected_failure_still_ends_the_turn(svc, monkeypatch):
+    s, rec, _ = svc(FakeOllama())
+
+    def boom(*a, **kw):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(s._client, "stream_chat", boom)
+    rid = await run(s, "is 91 prime")
+    assert rec.calls == [("chat.error", {"request_id": rid, "message": MODEL_DOWN_MESSAGE})]
