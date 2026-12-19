@@ -1,0 +1,82 @@
+import pytest
+
+from fakes import MODEL, FakeOllama, make_client
+from orion_brain.ollama import Delta, Done, OllamaClient, OllamaError, OllamaUnavailable
+
+pytestmark = pytest.mark.anyio
+
+MSGS = [{"role": "user", "content": "x"}]
+
+
+async def test_every_chat_request_pins_ctx_think_keep_alive():
+    fake = FakeOllama(replies=[["Hi."]], json_replies=['{"facts": []}'])
+    c = make_client(fake)
+    [e async for e in c.stream_chat(MSGS)]
+    await c.warm([{"role": "system", "content": "p"}])
+    await c.chat_json(MSGS, {"type": "object"})
+    bodies = fake.chat_bodies()
+    assert len(bodies) == 3
+    for b in bodies:
+        assert b["model"] == MODEL and b["think"] is False and b["keep_alive"] == -1
+        assert b["options"]["num_ctx"] == 32768
+
+
+async def test_unload_is_the_only_keep_alive_zero():
+    fake = FakeOllama()
+    c = make_client(fake)
+    await c.unload()
+    assert fake.chat_bodies()[-1] == {"model": MODEL, "messages": [], "keep_alive": 0}
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1:11434",
+        "http://10.0.0.5:5000",
+        "http://localhost:5000",
+        "https://127.0.0.1:5000",
+    ],
+)
+async def test_refuses_shared_or_non_loopback_server(url):
+    with pytest.raises(ValueError):
+        OllamaClient(url, MODEL)
+
+
+async def test_stream_yields_deltas_then_done():
+    c = make_client(FakeOllama(replies=[["Hel", "lo."]]))
+    events = [e async for e in c.stream_chat(MSGS)]
+    assert [e.text for e in events if isinstance(e, Delta)] == ["Hel", "lo."]
+    assert isinstance(events[-1], Done) and events[-1].stats.output_tokens == 2
+
+
+async def test_leaked_think_tags_are_hidden():
+    c = make_client(FakeOllama(replies=[["<think>plan</think>", "Hi."]]))
+    text = "".join(
+        e.text for e in [e async for e in c.stream_chat(MSGS)] if isinstance(e, Delta)
+    )
+    assert text == "Hi."
+
+
+async def test_down_server():
+    c = make_client(FakeOllama(down=True))
+    with pytest.raises(OllamaUnavailable):
+        [e async for e in c.stream_chat(MSGS)]
+    assert await c.version() is None
+
+
+async def test_error_chunk_raises():
+    with pytest.raises(OllamaError):
+        [
+            e
+            async for e in make_client(
+                FakeOllama(replies=[["x"]], error="boom")
+            ).stream_chat(MSGS)
+        ]
+
+
+async def test_ps_tags_version():
+    c = make_client(FakeOllama(ps_seq=[[{"name": MODEL, "size": 7134717396}]]))
+    assert await c.resident_bytes() == 7134717396
+    assert await c.has_model() is True
+    assert await c.version() == "0.40.24"
