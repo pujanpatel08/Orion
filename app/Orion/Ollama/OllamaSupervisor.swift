@@ -17,6 +17,7 @@ final class OllamaSupervisor {
     @ObservationIgnored private var policy = RestartPolicy()
     @ObservationIgnored private var stopping = false
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var healthyGeneration = -1
 
     static let failureMessage = "Ollama didn't start. See ollama.log in the Orion logs folder."
 
@@ -35,12 +36,15 @@ final class OllamaSupervisor {
         for _ in 0..<2 {
             guard let newPort = try? PortPicker.freeLoopbackPort() else { continue }
             if await launch(on: newPort) {
+                guard !stopping else { return }
                 let url = URL(string: "http://127.0.0.1:\(newPort)")!
-                await collectWarnings(url)
+                // Running before the warning probes, so a crash during them is handled as one.
                 state = .running(url)
+                await collectWarnings(url)
                 return
             }
             await kill()
+            guard !stopping else { return }
         }
         state = .failed(Self.failureMessage)
     }
@@ -78,7 +82,11 @@ final class OllamaSupervisor {
         p.onExit = { [weak self] _ in
             Task { @MainActor in self?.handleExit(generation: gen) }
         }
-        return await waitHealthy(newPort, process: p)
+        // An exit before the server answered is a failed launch, handled by the caller,
+        // not an unexpected exit: it must not call onUnexpectedExit or count as a crash.
+        guard await waitHealthy(newPort, process: p), !p.hasExited else { return false }
+        healthyGeneration = gen
+        return true
     }
 
     private func waitHealthy(_ port: UInt16, process p: SpawnedProcess) async -> Bool {
@@ -115,27 +123,33 @@ final class OllamaSupervisor {
     }
 
     private func handleExit(generation gen: Int) {
-        guard !stopping, gen == generation else { return }
+        guard !stopping, gen == generation, gen == healthyGeneration else { return }
         process = nil
         PidFile(url: paths.ollamaPidFile).remove()
-        let uptime = Date().timeIntervalSince(startedAt)
-        guard let delay = policy.delayAfterCrash(at: Date(), uptime: uptime) else {
-            state = .failed(Self.failureMessage)
-            onUnexpectedExit?()
-            return
-        }
         state = .starting
         onUnexpectedExit?()
+        scheduleRestart(uptime: Date().timeIntervalSince(startedAt))
+    }
+
+    /// Restarts on the same port (the brain already has the URL). A relaunch that never
+    /// becomes healthy counts as another crash, so RestartPolicy decides when to give up.
+    private func scheduleRestart(uptime: TimeInterval) {
+        guard let delay = policy.delayAfterCrash(at: Date(), uptime: uptime) else {
+            state = .failed(Self.failureMessage)
+            return
+        }
         let restartPort = port
         let restartGen = generation
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(delay))
             guard !stopping, restartGen == generation else { return }
             if await launch(on: restartPort) {
+                guard !stopping else { return }
                 state = .running(URL(string: "http://127.0.0.1:\(restartPort)")!)
             } else {
                 await kill()
-                state = .failed(Self.failureMessage)
+                guard !stopping else { return }
+                scheduleRestart(uptime: 0)
             }
         }
     }
