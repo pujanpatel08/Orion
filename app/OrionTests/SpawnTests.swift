@@ -22,4 +22,18 @@ import Foundation
         p.signalGroup(SIGKILL)
         #expect(await p.waitForExit(timeout: .seconds(2)) != nil)
     }
+    @Test func childGetsDefaultSigtermWhenTheAppIgnoresAndBlocksIt() async throws {
+        // Task 23 sets SIGTERM to SIG_IGN; SIG_IGN and the thread's mask survive exec.
+        let log = try makeTempHome().appending(path: "t.log")
+        let old = Darwin.signal(SIGTERM, SIG_IGN)
+        var block = sigset_t(), saved = sigset_t()
+        sigemptyset(&block); sigaddset(&block, SIGTERM)
+        pthread_sigmask(SIG_BLOCK, &block, &saved)
+        let p = try Spawn.launch(executable: "/bin/sleep", arguments: ["30"], environment: [:], logFile: log, newProcessGroup: true)
+        pthread_sigmask(SIG_SETMASK, &saved, nil)
+        Darwin.signal(SIGTERM, old)
+        p.signal(SIGTERM)
+        #expect(await p.waitForExit(timeout: .seconds(3)) == 128 + SIGTERM)
+        p.signal(SIGKILL)  // no-op after the reap
+    }
 }

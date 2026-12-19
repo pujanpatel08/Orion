@@ -29,16 +29,18 @@ nonisolated final class SpawnedProcess: @unchecked Sendable {
     }
 
     private func reap() {
-        var raw: Int32 = 0
-        guard waitpid(pid, &raw, WNOHANG) == pid else { return }
-        let code: Int32 = (raw & 0x7f) == 0 ? (raw >> 8) & 0xff : 128 + (raw & 0x7f)
-        let cb: (@Sendable (Int32) -> Void)? = lock.withLock {
+        // waitpid runs under the lock so signal() can never hit a PID the kernel
+        // has already freed and handed to an unrelated process.
+        let reaped: (code: Int32, cb: (@Sendable (Int32) -> Void)?)? = lock.withLock {
             guard status == nil else { return nil }
+            var raw: Int32 = 0
+            guard waitpid(pid, &raw, WNOHANG) == pid else { return nil }
+            let code: Int32 = (raw & 0x7f) == 0 ? (raw >> 8) & 0xff : 128 + (raw & 0x7f)
             status = code
             source?.cancel(); source = nil
-            return handler
+            return (code, handler)
         }
-        cb?(code)
+        if let reaped { reaped.cb?(reaped.code) }
     }
 
     func waitForExit(timeout: Duration) async -> Int32? {
@@ -50,8 +52,9 @@ nonisolated final class SpawnedProcess: @unchecked Sendable {
         }
     }
 
-    func signal(_ sig: Int32) { _ = kill(pid, sig) }
-    func signalGroup(_ sig: Int32) { _ = killpg(pid, sig) }
+    /// No-ops once the child has been reaped, because its PID may then belong to someone else.
+    func signal(_ sig: Int32) { lock.withLock { if status == nil { _ = kill(pid, sig) } } }
+    func signalGroup(_ sig: Int32) { lock.withLock { if status == nil { _ = killpg(pid, sig) } } }
 }
 
 nonisolated enum Spawn {
@@ -61,6 +64,7 @@ nonisolated enum Spawn {
                        logFile: URL, newProcessGroup: Bool) throws -> SpawnedProcess {
         let logFD = open(logFile.path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0o600)
         guard logFD >= 0 else { throw Failure(errno: errno) }
+        fchmod(logFD, 0o600)  // O_CREAT's mode does not apply to a log that already exists
         let nullFD = open("/dev/null", O_RDONLY | O_CLOEXEC)
         guard nullFD >= 0 else { close(logFD); throw Failure(errno: errno) }
         defer { close(logFD); close(nullFD) }
@@ -80,6 +84,15 @@ nonisolated enum Spawn {
             flags |= Int32(POSIX_SPAWN_SETPGROUP)
             posix_spawnattr_setpgroup(&attr, 0)
         }
+        // Reset every signal to its default and clear the mask: SIG_IGN and the
+        // calling thread's blocked set would otherwise survive exec (the app ignores
+        // SIGTERM at the C level, and concurrency threads block signals), and the
+        // child would then ignore the SIGTERM that stop() and reapStale send.
+        flags |= Int32(POSIX_SPAWN_SETSIGDEF) | Int32(POSIX_SPAWN_SETSIGMASK)
+        var allSignals = sigset_t(), noSignals = sigset_t()
+        sigfillset(&allSignals); sigemptyset(&noSignals)
+        posix_spawnattr_setsigdefault(&attr, &allSignals)
+        posix_spawnattr_setsigmask(&attr, &noSignals)
         posix_spawnattr_setflags(&attr, Int16(flags))
 
         let argv = ([executable] + arguments).map { strdup($0) } + [nil]
