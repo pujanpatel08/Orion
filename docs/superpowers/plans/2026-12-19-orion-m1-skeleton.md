@@ -1343,6 +1343,8 @@ def test_ready_line(): assert ready_line(50123, 4242) == '{"v":1,"port":50123,"p
 
 # test_brain_startup.py
 @pytest.mark.anyio
+# NOTE (2026-12-19, from the Task 2 review): Task 2's warm() sends the static system prompt followed by a
+# {"role":"user","content":"hi"} message. Assert that the FIRST message is the static system prompt; don't assert it's the only one.
 async def test_startup_warms_with_prefix(tmp_path):
     (tmp_path / "d").mkdir(); (tmp_path / "l").mkdir()
     fake = FakeOllama(ps_seq=[[], [{"name": "qwen3.5:9b-nvfp4", "size": 7134717396}]])
