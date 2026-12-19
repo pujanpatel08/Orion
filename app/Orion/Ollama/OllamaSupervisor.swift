@@ -74,6 +74,7 @@ final class OllamaSupervisor {
         let log = paths.logsDir.appending(path: "ollama.log")
         guard let p = try? Spawn.launch(executable: binary, arguments: ["serve"], environment: env,
                                         logFile: log, newProcessGroup: true) else { return false }
+        p.killGroupOnExit = true  // a crashed `serve` must not leave its model runner loaded
         process = p
         startedAt = Date()
         generation += 1

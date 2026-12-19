@@ -12,6 +12,16 @@ nonisolated final class SpawnedProcess: @unchecked Sendable {
 
     var hasExited: Bool { lock.withLock { status != nil } }
 
+    /// When the group leader exits, SIGKILL whatever is left in its process group (for
+    /// example Ollama's ~7 GB model runner after `ollama serve` crashes). Done at reap time,
+    /// under the lock: while any member is alive the kernel cannot reuse the group ID, and
+    /// with no members left killpg just returns ESRCH.
+    private var killGroup = false
+    var killGroupOnExit: Bool {
+        get { lock.withLock { killGroup } }
+        set { lock.withLock { killGroup = newValue } }
+    }
+
     var onExit: (@Sendable (Int32) -> Void)? {
         get { lock.withLock { handler } }
         set {
@@ -37,6 +47,7 @@ nonisolated final class SpawnedProcess: @unchecked Sendable {
             guard waitpid(pid, &raw, WNOHANG) == pid else { return nil }
             let code: Int32 = (raw & 0x7f) == 0 ? (raw >> 8) & 0xff : 128 + (raw & 0x7f)
             status = code
+            if killGroup { _ = killpg(pid, SIGKILL) }
             source?.cancel(); source = nil
             return (code, handler)
         }

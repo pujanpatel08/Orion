@@ -16,6 +16,19 @@ import Foundation
         _ = await p.waitForExit(timeout: .seconds(5))
         #expect(try String(contentsOf: log, encoding: .utf8) == "A=1\n")
     }
+    @Test func killGroupOnExitReapsAnOrphanedChild() async throws {
+        // Like `ollama serve` crashing and leaving its model runner (~7 GB) in the group.
+        let home = try makeTempHome()
+        let marker = home.appending(path: "child.pid")
+        let script = "/bin/sleep 300 & echo $! > '\(marker.path)'; /bin/sleep 0.5; exit 0"
+        let p = try Spawn.launch(executable: "/bin/sh", arguments: ["-c", script], environment: ["PATH": "/usr/bin:/bin"],
+                                 logFile: home.appending(path: "g.log"), newProcessGroup: true)
+        p.killGroupOnExit = true
+        #expect(await p.waitForExit(timeout: .seconds(5)) == 0)
+        let child = pid_t(try String(contentsOf: marker, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines))!
+        try await waitUntil(2) { kill(child, 0) != 0 }
+        #expect(kill(child, 0) != 0)
+    }
     @Test func ownProcessGroup() async throws {
         let p = try Spawn.launch(executable: "/bin/sleep", arguments: ["5"], environment: [:], logFile: try makeTempHome().appending(path: "s.log"), newProcessGroup: true)
         #expect(getpgid(p.pid) == p.pid)
