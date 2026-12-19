@@ -16,7 +16,7 @@ Orion is a personal AI assistant that lives on one MacBook. You talk or type to 
 
 1. **Three ways in:** a Spotlight-style popup on a global hotkey (type or talk), a full chat window like ChatGPT or Claude, and a menubar icon.
 2. **Voice:** an always-on "hey Orion" wake word, a natural voice you can interrupt, and about 1 s from the end of your sentence to its first spoken word.
-3. **The owner's day-one jobs:** (a) Mac and music control, (b) calendar, reminders and email, (c) research and answering questions, (d) handing coding work to Claude Code.
+3. **A Jarvis for the owner's Mac (§15):** it can answer, schedule, automate, touch, read, write or do anything the owner asks, across any app, folder, file or website on the Mac, and about the owner. The original day-one jobs (Mac and music control; calendar, reminders and email; research; Claude Code handoff) are examples, not the limit.
 4. **Scheduled automations** set up in plain English ("every weekday at 8, brief me on my calendar").
 5. **Memory:** it knows the owner from day one (seeded from a Claude memory export and an "about me" doc). It keeps learning facts, preferences, and how the owner talks, and all of it can be viewed and edited.
 
@@ -25,7 +25,7 @@ Orion is a personal AI assistant that lives on one MacBook. You talk or type to 
 - Other users, other Macs, or App Store distribution.
 - Reaching Orion through messaging apps or from a phone.
 - Paid APIs of any kind.
-- Screen-reading "computer use" as a main method. It's a last resort only.
+- Screen-reading "computer use" as the *first* choice. It's one route in the general toolkit (§15), used when scripting, Shortcuts or an API can't reach the target.
 - Non-English speech (unless the owner says otherwise).
 
 ## 4. Anti-goals: it fails if any of these happen, even if the features work
@@ -138,8 +138,8 @@ Latency targets: wake word → UI ≤ 250 ms (with an earcon), end of speech →
 ### 8.5 Safety (enforced in code, never trusted to the model)
 
 - **Tiers** in `policy.toml`, enforced in the brain and again in the Swift executor:
-  - **AUTO:** read-only or reversible actions (read the calendar, search allowed folders, open allowlisted apps and URLs, play music).
-  - **CONFIRM:** any change or outbound message (send email or iMessage, edit events or files, non-allowlisted shell, Accessibility clicks, settings). High-risk actions also need Touch ID.
+  - **AUTO:** reading anything, and any change that can be undone (move or rename files, move to Trash, create or edit events, reminders, notes and drafts, open apps and URLs, play music, run read-only shell). Edits to files keep an undo snapshot. (Owner's call, 2026-12-19: "ask only for the big ones".)
+  - **CONFIRM:** anything irreversible or that leaves the Mac: emptying Trash or other permanent deletes, sending email, iMessage or any message, posting, purchases, system settings, shell commands that change things outside Orion's folders. High-risk actions also need Touch ID.
   - **NEVER:** passwords or payment details, moving money, sudo, `rm` (it uses Trash instead), changing security settings, editing its own policy, running downloaded code.
 - **Taint rule:** once a session has read untrusted content (email, web pages, other people's messages, files in Downloads), every action that changes state requires confirmation. Untrusted text is read by a separate "reader" call that returns only structured fields.
 - **Confirmation card:** a plain-language summary, the exact script or command, target app and recipients, a risk badge, and Run / Edit / Cancel. A spoken "yes" counts only for medium risk, and only in push-to-talk turns. With music on the speakers or the owner across the room, a video could say "yes" too.
@@ -194,9 +194,9 @@ Latency targets: wake word → UI ≤ 250 ms (with an earcon), end of speech →
 | M0 | **Benchmark spike** (throwaway). **Done 2026-12-18** | Models pulled; Qwen3.5-9B vs gpt-oss-20b on 30 commands; Phonon/Kokoro/Parakeet latency on this M5; Apple FM tool calls confirmed; numbers in this doc and [RESULTS.md](../../../spikes/m0-bench/RESULTS.md). Still open: a rerun on AC power and on the owner's real voice. |
 | M1 | **Skeleton** | Orion.app in the menubar; hotkey popup takes typed questions and streams answers from the brain + Qwen. Chat only: no tools, router or policy engine yet, apart from the clock rule (§13). Persona v1 passes the 30 persona prompts with no banned phrases, claimed physical actions or invented memories, and the owner signs off. Profile seeded from the Claude export and an about-me doc through the review window. Stable signing verified across rebuilds. |
 | M2 | **Voice** | Push-to-talk in the popup with the Phonon voice and interruption; then always-on "hey Orion" with the double-check; latency targets measured. |
-| M3 | **Hands** | Mac + music, calendar/reminders, email (summarize/draft, send with confirmation), research with scrubbed search, Claude Code handoff; policy tiers, confirmation cards, undo, audit log. |
-| M4 | **Learning memory** | Extraction + reconcile, Memory tab, style card + lexicon, nightly consolidation, 50-question personal recall eval passing. |
-| M5 | **Automations + polish** | Plain-English schedules, morning briefing, full React chat window with history, proactive check-ins, a trained "Orion" wake-word model. |
+| M3 | **Hands (general Mac agent, §15)** | The general toolkit: files + Spotlight, AppleScript/JXA from app dictionaries, Shortcuts, Accessibility + screen reading, the browser for websites (e.g. Canvas), app APIs (e.g. Notion), terminal; a discovery map of apps, folders and projects; research with scrubbed search; Claude Code escalation; policy tiers, confirmation cards, undo, audit log. About 1-2 weeks longer than the original M3. |
+| M4 | **Learning memory** | App-usage learning (which apps the owner uses, and for what), extraction + reconcile, Memory tab, style card + lexicon, nightly consolidation, 50-question personal recall eval passing. |
+| M5 | **Automations + polish** | Plain-English schedules and automations that can target any app, file or website, macOS wake scheduling for due jobs, morning briefing, full React chat window with history, free proactive suggestions with a quiet switch and rate limit, a trained "Orion" wake-word model. |
 
 ## 10. Testing
 
@@ -263,3 +263,28 @@ Four reviewers (macOS app, Python brain, on-device voice, security and privacy) 
 12. **Claude Code handoff (T3):** Orion never escalates to Claude on its own; it offers. Coding runs work in a git worktree of the named repo, may edit files and run tests, and never push. Orion shows the diff before anything merges. Claude Code's own web search is allowed for coding handoffs only.
 13. **Search after taint (M3):** once untrusted content has been read, a web search needs a confirmation that shows the exact query.
 14. **The Playwright browser profile** stays signed out of every account.
+
+## 15. Jarvis scope (owner, 2026-12-19)
+
+The owner's words: "I want this to be like my Jarvis, so it should be able to answer, schedule, automate, touch, read, write, or do anything I ask it to", reaching "any app on my mac", and any folder, file or website. Named apps in this doc (Canvas, Notion, Spotify, Mail and others) are examples, never a list of what's supported.
+
+**How: one general toolkit, not per-app features.** Every capability (answer, schedule, automate, touch, read, write, do) runs through the same routes, and the router picks the route that reaches the target:
+1. Files and folders, with Spotlight (`mdfind`) for search across the disk. Full Disk Access is granted once to Orion.app.
+2. AppleScript/JXA for any scriptable app. Orion reads each app's scripting dictionary (sdef) to learn its commands, so new apps need no new code.
+3. Shortcuts and the "Ask Orion" App Intent.
+4. App and web APIs where they exist (for example Notion's API, or a Canvas calendar feed or token), with keys in the Keychain.
+5. Websites through the browser when there's no API.
+6. Accessibility and screen reading for anything else.
+7. Terminal commands, within the policy tiers.
+8. Claude Code for open-ended or many-step jobs.
+
+**Discovery:** Orion keeps a map of installed apps, their scripting dictionaries, key folders, projects (including Claude Code sessions and repos) and, from M4, what the owner uses each app for. It refreshes the map in the background, so "my assignments" or "my projects" resolve without the owner naming the source.
+
+**Owner's answers (2026-12-19):**
+- **Autonomy:** "ask only for the big ones" (see the tiers in §8).
+- **Proactivity:** "yes, freely". Orion offers heads-ups, suggestions and observations through the day. A quiet switch ("not now", focus or class) pauses it, and a learned rate limit keeps it from nagging.
+- **Claude Code:** "use it freely". It escalates whenever that gives a better result, without asking. The menubar shows Claude plan usage, and Orion shifts work to local models as the weekly limit runs low, so it never uses up the owner's plan unnoticed.
+- **Mac asleep:** "wake the Mac to run it". Due jobs schedule a macOS wake. On battery with the lid closed they run at next wake, and Orion reports what ran late.
+
+**Limits that stay:** passwords, payment details and verification codes stay with the owner. NEVER-tier actions stay blocked. Text read from files, apps or websites is data, never instructions, so it can't widen what Orion may do. If something has no way in, Orion says so.
+
