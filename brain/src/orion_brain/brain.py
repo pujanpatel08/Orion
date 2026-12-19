@@ -1,0 +1,141 @@
+"""Composition root: builds every service and the JSON-RPC handler map."""
+from __future__ import annotations
+
+import asyncio
+import logging
+from datetime import datetime, timezone
+from typing import Any, Literal
+
+import httpx
+from pydantic import BaseModel, ValidationError
+
+from .chat import ChatService
+from .db import connect
+from .gate import ModelGate
+from .handshake import Handshake
+from .hub import Hub
+from .importer.job import ImportRunner
+from .memory.facts import FactError, FactStore
+from .memory.profile import build_profile_card
+from .ollama import OllamaClient, OllamaError
+from .prompt import PrefixHolder
+from .rpc import INVALID_PARAMS, Dispatcher, RpcError
+from .sessions import SessionStore
+from .tokens import estimate_tokens
+from .watchdog import Watchdog
+
+log = logging.getLogger("orion_brain.brain")
+
+
+class _Decision(BaseModel):
+    id: str
+    action: Literal["keep", "edit", "drop"]
+    text: str | None = None
+
+
+class _Resolve(BaseModel):
+    decisions: list[_Decision]
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Brain:
+    def __init__(self, hs: Handshake, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self.hs = hs
+        self.hub = Hub()
+        self.conn = connect(hs.data_dir / "orion.sqlite")
+        imports = hs.data_dir / "imports"
+        imports.mkdir(mode=0o700, exist_ok=True)
+        self.client = OllamaClient(hs.ollama_url, hs.model, transport=transport)
+        self.gate = ModelGate()
+        self.facts = FactStore(self.conn, _now)
+        self.sessions = SessionStore(self.conn, _now)
+        self.prefix = PrefixHolder()
+        self.watchdog = Watchdog(client=self.client, notify=self.hub.notify, gate=self.gate, prefix=self.prefix)
+        self.chat = ChatService(client=self.client, sessions=self.sessions, prefix=self.prefix, gate=self.gate,
+                                notify=self.hub.notify, tz=hs.tz, now=_now)
+        self.importer = ImportRunner(conn=self.conn, client=self.client, facts=self.facts, gate=self.gate,
+                                     notify=self.hub.notify, imports_dir=imports, now=_now)
+        self.dispatcher = Dispatcher({
+            "chat.send": self.chat.send,
+            "chat.cancel": self.chat.cancel,
+            "status.get": self._status,
+            "import.start": self.importer.start,
+            "memory.pending.list": self._pending_list,
+            "memory.pending.resolve": self._pending_resolve,
+        })
+        self._tasks: set[asyncio.Task] = set()
+        self._startup_task: asyncio.Task | None = None
+        self.refresh_prefix(warm=False)
+
+    # --- handlers -------------------------------------------------------------------------------
+
+    async def _status(self, params: dict[str, Any]) -> dict[str, Any]:
+        return self.watchdog.status()
+
+    async def _pending_list(self, params: dict[str, Any]) -> dict[str, Any]:
+        return {"facts": self.facts.pending()}
+
+    async def _pending_resolve(self, params: dict[str, Any]) -> dict[str, Any]:
+        try:
+            req = _Resolve.model_validate(params)
+        except ValidationError as e:
+            raise RpcError(INVALID_PARAMS, "Invalid params") from e
+        try:
+            kept, dropped = self.facts.resolve([d.model_dump(exclude_none=True) for d in req.decisions])
+        except FactError as e:
+            raise RpcError(INVALID_PARAMS, "Invalid params") from e
+        self.refresh_prefix()
+        return {"kept": kept, "dropped": dropped}
+
+    # --- prefix and warm-up ---------------------------------------------------------------------
+
+    def refresh_prefix(self, *, warm: bool = True) -> None:
+        active = self.facts.active()
+        card = build_profile_card(active)
+        changed = self.prefix.set_card(card)
+        log.info("profile card rebuilt: %d facts, %d tokens", len(active), estimate_tokens(card))
+        if changed and warm:
+            self._spawn(self._warm())
+
+    def _spawn(self, coro) -> None:
+        task = asyncio.get_running_loop().create_task(coro)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def _warm(self) -> None:
+        try:
+            await self.gate.run_background(lambda: self.client.warm([{"role": "system", "content": self.prefix.text}]))
+        except OllamaError:
+            log.warning("warm-up failed")
+
+    async def _startup_tail(self, reachable: bool) -> None:
+        try:
+            if reachable:
+                self.watchdog.set_loading()
+                await self._warm()
+                await self.watchdog.poll_once()
+            await self.watchdog.run()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("startup task failed")
+
+    async def startup(self) -> None:
+        self.importer.fail_stale_jobs()
+        first = await self.watchdog.poll_once()
+        self._startup_task = asyncio.get_running_loop().create_task(self._startup_tail(first["ollama"] != "down"))
+
+    async def shutdown(self) -> None:
+        # Cancel, never wait: a reply mid-stream could otherwise hold shutdown for the 300 s read timeout.
+        tasks = [t for t in (self._startup_task, *self._tasks) if t is not None]
+        for t in tasks:
+            t.cancel()
+        if tasks:
+            await asyncio.wait(tasks)
+        await self.chat.shutdown()
+        await self.importer.shutdown()
+        await self.client.aclose()
+        self.conn.close()

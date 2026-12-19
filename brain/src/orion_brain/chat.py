@@ -79,6 +79,10 @@ class ChatService:
         await self._wait(task)
         return {"ok": True}
 
+    async def shutdown(self) -> None:
+        """Cancel any running reply and wait for it to end."""
+        await self._cancel_running()
+
     async def wait_idle(self) -> None:
         task = self._task
         if task is not None:

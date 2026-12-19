@@ -76,6 +76,12 @@ class ImportRunner:
             raise
         return {"job_id": job_id}
 
+    async def shutdown(self) -> None:
+        task = self._task
+        if task is not None and not task.done():
+            task.cancel()
+            await asyncio.wait([task])
+
     async def wait_idle(self) -> None:
         task = self._task
         if task is not None:

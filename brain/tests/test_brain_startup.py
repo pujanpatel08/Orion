@@ -1,0 +1,59 @@
+import asyncio
+
+import pytest
+from fakes import FakeOllama
+
+from orion_brain.brain import Brain
+from orion_brain.handshake import Handshake
+
+
+def make_brain(tmp_path, fake):
+    (tmp_path / "d").mkdir(exist_ok=True)
+    (tmp_path / "l").mkdir(exist_ok=True)
+    hs = Handshake(v=1, token="ab" * 32, ollama_url="http://127.0.0.1:50000", data_dir=tmp_path / "d",
+                   log_dir=tmp_path / "l", tz="America/New_York", model="qwen3.5:9b-nvfp4")
+    return Brain(hs, transport=fake.transport())
+
+
+@pytest.mark.anyio
+async def test_startup_warms_with_prefix(tmp_path):
+    fake = FakeOllama(ps_seq=[[], [{"name": "qwen3.5:9b-nvfp4", "size": 7134717396}]])
+    brain = make_brain(tmp_path, fake)
+    await brain.startup()
+    for _ in range(100):
+        if fake.chat_bodies():
+            break
+        await asyncio.sleep(0.02)
+    warm = fake.chat_bodies()[0]
+    assert warm["options"]["num_predict"] == 1 and warm["options"]["num_ctx"] == 32768 and warm["keep_alive"] == -1
+    # warm() appends a short user message after the static prefix; the prefix must come first.
+    assert warm["messages"][0] == {"role": "system", "content": brain.prefix.text}
+    await brain.shutdown()
+
+
+@pytest.mark.anyio
+async def test_resolve_rebuilds_prefix_and_validates(tmp_path):
+    fake = FakeOllama(ps_seq=[[{"name": "qwen3.5:9b-nvfp4", "size": 7134717396}]])
+    brain = make_brain(tmp_path, fake)
+    await brain.startup()
+    h = brain.dispatcher
+    resp, _ = await h.handle('{"jsonrpc":"2.0","id":1,"method":"memory.pending.list"}')
+    assert '"facts": []' in resp
+    resp, _ = await h.handle('{"jsonrpc":"2.0","id":2,"method":"memory.pending.resolve","params":{"decisions":[{"id":"nope","action":"keep"}]}}')
+    assert '"code": -32602' in resp
+    resp, _ = await h.handle('{"jsonrpc":"2.0","id":3,"method":"memory.pending.resolve","params":{"decisions":[{"id":"x","action":"bogus"}]}}')
+    assert '"code": -32602' in resp
+    resp, _ = await h.handle('{"jsonrpc":"2.0","id":4,"method":"status.get"}')
+    assert '"brain_version": "0.1.0"' in resp
+    await brain.shutdown()
+
+
+@pytest.mark.anyio
+async def test_shutdown_cancels_running_chat(tmp_path):
+    fake = FakeOllama(delay_s=30)
+    brain = make_brain(tmp_path, fake)
+    brain.watchdog.set_loading()
+    resp, after = await brain.dispatcher.handle('{"jsonrpc":"2.0","id":1,"method":"chat.send","params":{"text":"hello there"}}')
+    after()
+    await asyncio.sleep(0.1)
+    await asyncio.wait_for(brain.shutdown(), 5)
