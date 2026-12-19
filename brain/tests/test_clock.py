@@ -1,3 +1,4 @@
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -38,6 +39,14 @@ def test_clock_answers(q, expected):
                                "remind me what time my flight is", "play some drake"])
 def test_not_a_clock_question(q):
     assert answer_clock(q, NOW) is None
+
+
+def test_long_input_does_not_backtrack():
+    start = time.perf_counter()
+    assert answer_clock("what time is it in a" + " " * 20_000 + "1", NOW) == "2:30 PM."
+    assert answer_clock("x " * 10_000 + "what time is it in tokyo", NOW) == \
+        "Thursday, December 17, 4:30 AM in Tokyo (tomorrow for you)."
+    assert time.perf_counter() - start < 1.0
 
 
 def test_every_alias_is_a_real_zone():

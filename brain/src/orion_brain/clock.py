@@ -97,12 +97,24 @@ def _day(dt: datetime) -> str:
     return f"{WEEKDAYS[dt.weekday()]}, {MONTHS[dt.month - 1]} {dt.day}"
 
 
+_PLACE_TAIL_CHARS = 120
+
+
+def _place_tail(text: str) -> str:
+    # PLACE backtracks cubically on long whitespace runs, and chat text can be 20,000 chars.
+    # The place is anchored at the end and short, so search only a whitespace-collapsed tail.
+    flat = " ".join(text.split())
+    if len(flat) > _PLACE_TAIL_CHARS:
+        flat = flat[-_PLACE_TAIL_CHARS:].split(" ", 1)[-1]
+    return flat
+
+
 def answer_clock(text: str, now: datetime) -> str | None:
     is_time = re.search(TIME_Q, text, re.I) is not None
     is_date = re.search(DATE_Q, text, re.I) is not None
     if not (is_time or is_date):
         return None
-    m = re.search(PLACE, text, re.I)
+    m = re.search(PLACE, _place_tail(text), re.I)
     place = _normalize(m.group(1)) if m else ""
     if not place:
         return f"{_hm(now)}." if is_time else f"{_day(now)}."
