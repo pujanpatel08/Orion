@@ -75,6 +75,8 @@ def private_ollama(kv_dir: Path, log: Path, policy: str = "lean") -> Iterator[st
         try:
             proc.wait(timeout=6)
         except subprocess.TimeoutExpired:
-            with contextlib.suppress(ProcessLookupError):
-                os.killpg(proc.pid, signal.SIGKILL)
-            proc.wait()
+            pass
+        # SIGKILL the whole group even when `serve` exited in time: a runner that ignored SIGTERM would hold ~7 GB.
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()

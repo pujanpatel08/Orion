@@ -16,7 +16,8 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 from private_ollama import MODEL, private_ollama  # noqa: E402
 
-from orion_brain.ollama import Delta, Done, OllamaClient  # noqa: E402
+from orion_brain.chat import CHAT_NUM_PREDICT, CHAT_TEMPERATURE  # noqa: E402
+from orion_brain.ollama import Done, OllamaClient  # noqa: E402
 from orion_brain.prompt import build_messages, build_prefix  # noqa: E402
 
 QUESTIONS = ["is 91 prime", "whats the capital of australia", "how many tablespoons in a quarter cup",
@@ -35,9 +36,12 @@ async def run_policy(policy: str, tmp: Path, prefix: str) -> dict:
                 now = datetime.now().astimezone()
                 msgs = build_messages(prefix, [], q, now, "America/New_York")
                 stats = None
-                async for ev in client.stream_chat(msgs):
+                # Same options as the chat service (Task 14).
+                async for ev in client.stream_chat(msgs, temperature=CHAT_TEMPERATURE, num_predict=CHAT_NUM_PREDICT):
                     if isinstance(ev, Done):
                         stats = ev.stats
+                if stats is None:
+                    raise RuntimeError(f"no final stats from the private server for {q!r}")
                 await asyncio.sleep(PAUSE_S)
                 resident = await client.resident_bytes()
                 turns.append({"question": q, "ttft_ms": stats.ttft_ms, "prompt_tokens": stats.prompt_tokens,
