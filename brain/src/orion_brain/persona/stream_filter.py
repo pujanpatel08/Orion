@@ -4,8 +4,9 @@ import re
 
 from .checks import check, strip_opener
 
-# `.`, `!` or `?` (plus closing quotes/brackets) followed by whitespace, or a newline.
-_BOUNDARY_RE = re.compile(r"[.!?][\"')\]]*(?=\s)|(?=\n)")
+# `.`, `!` or `?` (plus closing quotes/brackets, curly quotes included since the model
+# sometimes emits them) followed by whitespace, or a newline.
+_BOUNDARY_RE = re.compile(r"[.!?][\"')\]\u201d\u2019]*(?=\s)|(?=\n)")
 
 
 def _cut(text: str) -> tuple[list[str], str]:

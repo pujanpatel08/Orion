@@ -41,6 +41,10 @@ def test_split_sentences():
     assert split_sentences('I can\'t send texts yet. Try: "Running late."') == ["I can't send texts yet.", 'Try: "Running late."']
 
 
+def test_curly_closing_quote_ends_a_sentence():
+    assert split_sentences("He said \u201cHi.\u201d Then left.") == ["He said \u201cHi.\u201d", "Then left."]
+
+
 def test_newline_is_a_boundary():
     f = SentenceFilter()
     assert f.feed("First line\nSecond line\n") == ["First line", "Second line"]
