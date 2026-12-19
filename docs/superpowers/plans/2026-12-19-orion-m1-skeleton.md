@@ -983,6 +983,8 @@ def test_response_precedes_deferred_notifications():
 
 ### Task 13: Model gate, stage 2 extraction and import job
 
+> NOTE (2026-12-19, from the Task 10 review): a plain .md/.txt import has no size cap in the brain; only the app's 25 MB limit (Task 25) guards it. That's acceptable for M1, but a later change could cap it at MAX_TOTAL_BYTES.
+
 **Files:**
 - Create: `brain/src/orion_brain/gate.py`, `importer/stage2.py`, `importer/job.py`, `brain/tests/test_gate.py`, `brain/tests/test_stage2.py`, `brain/tests/test_import_job.py`
 
@@ -1249,6 +1251,8 @@ async def test_grounded_memory_claim_passes(svc):
 
 ### Task 15: Status watchdog
 
+> NOTE (2026-12-19, from the Task 15 review): re-warm also fires when a poll reaches the server with no model loaded right after a "ready" poll, because the app restarts Ollama on the same port within ~1.5 s, too fast for a 10 s poll to see it down. The built code does this.
+
 **Files:**
 - Create: `brain/src/orion_brain/watchdog.py`, `brain/tests/test_watchdog.py`
 
@@ -1305,6 +1309,8 @@ async def test_rewarms_after_server_comes_back():
 - [ ] **Step 5: Commit** `git add brain && git commit -m "brain: memory watchdog and status"`
 
 ### Task 16: Brain entry point and process lifecycle
+
+> NOTE (2026-12-19, from the Task 14 review): Brain.shutdown must cancel the running chat task, not await chat.wait_idle(); otherwise a reply in mid-stream can hold shutdown for up to the 300 s httpx read timeout.
 
 **Files:**
 - Create: `brain/src/orion_brain/handshake.py`, `parent_watch.py`, `brain.py`, `__main__.py`, `brain/tests/test_handshake.py`, `brain/tests/test_brain_startup.py`, `brain/tests/test_main_e2e.py`
