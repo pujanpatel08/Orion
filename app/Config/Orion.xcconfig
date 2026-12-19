@@ -13,6 +13,8 @@ INFOPLIST_KEY_NSAppleEventsUsageDescription = Orion controls apps you ask it to.
 MARKETING_VERSION = 0.1
 CURRENT_PROJECT_VERSION = 1
 ENABLE_HARDENED_RUNTIME = YES
+// Xcode injects get-task-allow into every "build" signed with Apple Development; Release ships exactly the two entitlements.
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS[config=Release] = NO
 CODE_SIGN_ENTITLEMENTS = Orion/Orion.entitlements
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = Apple Development
