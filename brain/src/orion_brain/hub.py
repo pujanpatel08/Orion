@@ -16,19 +16,23 @@ class Hub:
         self._lock = asyncio.Lock()
 
     async def attach(self, ws: WebSocket) -> None:
-        old, self._ws = self._ws, ws
-        if old is not None and old is not ws:
-            with contextlib.suppress(Exception):
-                await old.close()
+        # Swap and close under the lock so no send is in flight on the old socket.
+        async with self._lock:
+            old, self._ws = self._ws, ws
+            if old is not None and old is not ws:
+                with contextlib.suppress(Exception):
+                    await old.close()
 
     def detach(self, ws: WebSocket) -> None:
         if self._ws is ws:
             self._ws = None
 
-    async def send_text(self, text: str) -> None:
+    async def send_text(self, text: str, *, to: WebSocket | None = None) -> None:
+        """Send on the live socket. With `to`, send only if `to` is still the live socket,
+        so a response to a replaced connection never lands on its successor."""
         async with self._lock:
             ws = self._ws
-            if ws is None:
+            if ws is None or (to is not None and ws is not to):
                 return
             with contextlib.suppress(Exception):
                 await ws.send_text(text)
