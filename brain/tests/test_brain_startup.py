@@ -57,3 +57,25 @@ async def test_shutdown_cancels_running_chat(tmp_path):
     after()
     await asyncio.sleep(0.1)
     await asyncio.wait_for(brain.shutdown(), 5)
+
+
+@pytest.mark.anyio
+async def test_exits_on_parent_exit_while_ollama_hangs(tmp_path, monkeypatch, capsys):
+    import httpx
+
+    from orion_brain import __main__ as entry
+
+    async def hang(request):
+        await asyncio.Event().wait()
+
+    async def parent_gone(ppid):
+        await asyncio.sleep(0.2)
+
+    monkeypatch.setattr(entry, "wait_for_parent_exit", parent_gone)
+    (tmp_path / "d").mkdir()
+    (tmp_path / "l").mkdir()
+    hs = Handshake(v=1, token="ab" * 32, ollama_url="http://127.0.0.1:50000", data_dir=tmp_path / "d",
+                   log_dir=tmp_path / "l", tz="America/New_York", model="qwen3.5:9b-nvfp4")
+    brain = Brain(hs, transport=httpx.MockTransport(hang))
+    await asyncio.wait_for(entry._run(brain, 0), 5)  # the first /api/ps never answers
+    assert '"port":' in capsys.readouterr().out

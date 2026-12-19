@@ -31,8 +31,17 @@ async def _run(brain: Brain, ppid: int) -> None:
         await asyncio.sleep(0.01)
     sys.stdout.write(ready_line(port, os.getpid()) + "\n")
     sys.stdout.flush()
-    await brain.startup()
-    await wait_for_parent_exit(ppid)
+    # Watch for the parent while starting up: the first status poll can hang on a stuck Ollama
+    # (300 s read timeout), and stdin EOF must still stop the brain within the app's 3 s grace.
+    starting = asyncio.create_task(brain.startup())
+    watching = asyncio.create_task(wait_for_parent_exit(ppid))
+    done, _ = await asyncio.wait({starting, watching}, return_when=asyncio.FIRST_COMPLETED)
+    if starting in done:
+        starting.result()  # a failed startup crashes the brain; the app restarts it
+        await watching
+    else:
+        starting.cancel()
+        await asyncio.wait([starting])
     server.should_exit = True
     await brain.shutdown()
     await serving
