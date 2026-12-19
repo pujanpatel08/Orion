@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import stat
 import zipfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -12,6 +13,8 @@ MAX_MEMBER_BYTES = 2 * 1024 * 1024
 MAX_TOTAL_BYTES = 20 * 1024 * 1024
 SKIPPED_JSON = {"conversations.json", "projects.json", "users.json"}
 TEXT_EXTS = {".md", ".markdown", ".txt"}
+# What a damaged, truncated or encrypted member can raise while being read.
+_ZIP_READ_ERRORS = (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, EOFError, OSError)
 
 
 @dataclass(frozen=True)
@@ -53,9 +56,11 @@ def _leaves(node) -> list[str]:
 
 def _json_text(data: bytes) -> str:
     try:
-        return "\n".join(_leaves(json.loads(_decode(data))))
-    except json.JSONDecodeError:
+        text = "\n".join(_leaves(json.loads(_decode(data))))
+    except (ValueError, RecursionError):  # bad JSON, or nesting too deep to walk
         return ""
+    # A "\ud800" escape decodes to a lone surrogate, which SQLite and the socket cannot encode.
+    return text.encode("utf-8", errors="replace").decode("utf-8")
 
 
 def _wanted(name: str) -> bool:
@@ -85,8 +90,11 @@ def _read_zip(path: Path) -> list[SourceItem]:
             if stat.S_ISLNK(info.external_attr >> 16) or not _wanted(info.filename):
                 continue
             remaining = MAX_TOTAL_BYTES - total
-            with zf.open(info) as f:
-                data = f.read(min(MAX_MEMBER_BYTES, remaining) + 1)
+            try:
+                with zf.open(info) as f:
+                    data = f.read(min(MAX_MEMBER_BYTES, remaining) + 1)
+            except _ZIP_READ_ERRORS as exc:
+                raise ImportRejected("a file in the zip is damaged or encrypted") from exc
             if len(data) > MAX_MEMBER_BYTES:
                 raise ImportRejected("a file in the zip is too large")
             total += len(data)
@@ -106,5 +114,9 @@ def read_items(path: Path) -> list[SourceItem]:
     if ext == ".zip":
         return _read_zip(path)
     if ext in TEXT_EXTS:
-        return [SourceItem(path.name, _decode(path.read_bytes()))]
+        try:
+            data = path.read_bytes()
+        except OSError as exc:
+            raise ImportRejected("could not read the file") from exc
+        return [SourceItem(path.name, _decode(data))]
     raise ImportRejected("unsupported file type")

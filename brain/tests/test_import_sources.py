@@ -71,3 +71,21 @@ def test_path_must_be_inside_imports(tmp_path):
     for p in (tmp_path / "out.md", imports / "link.md", imports / "missing.md"):
         with pytest.raises(ImportRejected):
             check_import_path(p, imports)
+
+
+def test_damaged_member_is_rejected(tmp_path):
+    z = tmp_path / "crc.zip"
+    with zipfile.ZipFile(z, "w", zipfile.ZIP_STORED) as zf:
+        zf.writestr("a.md", b"hello world")
+    raw = bytearray(z.read_bytes())
+    raw[raw.find(b"hello")] = ord("j")  # data no longer matches its CRC-32
+    z.write_bytes(bytes(raw))
+    with pytest.raises(ImportRejected):
+        read_items(z)
+
+
+def test_odd_memories_json_never_escapes(tmp_path):
+    deep = make_zip(tmp_path / "deep.zip", {"memories.json": b"[" * 100_000 + b"]" * 100_000})
+    assert read_items(deep) == [SourceItem("memories.json", "")]
+    lone = make_zip(tmp_path / "lone.zip", {"memories.json": b'["a\\ud800b"]'})
+    read_items(lone)[0].text.encode("utf-8")  # no lone surrogate survives
