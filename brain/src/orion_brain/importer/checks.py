@@ -21,13 +21,14 @@ IDENTIFIER_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+|(?:\+?\d{1,3}[\s.-]?)?\(?\
 INSTRUCTION_WARNING = "Reads like an instruction. If kept, Orion treats it as a preference, never a command."
 SENSITIVE_WARNING = "Looks sensitive (health, money, IDs or similar). Off unless you keep it."
 
-_WORD = re.compile(r"[\w'\u2019]+")
+_WORD = re.compile(r"\w+(?:['\u2019]\w+)*")  # quotes around a word are not part of it
 
 
-def _folded_with_map(text: str) -> tuple[str, list[int]]:
-    """Fold like `fold`, but keep the original index of every folded character."""
+def _folded_with_map(text: str) -> tuple[str, list[int], list[int]]:
+    """Fold like `fold`, but keep the original start and end index of every folded character."""
     out: list[str] = []
     idx: list[int] = []
+    ends: list[int] = []
     i, n = 0, len(text)
     while i < n:
         j = i + 1
@@ -37,6 +38,7 @@ def _folded_with_map(text: str) -> tuple[str, list[int]]:
             if out and out[-1] != " ":
                 out.append(" ")
                 idx.append(i)
+                ends.append(i + 1)
         else:
             piece = unicodedata.normalize("NFKC", text[i:j]).translate(_TABLE).casefold()
             for ch in piece:
@@ -44,25 +46,28 @@ def _folded_with_map(text: str) -> tuple[str, list[int]]:
                     if out and out[-1] != " ":
                         out.append(" ")
                         idx.append(i)
+                        ends.append(j)
                 else:
                     out.append(ch)
                     idx.append(i)
+                    ends.append(j)  # through any combining marks, so a span never splits a character
         i = j
     while out and out[-1] == " ":
         out.pop()
         idx.pop()
-    return "".join(out), idx
+        ends.pop()
+    return "".join(out), idx, ends
 
 
 def find_evidence(evidence: str, chunk: str) -> tuple[int, int] | None:
     ev = fold(evidence)
     if len(ev) < 8:
         return None
-    folded, idx = _folded_with_map(chunk)
+    folded, idx, ends = _folded_with_map(chunk)
     pos = folded.find(ev)
     if pos < 0:
         return None
-    return idx[pos], idx[pos + len(ev) - 1] + 1
+    return idx[pos], ends[pos + len(ev) - 1]
 
 
 def claims_supported(text: str, evidence: str) -> bool:
@@ -76,10 +81,14 @@ def claims_supported(text: str, evidence: str) -> bool:
     return all(d in ev_words for d in re.findall(r"\d+", text))
 
 
+def _has_identifier(text: str, evidence: str) -> bool:
+    return bool(IDENTIFIER_RE.search(text) or IDENTIFIER_RE.search(evidence))
+
+
 def review_flags(category: str, text: str, evidence: str, sensitive: bool) -> tuple[str | None, bool]:
     if category == "assistant_instruction" or INSTRUCTION_RE.search(text) or INSTRUCTION_RE.search(evidence):
         return INSTRUCTION_WARNING, False
-    if sensitive or IDENTIFIER_RE.search(text) or IDENTIFIER_RE.search(evidence):
+    if sensitive or _has_identifier(text, evidence):
         return SENSITIVE_WARNING, False
     return None, True
 
@@ -101,7 +110,7 @@ def vet(cands: list[Candidate], *, origin: str) -> list[NewFact]:
         warning, keep = review_flags(c.category, c.text, c.evidence, c.sensitive)
         out.append(NewFact(
             category=c.category, text=c.text, evidence=c.evidence, confidence=c.confidence,
-            sensitive=c.sensitive or warning == SENSITIVE_WARNING, origin=origin, source_path=c.source_id,
+            sensitive=c.sensitive or _has_identifier(c.text, c.evidence), origin=origin, source_path=c.source_id,
             source_chunk=c.chunk_index, source_sha256=hashlib.sha256(c.chunk_text.encode()).hexdigest(),
             evidence_start=span[0], evidence_end=span[1], valid_from=c.valid_from, warning=warning,
             default_keep=keep))
