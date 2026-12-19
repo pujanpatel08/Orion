@@ -1,0 +1,22 @@
+PRODUCT_NAME = Orion
+PRODUCT_BUNDLE_IDENTIFIER = dev.pujanpatel08.orion
+PRODUCT_BUNDLE_IDENTIFIER[config=Debug] = dev.pujanpatel08.orion.debug
+MACOSX_DEPLOYMENT_TARGET = 26.0
+SWIFT_VERSION = 6.0
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+SWIFT_APPROACHABLE_CONCURRENCY = YES
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_LSUIElement = YES
+INFOPLIST_KEY_CFBundleDisplayName = Orion
+INFOPLIST_KEY_NSMicrophoneUsageDescription = Orion listens when you talk to it.
+INFOPLIST_KEY_NSAppleEventsUsageDescription = Orion controls apps you ask it to.
+MARKETING_VERSION = 0.1
+CURRENT_PROJECT_VERSION = 1
+ENABLE_HARDENED_RUNTIME = YES
+CODE_SIGN_ENTITLEMENTS = Orion/Orion.entitlements
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
+CODE_SIGN_IDENTITY[config=Debug] = -
+ALWAYS_SEARCH_USER_PATHS = NO
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+#include? "Signing.local.xcconfig"

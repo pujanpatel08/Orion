@@ -79,3 +79,6 @@ spikes/**/audio/
 
 # Brain eval reports
 brain/evals/results/
+
+# Local signing settings (team ID)
+app/Config/Signing.local.xcconfig
