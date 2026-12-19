@@ -72,7 +72,9 @@ nonisolated enum Spawn {
     struct Failure: Error { let errno: Int32 }
 
     static func launch(executable: String, arguments: [String], environment: [String: String],
-                       logFile: URL, newProcessGroup: Bool) throws -> SpawnedProcess {
+                       logFile: URL, newProcessGroup: Bool,
+                       stdinFD: Int32? = nil, stdoutFD: Int32? = nil,
+                       workingDirectory: URL? = nil) throws -> SpawnedProcess {
         let logFD = open(logFile.path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0o600)
         guard logFD >= 0 else { throw Failure(errno: errno) }
         fchmod(logFD, 0o600)  // O_CREAT's mode does not apply to a log that already exists
@@ -83,9 +85,13 @@ nonisolated enum Spawn {
         var actions: posix_spawn_file_actions_t?
         posix_spawn_file_actions_init(&actions)
         defer { posix_spawn_file_actions_destroy(&actions) }
-        posix_spawn_file_actions_adddup2(&actions, nullFD, 0)
-        posix_spawn_file_actions_adddup2(&actions, logFD, 1)
+        posix_spawn_file_actions_adddup2(&actions, stdinFD ?? nullFD, 0)
+        posix_spawn_file_actions_adddup2(&actions, stdoutFD ?? logFD, 1)
         posix_spawn_file_actions_adddup2(&actions, logFD, 2)
+
+        if let workingDirectory {
+            posix_spawn_file_actions_addchdir_np(&actions, workingDirectory.path)
+        }
 
         var attr: posix_spawnattr_t?
         posix_spawnattr_init(&attr)
