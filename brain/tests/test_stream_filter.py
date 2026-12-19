@@ -1,0 +1,53 @@
+import time
+
+from orion_brain.persona.stream_filter import SentenceFilter, split_sentences
+
+
+def test_emits_only_complete_sentences():
+    f = SentenceFilter()
+    assert f.feed("Ninety-one isn't prime") == []
+    assert f.feed(", it's 7 times 13. Neat") == ["Ninety-one isn't prime, it's 7 times 13."]
+    assert f.finish() == ["Neat"]
+
+
+def test_decimal_is_not_a_boundary():
+    assert SentenceFilter().feed("It's 3.5 cups. Ok") == ["It's 3.5 cups."]
+
+
+def test_strips_banned_opener():
+    f = SentenceFilter()
+    assert f.feed("Certainly! Here's the plan. ") == ["Here's the plan."] and f.dropped == 0
+
+
+def test_drops_claimed_action_and_counts_it():
+    f = SentenceFilter()
+    assert f.feed("Hang tight, I'll bring you a glass of water. Drink it slowly. ") == ["Drink it slowly."]
+    assert f.dropped == 1 and f.emitted == 1
+
+
+def test_memory_needs_grounding():
+    f = SentenceFilter(grounding="- Takes coffee black.")
+    assert f.feed("Last time you said you hated cilantro. Last time you said you take it black. ") == \
+        ["Last time you said you take it black."]
+
+
+def test_everything_dropped():
+    f = SentenceFilter()
+    assert f.feed("I'm grabbing you some dumplings. ") + f.finish() == []
+    assert (f.emitted, f.dropped) == (0, 1)
+
+
+def test_split_sentences():
+    assert split_sentences('I can\'t send texts yet. Try: "Running late."') == ["I can't send texts yet.", 'Try: "Running late."']
+
+
+def test_newline_is_a_boundary():
+    f = SentenceFilter()
+    assert f.feed("First line\nSecond line\n") == ["First line", "Second line"]
+
+
+def test_long_punctuation_run_stays_fast():
+    t = time.perf_counter()
+    SentenceFilter().feed("." * 50000)
+    split_sentences("!" * 50000 + '"' * 50000)
+    assert time.perf_counter() - t < 2
