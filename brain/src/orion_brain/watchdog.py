@@ -25,7 +25,8 @@ class Watchdog:
         self._gate = gate
         self._prefix = prefix
         self._state: dict = {"ollama": "down", "resident_gb": 0.0}
-        self._prev_failed = False
+        # Outcome of the last real poll ("down" / "loading" / "ready"); None before the first one.
+        self._last_poll: str | None = None
         self._high_polls = 0
 
     def status(self) -> dict:
@@ -37,7 +38,13 @@ class Watchdog:
     async def _warm(self) -> None:
         await self._client.warm([{"role": "system", "content": self._prefix.text}])
 
+    def _reload_allowed(self) -> bool:
+        return not self._gate.chat_active and self._gate.idle_seconds() >= RELOAD_IDLE_SECONDS
+
     async def _reload(self) -> None:
+        # The gate re-runs this after a chat preempts it; never unload a model the owner just used.
+        if not self._reload_allowed():
+            return
         await self._client.unload()
         await self._warm()
 
@@ -59,7 +66,7 @@ class Watchdog:
         except OllamaUnavailable:
             failed = True
             new = {"ollama": "down", "resident_gb": 0.0}
-        was_failed, self._prev_failed = self._prev_failed, failed
+        last, self._last_poll = self._last_poll, new["ollama"]
         if new != self._state:
             self._state = new
             await self._notify("status.changed", dict(new))
@@ -67,15 +74,14 @@ class Watchdog:
             self._high_polls = 0
         elif resident is None:
             self._high_polls = 0
-            if was_failed:
+            # Re-warm once when the model goes missing: after a failed poll, or straight from
+            # ready when the private server restarted between two polls (a restart takes ~1.5 s,
+            # so most restarts never show up as a failed poll).
+            if last in ("down", "ready"):
                 await self._background(self._warm)
         elif resident > RELOAD_ABOVE_BYTES:
             self._high_polls += 1
-            if (
-                self._high_polls >= RELOAD_AFTER_POLLS
-                and not self._gate.chat_active
-                and self._gate.idle_seconds() >= RELOAD_IDLE_SECONDS
-            ):
+            if self._high_polls >= RELOAD_AFTER_POLLS and self._reload_allowed():
                 self._high_polls = 0
                 await self._background(self._reload)
         else:
