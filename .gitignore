@@ -70,3 +70,6 @@ logs/
 # Spikes: third-party source checkouts and generated audio
 spikes/**/vendor/
 spikes/**/audio/
+
+# Local signing settings (team ID): never committed
+*.local.xcconfig
