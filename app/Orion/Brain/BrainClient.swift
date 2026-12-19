@@ -46,11 +46,16 @@ final class BrainClient: BrainRPC {
         do {
             first = try await Self.receiveWithin(.seconds(5), socket)
         } catch {
-            teardown()
+            abandon(socket, session)
             throw BrainClientError.handshakeFailed
         }
+        // A newer connect() or a disconnect() ran while this one waited for the hello.
+        guard self.socket === socket, !explicitClose else {
+            abandon(socket, session)
+            throw BrainClientError.disconnected
+        }
         guard Self.isValidHello(first, token: token) else {
-            teardown()
+            abandon(socket, session)
             throw BrainClientError.handshakeFailed
         }
         isConnected = true
@@ -101,6 +106,17 @@ final class BrainClient: BrainRPC {
         readTask?.cancel(); readTask = nil
         socket?.cancel(with: .goingAway, reason: nil); socket = nil
         session?.invalidateAndCancel(); session = nil
+    }
+
+    /// Drops a socket from a connect() that failed or was superseded, without touching a
+    /// newer connection that a concurrent connect() (reconnect after a restart) may have opened.
+    private func abandon(_ socket: URLSessionWebSocketTask, _ session: URLSession) {
+        if self.socket === socket {
+            teardown()
+        } else {
+            socket.cancel(with: .goingAway, reason: nil)
+            session.invalidateAndCancel()
+        }
     }
 
     private func readLoop(_ socket: URLSessionWebSocketTask) async {

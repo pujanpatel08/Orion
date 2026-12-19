@@ -46,4 +46,18 @@ import Foundation
         #expect(list.facts.map(\.text).sorted() == ["city: Pittsburgh", "name: Sam"])
         client.disconnect(); await sup.stop()
     }
+    @Test(.enabled(if: available)) func overlappingConnectKeepsTheNewest() async throws {
+        let paths = OrionPaths(home: try makeTempHome(), debug: true); try paths.ensureDirectories()
+        let sup = BrainSupervisor(paths: paths, python: Self.python)
+        let (port, token) = try await sup.start(ollamaURL: URL(string: "http://127.0.0.1:9")!)
+        let client = BrainClient()
+        let older = Task { try await client.connect(port: port, token: token) }
+        await Task.yield()
+        try await client.connect(port: port, token: token)
+        _ = await older.result
+        #expect(client.isConnected)
+        let s = try await client.call("status.get", EmptyParams(), as: StatusResult.self)
+        #expect(s.brainVersion == "0.1.0")
+        client.disconnect(); await sup.stop()
+    }
 }

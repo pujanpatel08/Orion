@@ -21,6 +21,7 @@ final class BrainSupervisor {
     @ObservationIgnored private var startedAt = Date()
     @ObservationIgnored private var stopping = false
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var healthyGeneration = -1
 
     init(paths: OrionPaths, python: URL? = nil, timeZone: @escaping () -> String = { TimeZone.current.identifier }) {
         self.paths = paths
@@ -120,9 +121,13 @@ final class BrainSupervisor {
         killer.cancel()
 
         guard let first, let ready = try? RPCCoding.decoder.decode(BrainReady.self, from: Data(first.utf8)),
-              ready.pid == Int(p.pid) else {
+              ready.pid == Int(p.pid), !p.hasExited else {
             throw StartError(message: "The brain did not report ready.")
         }
+        // Only a brain that reported ready can crash "unexpectedly". An exit before this point is
+        // a failed launch that the caller handles (and counts) once; if handleExit counted it too,
+        // RestartPolicy would give up after about half the allowed relaunches.
+        healthyGeneration = gen
         return (ready.port, token)
     }
 
@@ -153,7 +158,7 @@ final class BrainSupervisor {
     }
 
     private func handleExit(generation gen: Int) {
-        guard !stopping, gen == generation else { return }
+        guard !stopping, gen == generation, gen == healthyGeneration else { return }
         process = nil
         try? stdinHandle?.close()
         stdinHandle = nil
