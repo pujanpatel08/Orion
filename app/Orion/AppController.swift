@@ -17,8 +17,12 @@ final class AppController {
     @ObservationIgnored private var currentPort = 0
     @ObservationIgnored private var currentToken = ""
     @ObservationIgnored private var warningTask: Task<Void, Never>?
-    @ObservationIgnored private var reconnecting = false
+    @ObservationIgnored private var reconnectEpoch = -1  // epoch a Reconnector is running for
     @ObservationIgnored private var shuttingDown = false
+    @ObservationIgnored private var sharedWarning: String?
+    /// Bumped on every connectClient, so a Reconnector for an older connection stops
+    /// instead of tearing down the newer one (BrainClient.connect disconnects first).
+    @ObservationIgnored private var connectionEpoch = 0
 
     init(paths: OrionPaths = .current) {
         self.paths = paths
@@ -33,6 +37,9 @@ final class AppController {
         try? FileManager.default.createDirectory(at: paths.runDir, withIntermediateDirectories: true,
                                                  attributes: [.posixPermissions: 0o700])
         guard let lock = SingleInstanceLock.acquire(paths.appLockFile) else {
+            // shutdown() sees lock == nil and leaves the running instance's processes and
+            // pidfile alone (ollama.stop() would otherwise delete the other instance's pidfile).
+            NSApp.activate()
             let alert = NSAlert()
             alert.messageText = "Orion is already running."
             alert.runModal()
@@ -55,8 +62,9 @@ final class AppController {
         startWarningLoop()
 
         await ollama.start()
-        guard case .running(let url) = ollama.state else { return }
-        guard let r = try? await brain.start(ollamaURL: url) else { return }
+        refreshWarnings()
+        guard !shuttingDown, case .running(let url) = ollama.state else { return }
+        guard let r = try? await brain.start(ollamaURL: url), !shuttingDown else { return }
         await connectClient(port: r.port, token: r.token)
     }
 
@@ -65,6 +73,7 @@ final class AppController {
         warningTask?.cancel()
         client.onDisconnect = nil
         client.disconnect()
+        guard lock != nil else { return }  // never launched: another instance owns the children
         await brain.stop()
         await ollama.stop()
         lock?.release()
@@ -76,11 +85,15 @@ final class AppController {
     private func connectClient(port: Int, token: String) async {
         currentPort = port
         currentToken = token
+        connectionEpoch += 1
         do {
             try await client.connect(port: port, token: token)
             status = try? await client.call("status.get", EmptyParams(), as: StatusResult.self)
         } catch {
             status = nil
+            // A failed first connect (handshake timeout, brain slow to accept) gets the same
+            // retries as a dropped socket, as long as the brain is still up on this port.
+            startReconnect()
         }
     }
 
@@ -100,17 +113,34 @@ final class AppController {
     private func handleDisconnect() {
         guard !shuttingDown else { return }
         for h in connectionLostHandlers { h() }
-        guard case .ready = brain.state, !reconnecting else { return }
-        reconnecting = true
-        let port = currentPort, token = currentToken
+        startReconnect()
+    }
+
+    private func startReconnect() {
+        let port = currentPort, token = currentToken, epoch = connectionEpoch
+        guard !shuttingDown, brain.state == .ready(port: port), reconnectEpoch != epoch else { return }
+        reconnectEpoch = epoch
         Task { @MainActor in
+            // Ready means: the same brain we were connected to (same port), and no newer
+            // connection (onRestart) has been made since. Otherwise a stale retry against the
+            // old port would disconnect the fresh client.
             let r = Reconnector(
-                brainIsReady: { [brain] in if case .ready = brain.state { return true } else { return false } },
+                brainIsReady: { [weak self] in
+                    guard let self else { return false }
+                    return !self.shuttingDown && self.connectionEpoch == epoch
+                        && self.brain.state == .ready(port: port)
+                },
                 connect: { [client] in try await client.connect(port: port, token: token) })
             let ok = await r.run()
-            reconnecting = false
-            if ok { status = try? await client.call("status.get", EmptyParams(), as: StatusResult.self) }
+            if reconnectEpoch == epoch { reconnectEpoch = -1 }
+            if ok, connectionEpoch == epoch {
+                status = try? await client.call("status.get", EmptyParams(), as: StatusResult.self)
+            }
         }
+    }
+
+    private func refreshWarnings() {
+        warnings = ollama.warnings + (sharedWarning.map { [$0] } ?? [])
     }
 
     private func startWarningLoop() {
@@ -118,7 +148,8 @@ final class AppController {
             while !Task.isCancelled {
                 let w = await SharedOllamaCheck.run()
                 guard let self else { return }
-                self.warnings = w.map { [$0] } ?? []
+                self.sharedWarning = w
+                self.refreshWarnings()
                 try? await Task.sleep(for: .seconds(600))
             }
         }
