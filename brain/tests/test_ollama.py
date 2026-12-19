@@ -80,3 +80,27 @@ async def test_ps_tags_version():
     assert await c.resident_bytes() == 7134717396
     assert await c.has_model() is True
     assert await c.version() == "0.40.24"
+
+
+async def test_ps_unreachable_raises_unavailable():
+    with pytest.raises(OllamaUnavailable):
+        await make_client(FakeOllama(down=True)).resident_bytes()
+    c = make_client(FakeOllama(ps_seq=[None, []]))
+    with pytest.raises(OllamaUnavailable):
+        await c.resident_bytes()
+    assert await c.resident_bytes() is None
+
+
+async def test_mid_stream_transport_failure_is_ollama_error():
+    import httpx
+
+    async def handler(request):
+        async def body():
+            yield b'{"message": {"content": "Hi"}, "done": false}\n'
+            raise httpx.ReadError("reset", request=request)
+
+        return httpx.Response(200, content=body())
+
+    c = OllamaClient("http://127.0.0.1:50000", MODEL, transport=httpx.MockTransport(handler))
+    with pytest.raises(OllamaError):
+        [e async for e in c.stream_chat(MSGS)]

@@ -52,13 +52,13 @@ class FakeOllama:
     async def _handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         path = request.url.path
+        if self.down:
+            raise httpx.ConnectError("down", request=request)
         if path == "/api/ps":
             entry = self._take(self.ps_seq)
             if entry is None:
                 raise httpx.ConnectError("down", request=request)
             return httpx.Response(200, json={"models": entry})
-        if self.down:
-            raise httpx.ConnectError("down", request=request)
         if path == "/api/version":
             return httpx.Response(200, json={"version": self.version})
         if path == "/api/tags":

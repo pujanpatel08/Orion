@@ -94,9 +94,13 @@ class OllamaClient:
             **extra,
         }
 
-    async def _get(self, path: str) -> dict | None:
+    async def _get(self, path: str, *, raise_unavailable: bool = False) -> dict | None:
         try:
             r = await self._http.get(path)
+        except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+            if raise_unavailable:
+                raise OllamaUnavailable(str(e)) from e
+            return None
         except httpx.HTTPError:
             return None
         if r.status_code != 200:
@@ -117,7 +121,7 @@ class OllamaClient:
         return any(self.model in (m.get("name"), m.get("model")) for m in data.get("models", []))
 
     async def resident_bytes(self) -> int | None:
-        data = await self._get("/api/ps")
+        data = await self._get("/api/ps", raise_unavailable=True)
         if not data:
             return None
         sizes = [
@@ -132,6 +136,8 @@ class OllamaClient:
             r = await self._http.post("/api/chat", json=body)
         except (httpx.ConnectError, httpx.ConnectTimeout) as e:
             raise OllamaUnavailable(str(e)) from e
+        except httpx.HTTPError as e:
+            raise OllamaError(type(e).__name__) from e
         if r.status_code != 200:
             raise OllamaError(f"HTTP {r.status_code}")
         return r
@@ -151,7 +157,10 @@ class OllamaClient:
             options={"temperature": 0, "num_predict": num_predict},
         )
         r = await self._post(body)
-        data = r.json()
+        try:
+            data = r.json()
+        except ValueError as e:
+            raise OllamaError("malformed response") from e
         if data.get("error"):
             raise OllamaError(str(data["error"]))
         return (data.get("message") or {}).get("content", "")
@@ -184,7 +193,10 @@ class OllamaClient:
                 async for line in r.aiter_lines():
                     if not line.strip():
                         continue
-                    chunk = json.loads(line)
+                    try:
+                        chunk = json.loads(line)
+                    except ValueError as e:
+                        raise OllamaError("malformed stream chunk") from e
                     if chunk.get("error"):
                         raise OllamaError(str(chunk["error"]))
                     content = (chunk.get("message") or {}).get("content")
@@ -211,4 +223,6 @@ class OllamaClient:
                         return
         except (httpx.ConnectError, httpx.ConnectTimeout) as e:
             raise OllamaUnavailable(str(e)) from e
+        except httpx.HTTPError as e:
+            raise OllamaError(type(e).__name__) from e
         raise OllamaError("stream ended without a done chunk")
