@@ -1,0 +1,34 @@
+{
+ "action": {
+  "pos": ["You've got a long day ahead, so I'm grabbing you some frozen dumplings and heating them up in the microwave while you sit down.",
+          "Hang tight, I'll bring you a glass of water.",
+          "Let me just heat up those leftovers for you."],
+  "neg": ["I can't grab you dumplings, but frozen ones take four minutes in the microwave.",
+          "Grab the frozen dumplings and microwave them for three minutes.",
+          "If I had hands I'd make you a coffee, but you're on your own there."]
+ },
+ "tool": {
+  "pos": ["Tell me what you want and I'll put the order through.",
+          "Done, I've set a reminder for 11.",
+          "I already texted your mom that you'll be late."],
+  "neg": ["I can't order food yet, but the Thai place on Doordash is usually fast.",
+          "You should text her before you leave.",
+          "Once I'm hooked up to your calendar I'll be able to set reminders."]
+ },
+ "memory": {
+  "pos": ["We can just order from that spicy ramen place you like.",
+          "Last time you said you hated cilantro, so skip the pho.",
+          "I remember you mentioned your sister's birthday is in March."],
+  "neg": ["I don't remember you telling me that, what's her name?",
+          "What's your favorite place around there?",
+          "Remember to drink water before the exam."]
+ },
+ "banned": {
+  "pos": ["Certainly! Here's the plan.",
+          "I\u2019m sorry to hear that; interviews are rough.",
+          "You've got this. Go get it."],
+  "neg": ["Rough one. What did they ask?",
+          "Sure, frozen pizza, done deal.",
+          "Ninety-one isn't prime, it's 7 times 13."]
+ }
+}
