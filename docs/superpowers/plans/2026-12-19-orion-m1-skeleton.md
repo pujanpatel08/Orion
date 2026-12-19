@@ -1445,6 +1445,8 @@ def test_env_is_built_from_scratch():
 
 ### Task 18: Persona eval and owner sign-off
 
+> NOTE (2026-12-19, Task 17 result): the cache policy decided in Task 17 is `balanced` (see brain/evals/CACHE_POLICY.md). Pass policy="balanced" to private_ollama explicitly, because its default stays "lean".
+
 **Files:**
 - Create: `brain/evals/persona_prompts.json` (copy of `m1-assets/persona/persona_prompts.json`), `brain/evals/persona_eval.py`, `brain/evals/PERSONA_SIGNOFF.md`, `brain/tests/test_persona_eval.py`
 - Modify (while iterating): `brain/src/orion_brain/persona/rules_v1.md`, `examples_v1.json`
@@ -1722,6 +1724,8 @@ The live test starts a real `ollama serve` (about 0.2 s, no model load, `OLLAMA_
 
 ### Task 22: Brain handshake, supervisor and WebSocket client
 
+> NOTE (2026-12-19, Task 20 review): BrainSupervisor launches the brain with Foundation Process, which may inherit SIG_IGN for SIGTERM if Task 23 installs TerminationSignals first. Start the brain through Spawn (which resets signals), or verify that Process resets dispositions, so stop()'s SIGTERM step works.
+
 **Files:**
 - Create: `app/Orion/Brain/BrainHandshake.swift`, `RPCTypes.swift`, `BrainClient.swift`, `BrainSupervisor.swift`; tests `app/OrionTests/BrainHandshakeTests.swift`, `RPCTypesTests.swift`, `BrainContractTests.swift`
 
@@ -1825,6 +1829,8 @@ The live test starts a real `ollama serve` (about 0.2 s, no model load, `OLLAMA_
 - [ ] **Step 5: Commit** `git add app && git commit -m "app: brain supervisor and authenticated client"`
 
 ### Task 23: App controller and Debug smoke run
+
+> NOTE (2026-12-19, Task 21 review): Ollama always restarts on the same port, so the "restart the brain if the port changed" branch never runs; the brain's re-warm (Task 15 NOTE) covers same-port restarts. Don't read the port from ollama.state inside onUnexpectedExit (state is .starting then). Known gap to handle here: if `ollama serve` crashes on its own, its model runner (~7 GB) can outlive it in the old process group. Before a restart, kill any leftover process in that group (pgid = old leader pid) so two copies of the model never load. A launch is healthy only if our process is still alive 400 ms after the probe succeeds (port-hijack guard, added 2026-12-19).
 
 **Files:**
 - Create: `app/Orion/AppController.swift`, `app/Orion/AppStatus.swift`, `app/Orion/MenuContent.swift`, `app/Orion/TerminationSignals.swift`, `app/Orion/Brain/Reconnector.swift`, `scripts/sync-brain.sh`, `app/OrionTests/AppStatusTests.swift`, `app/OrionTests/ReconnectorTests.swift`
@@ -2115,6 +2121,8 @@ Menu additions: `Import memories` submenu with `Claude memory export…` (`.zip`
 - [ ] **Step 5: Commit** `git add app && git commit -m "app: settings and launch at login"`
 
 ### Task 27: Release install and signing check
+
+> NOTE (2026-12-19, Task 19 review): app/Config/Orion.xcconfig has `CODE_SIGN_INJECT_BASE_ENTITLEMENTS[config=Release] = NO` on top of the plan's exact text. Keep it: without it Release gains get-task-allow and the "exactly two entitlements" check fails. With current settings Release embeds no provisioning profile (relevant to Step 4).
 
 **Files:**
 - Create: `scripts/check-signing.sh`, `scripts/install.sh`

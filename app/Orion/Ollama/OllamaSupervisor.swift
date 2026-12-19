@@ -85,6 +85,11 @@ final class OllamaSupervisor {
         // An exit before the server answered is a failed launch, handled by the caller,
         // not an unexpected exit: it must not call onUnexpectedExit or count as a crash.
         guard await waitHealthy(newPort, process: p), !p.hasExited else { return false }
+        // Security: if another local process grabbed the port, it can answer the probe while
+        // our server fails to bind and exits ("address already in use"). Re-check after a short
+        // settle so a hijacked port counts as a failed launch, never as our server.
+        try? await Task.sleep(for: .milliseconds(400))
+        guard !p.hasExited else { return false }
         healthyGeneration = gen
         return true
     }
