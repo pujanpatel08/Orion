@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 LSR=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-BUILT="build/dd/Build/Products/Release/Orion.app"
+BUILT="build/dd.noindex/Build/Products/Release/Orion.app"
 DEST="/Applications/Orion.app"
 
 [ -f app/Config/Signing.local.xcconfig ] || { echo "missing app/Config/Signing.local.xcconfig" >&2; exit 1; }
@@ -14,7 +14,7 @@ security find-identity -v -p codesigning | grep -q "Apple Development" \
     || { echo "no Apple Development signing identity" >&2; exit 1; }
 
 xcodebuild -project app/Orion.xcodeproj -scheme Orion -configuration Release -destination 'platform=macOS' \
-    -derivedDataPath build/dd -allowProvisioningUpdates -onlyUsePackageVersionsFromResolvedFile \
+    -derivedDataPath build/dd.noindex -allowProvisioningUpdates -onlyUsePackageVersionsFromResolvedFile \
     ${BUILD_NUMBER:+CURRENT_PROJECT_VERSION=$BUILD_NUMBER} build 2>&1 | grep -E "error:|\*\* BUILD" || true
 [ -x "$BUILT/Contents/MacOS/Orion" ] || { echo "build failed" >&2; exit 1; }
 
@@ -37,7 +37,7 @@ rm -rf "$DEST"
 ditto "$BUILT" "$DEST"
 "$LSR" -f "$DEST"
 "$LSR" -u "$ROOT/$BUILT" 2>/dev/null || true
-"$LSR" -u "$ROOT/build/dd/Build/Products/Debug/Orion.app" 2>/dev/null || true
+"$LSR" -u "$ROOT/build/dd.noindex/Build/Products/Debug/Orion.app" 2>/dev/null || true
 
 scripts/check-signing.sh "$DEST" --save-dr
 open "$DEST"

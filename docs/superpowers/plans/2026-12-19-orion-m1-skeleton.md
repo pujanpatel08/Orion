@@ -119,8 +119,8 @@ scripts/  sync-brain.sh, install.sh, check-signing.sh
 
 Commands used throughout:
 - Brain tests: `cd brain && uv run pytest` → `N passed`.
-- App build: `xcodebuild -project app/Orion.xcodeproj -scheme Orion -configuration Debug -destination 'platform=macOS' -derivedDataPath build/dd build` → `** BUILD SUCCEEDED **`.
-- App tests: `xcodebuild -project app/Orion.xcodeproj -scheme Orion -destination 'platform=macOS' -derivedDataPath build/dd test` → `** TEST SUCCEEDED **`. One suite: append `-only-testing:OrionTests/<SuiteName>`. From Task 24 on, add `-onlyUsePackageVersionsFromResolvedFile` to every xcodebuild call.
+- App build: `xcodebuild -project app/Orion.xcodeproj -scheme Orion -configuration Debug -destination 'platform=macOS' -derivedDataPath build/dd.noindex build` → `** BUILD SUCCEEDED **`.
+- App tests: `xcodebuild -project app/Orion.xcodeproj -scheme Orion -destination 'platform=macOS' -derivedDataPath build/dd.noindex test` → `** TEST SUCCEEDED **`. One suite: append `-only-testing:OrionTests/<SuiteName>`. From Task 24 on, add `-onlyUsePackageVersionsFromResolvedFile` to every xcodebuild call.
 
 ---
 
@@ -1553,7 +1553,7 @@ import Testing
 
 - [ ] **Step 2: Run** the app test command → FAIL (types missing).
 - [ ] **Step 3: Implement.** `OrionApp`: `MenuBarExtra("Orion", systemImage: "sparkle")` with `Quit Orion` (Cmd+Q) for now; `AppDelegate.applicationDidFinishLaunching` returns immediately when `AppEnvironment.isRunningTests`.
-- [ ] **Step 4: Run** build and test → `** BUILD SUCCEEDED **`, `** TEST SUCCEEDED **`. Then `plutil -p build/dd/Build/Products/Debug/Orion.app/Contents/Info.plist | grep -E 'LSUIElement|CFBundleIdentifier'` → `"LSUIElement" => true` and `dev.pujanpatel08.orion.debug`.
+- [ ] **Step 4: Run** build and test → `** BUILD SUCCEEDED **`, `** TEST SUCCEEDED **`. Then `plutil -p build/dd.noindex/Build/Products/Debug/Orion.app/Contents/Info.plist | grep -E 'LSUIElement|CFBundleIdentifier'` → `"LSUIElement" => true` and `dev.pujanpatel08.orion.debug`.
 - [ ] **Step 5: Commit** `git add .gitignore CLAUDE.md app && git commit -m "app: Xcode project and menubar shell"`
 
 ### Task 20: Process primitives
@@ -1883,7 +1883,7 @@ Status copy (exact): ready → `"Qwen ready (\(residentGb, one decimal) GB)"`; l
 ```
 
 - [ ] **Step 2: Run** → FAIL. **Step 3:** implement. **Step 4:** run the app tests → `** TEST SUCCEEDED **`.
-- [ ] **Step 5: Debug smoke.** `scripts/sync-brain.sh debug` → `0.1.0`. Build Debug, then `open build/dd/Build/Products/Debug/Orion.app`. Check:
+- [ ] **Step 5: Debug smoke.** `scripts/sync-brain.sh debug` → `0.1.0`. Build Debug, then `open build/dd.noindex/Build/Products/Debug/Orion.app`. Check:
   - the menubar icon appears and no Dock icon;
   - within about 10 s the menu shows `Qwen ready (7.1 GB)` (or `Loading Qwen…` first);
   - `lsof -nP -iTCP -sTCP:LISTEN | grep -iE 'ollama|python'` lists only `127.0.0.1` listeners for Orion's server and brain (Ollama.app's own `*:11434` is not ours);
@@ -2112,7 +2112,7 @@ Menu additions: `Import memories` submenu with `Claude memory export…` (`.zip`
     @Test func onlyTheInstalledCopyRegisters() {
         #expect(LoginItem.canRegister(bundleURL: URL(filePath: "/Applications/Orion.app")))
         #expect(LoginItem.canRegister(bundleURL: URL(filePath: "/Applications/Orion.app/")))
-        #expect(!LoginItem.canRegister(bundleURL: URL(filePath: "/Users/x/Orion/build/dd/Build/Products/Debug/Orion.app")))
+        #expect(!LoginItem.canRegister(bundleURL: URL(filePath: "/Users/x/Orion/build/dd.noindex/Build/Products/Debug/Orion.app")))
     }
 }
 ```
@@ -2139,9 +2139,9 @@ Menu additions: `Import memories` submenu with `Claude memory export…` (`.zip`
 4. `"$APP/Contents/embedded.provisionprofile"` does not exist.
 5. The designated requirement (`codesign -d -r- "$APP"`, the text after `designated => `) equals `~/Library/Application Support/Orion/signing/designated.txt`; if that file is missing and `--save-dr` was given, save it (0600) and print `SAVED DR`; also `codesign --verify --test-requirement="=<saved text>" "$APP"` succeeds.
 
-`install.sh`: require `Signing.local.xcconfig` and at least one `Apple Development` identity; `xcodebuild -project app/Orion.xcodeproj -scheme Orion -configuration Release -destination 'platform=macOS' -derivedDataPath build/dd -allowProvisioningUpdates -onlyUsePackageVersionsFromResolvedFile ${BUILD_NUMBER:+CURRENT_PROJECT_VERSION=$BUILD_NUMBER} build`; `scripts/sync-brain.sh release`, then check `orion_brain/persona/rules_v1.md` exists inside the release venv's site-packages; exit 1 with `FAIL no embedded provisioning profile` if `build/dd/Build/Products/Release/Orion.app/Contents/embedded.provisionprofile` exists (before anything in `/Applications` is touched); stop a running `/Applications/Orion.app` (SIGTERM to the pid whose command is `/Applications/Orion.app/Contents/MacOS/Orion`, wait up to 15 s); `rm -rf /Applications/Orion.app`; `ditto build/dd/Build/Products/Release/Orion.app /Applications/Orion.app`; `lsregister -f /Applications/Orion.app`; `lsregister -u` the Release and Debug build products (`/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister`); `scripts/check-signing.sh /Applications/Orion.app --save-dr`; `open /Applications/Orion.app`.
+`install.sh`: require `Signing.local.xcconfig` and at least one `Apple Development` identity; `xcodebuild -project app/Orion.xcodeproj -scheme Orion -configuration Release -destination 'platform=macOS' -derivedDataPath build/dd.noindex -allowProvisioningUpdates -onlyUsePackageVersionsFromResolvedFile ${BUILD_NUMBER:+CURRENT_PROJECT_VERSION=$BUILD_NUMBER} build`; `scripts/sync-brain.sh release`, then check `orion_brain/persona/rules_v1.md` exists inside the release venv's site-packages; exit 1 with `FAIL no embedded provisioning profile` if `build/dd.noindex/Build/Products/Release/Orion.app/Contents/embedded.provisionprofile` exists (before anything in `/Applications` is touched); stop a running `/Applications/Orion.app` (SIGTERM to the pid whose command is `/Applications/Orion.app/Contents/MacOS/Orion`, wait up to 15 s); `rm -rf /Applications/Orion.app`; `ditto build/dd.noindex/Build/Products/Release/Orion.app /Applications/Orion.app`; `lsregister -f /Applications/Orion.app`; `lsregister -u` the Release and Debug build products (`/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister`); `scripts/check-signing.sh /Applications/Orion.app --save-dr`; `open /Applications/Orion.app`.
 
-- [ ] **Step 1: Write `check-signing.sh` and run it against the Debug build (the failing test):** `scripts/check-signing.sh build/dd/Build/Products/Debug/Orion.app` → exit 1 with `FAIL` lines for the identifier, runtime flag, authority and team.
+- [ ] **Step 1: Write `check-signing.sh` and run it against the Debug build (the failing test):** `scripts/check-signing.sh build/dd.noindex/Build/Products/Debug/Orion.app` → exit 1 with `FAIL` lines for the identifier, runtime flag, authority and team.
 - [ ] **Step 2 (owner): Sign into Xcode.** Xcode > Settings > Accounts > + > Apple ID, sign in; select the Personal Team > Manage Certificates… > + > Apple Development. Stop until the owner says done.
 - [ ] **Step 3: Configure the team locally.** `security find-identity -v -p codesigning` → 1 valid `Apple Development` identity. Read the team ID from the certificate subject's `OU` (`security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject`). Confirm `git check-ignore app/Config/Signing.local.xcconfig` prints the path, then write `DEVELOPMENT_TEAM = <team id>` into it. Never paste the team ID into any tracked file or commit message.
 - [ ] **Step 4: Write `install.sh` and install #1:** `scripts/install.sh` → `** BUILD SUCCEEDED **`, every check `PASS`, `SAVED DR`. Record `codesign -dv /Applications/Orion.app 2>&1 | grep CDHash` in the scratchpad (not the repo).
