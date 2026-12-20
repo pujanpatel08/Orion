@@ -2150,6 +2150,8 @@ Menu additions: `Import memories` submenu with `Claude memory export…` (`.zip`
 - [ ] **Step 6: Launch-at-login check.** In the installed app's Settings, turn on `Open at login` → System Settings > General > Login Items lists Orion. `lsappinfo info -only applicationtype -app dev.pujanpatel08.orion` → `"UIElement"`. Optional (owner): log out and back in; Orion appears in the menubar and the first question answers without a multi-second model load.
 - [ ] **Step 7: Commit** `git add scripts && git commit -m "scripts: Release install and signing check"` (`git status` must not list `Signing.local.xcconfig`).
 
+> STATUS (2026-12-20): Steps 1-5 and 7 done ahead of Tasks 25-26 at the owner's request; /Applications/Orion.app installed (build 4). Step 6 (Open at login) waits for Task 26's Settings. check-signing.sh reads `codesign -dvv` (plain `-dv` omits the Authority lines); the CDHash needs `-dvvv`.
+
 ### Task 28: Seed the profile from the owner's files
 
 **Files:** none in the repo (personal data stays in the data folder).
