@@ -16,4 +16,14 @@ import Foundation
         clock += 0.5
         #expect(s.play() == first)
     }
+
+    @Test func mutedChimeNeverPlays() {
+        let s = ActivationSound(bundle: Bundle(for: AppDelegate.self), enabled: false)
+        #expect(s.isLoaded)
+        #expect(s.play() == false)
+    }
+
+    @Test func sharedChimeIsMuted() {
+        #expect(ActivationSound.shared.isEnabled == false)
+    }
 }

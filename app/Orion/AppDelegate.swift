@@ -3,6 +3,9 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let controller = AppController()
     private(set) var popup: PopupPresenter?
+    #if DEBUG
+    private var debugProbe: DebugProbe?
+    #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if AppEnvironment.isRunningTests { return }
@@ -22,6 +25,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.chatHandler = { chat.handle($0) }
         controller.connectionLostHandlers.append { model.connectionLost(at: .now) }
         popup = PopupPresenter(model: model, controller: chat) { [controller] in controller.statusLine }
+        #if DEBUG
+        if let popup { debugProbe = DebugProbe(popup: popup, model: model, chat: chat) { [controller] in controller.statusLine } }
+        #endif
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

@@ -33,6 +33,9 @@ final class PopupPresenter {
 
     func hide() { panel.orderOut(nil) }
 
+    var isVisible: Bool { panel.isVisible }
+    var frame: NSRect { panel.frame }
+
     /// Top edge a fifth of the way down the screen with the mouse, centred horizontally.
     private func position() {
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
