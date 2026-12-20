@@ -6,6 +6,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if AppEnvironment.isRunningTests { return }
         TerminationSignals.install { NSApp.terminate(nil) }
+        // Opening Orion's menu bar menu is the "activate" moment until the hotkey popup lands.
+        NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification,
+                                               object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { _ = ActivationSound.shared.play() }
+        }
         Task { @MainActor in await controller.launch() }
     }
 
