@@ -22,17 +22,28 @@
         {
           "image-name": "helmet.png",
           "name": "helmet",
-          "glass": true,
-          "image-name-specializations": [
-            {
-              "appearance": "tinted",
-              "value": "helmet_mono.png"
-            }
-          ]
+          "glass": false
         }
       ],
       "shadow": {
         "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "constellation.png",
+          "name": "constellation",
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "none",
         "opacity": 0.5
       },
       "translucency": {
