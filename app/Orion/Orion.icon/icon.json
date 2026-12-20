@@ -14,8 +14,8 @@
     {
       "layers": [
         {
-          "image-name": "helmet.png",
-          "name": "helmet",
+          "image-name": "belt.png",
+          "name": "belt",
           "glass": false
         }
       ],

@@ -5,7 +5,7 @@ struct OrionApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra("Orion", image: "MenuBarHelmet") {
+        MenuBarExtra("Orion", image: "MenuBarOrion") {
             MenuContent(controller: delegate.controller,
                         askOrion: { delegate.popup?.show(chime: false) },
                         windows: { delegate.memoryWindows })

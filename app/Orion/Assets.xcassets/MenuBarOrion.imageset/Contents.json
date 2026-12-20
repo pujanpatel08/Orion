@@ -1,12 +1,12 @@
 {
   "images": [
     {
-      "filename": "menubar_helmet@1x.png",
+      "filename": "menubar_orion@1x.png",
       "idiom": "universal",
       "scale": "1x"
     },
     {
-      "filename": "menubar_helmet@2x.png",
+      "filename": "menubar_orion@2x.png",
       "idiom": "universal",
       "scale": "2x"
     }
