@@ -14,8 +14,8 @@
     {
       "layers": [
         {
-          "image-name": "belt.png",
-          "name": "belt",
+          "image-name": "orion.png",
+          "name": "constellation",
           "glass": false
         }
       ],
