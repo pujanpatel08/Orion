@@ -15,7 +15,8 @@ CORRECTIVE_NOTE = (
 
 # Repeated in the last message on every turn: the 9B model drops the length rule from the long prefix
 # and tacks on a small-talk question (Task 18 eval). The tail is after the prefix, so caching is unaffected.
-REPLY_REMINDER = "Reply in one or two sentences, with no small-talk question at the end."
+REPLY_REMINDER = ("Reply in one or two sentences, with no small-talk question at the end. "
+                  "Nothing was said before this chat, so never mention earlier talks.")
 
 
 def load_rules() -> str:
