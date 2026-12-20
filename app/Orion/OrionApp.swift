@@ -6,7 +6,9 @@ struct OrionApp: App {
 
     var body: some Scene {
         MenuBarExtra("Orion", image: "MenuBarHelmet") {
-            MenuContent(controller: delegate.controller) { delegate.popup?.show(chime: false) }
+            MenuContent(controller: delegate.controller,
+                        askOrion: { delegate.popup?.show(chime: false) },
+                        windows: { delegate.memoryWindows })
         }
     }
 }

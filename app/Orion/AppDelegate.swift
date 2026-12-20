@@ -3,6 +3,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let controller = AppController()
     private(set) var popup: PopupPresenter?
+    private(set) var memoryWindows: MemoryWindows?
     #if DEBUG
     private var debugProbe: DebugProbe?
     #endif
@@ -16,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { _ = ActivationSound.shared.play() }
         }
         setUpPopup()
+        setUpImports()
         Task { @MainActor in await controller.launch() }
     }
 
@@ -27,6 +29,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popup = PopupPresenter(model: model, controller: chat) { [controller] in controller.statusLine }
         #if DEBUG
         if let popup { debugProbe = DebugProbe(popup: popup, model: model, chat: chat) { [controller] in controller.statusLine } }
+        #endif
+    }
+
+    private func setUpImports() {
+        let importer = controller.importer, review = controller.review, client = controller.client
+        let windows = MemoryWindows(importer: importer, review: review, brain: client)
+        memoryWindows = windows
+        controller.importHandler = { importer.handle($0) }
+        controller.connectionLostHandlers.append { importer.connectionLost() }
+        controller.onConnected = { Task { @MainActor in try? await review.refresh(using: client) } }
+        importer.onDone = { pending in
+            Task { @MainActor in
+                try? await review.refresh(using: client)
+                if pending > 0 { windows.showReview() }
+            }
+        }
+        #if DEBUG
+        debugProbe?.attachMemory(importer: importer, review: review, windows: windows, brain: client)
         #endif
     }
 

@@ -10,7 +10,9 @@ import Darwin
 /// distributed notification `name` with no payload, which only says "look now". Orion
 /// ignores the command unless the folder and file pass those checks, so a program that
 /// can't write into this user's Application Support can't drive it. Commands: `show`,
-/// `hide`, `ask <text>`, `stop`, `dump`. After each, the state is written to `state.json`.
+/// `hide`, `ask <text>`, `stop`, `dump`, and for imports `import <kind> <path>`,
+/// `review show|save|close`, `review keep|drop <row>`, `review edit <row> <text>` (rows count
+/// from 0). After each, the state is written to `state.json`.
 final class DebugProbe {
     static let name = Notification.Name("dev.pujanpatel08.orion.debug.command")
 
@@ -20,6 +22,17 @@ final class DebugProbe {
     private let chat: ChatController
     private let status: () -> String
     private var observer: NSObjectProtocol?
+    private var importer: ImportController?
+    private var review: ReviewModel?
+    private var windows: MemoryWindows?
+    private var brain: (any BrainRPC)?
+
+    func attachMemory(importer: ImportController, review: ReviewModel, windows: MemoryWindows, brain: any BrainRPC) {
+        self.importer = importer
+        self.review = review
+        self.windows = windows
+        self.brain = brain
+    }
 
     init?(popup: PopupPresenter, model: PopupModel, chat: ChatController, status: @escaping () -> String,
           dir: URL = OrionPaths.current.dataDir.appending(path: "debug", directoryHint: .isDirectory)) {
@@ -64,9 +77,40 @@ final class DebugProbe {
         case let c where c.hasPrefix("ask "):
             model.input = String(c.dropFirst(4))
             Task { await chat.submit(); dump() }
+        case let c where c.hasPrefix("import "):
+            let parts = c.split(separator: " ", maxSplits: 2).map(String.init)
+            guard parts.count == 3, let kind = ImportKind(rawValue: parts[1]), let importer else { break }
+            Task {
+                do { _ = try await importer.start(file: URL(filePath: parts[2]), kind: kind) }
+                catch { lastProbeError = "\(error)" }
+                dump()
+            }
+        case let c where c.hasPrefix("review "):
+            runReview(String(c.dropFirst(7)))
         default: break
         }
         dump()
+    }
+
+    private var lastProbeError: String?
+
+    private func runReview(_ c: String) {
+        guard let review, let windows, let brain else { return }
+        let parts = c.split(separator: " ", maxSplits: 2).map(String.init)
+        let row = parts.count > 1 ? Int(parts[1]).flatMap { review.rows.indices.contains($0) ? review.rows[$0].id : nil } : nil
+        switch parts.first {
+        case "show": windows.showReview()
+        case "close": windows.closeReview()
+        case "keep": if let row { review.setKeep(row, true) }
+        case "drop": if let row { review.setKeep(row, false) }
+        case "edit": if let row, parts.count == 3 { review.setText(row, parts[2]) }
+        case "save":
+            Task {
+                do { _ = try await review.save(using: brain) } catch { lastProbeError = "\(error)" }
+                dump()
+            }
+        default: break
+        }
     }
 
     private func dump() {
@@ -77,6 +121,12 @@ final class DebugProbe {
             "chimeEnabled": ActivationSound.shared.isEnabled,
             "status": status(),
             "turns": model.turns.map { ["role": "\($0.role)", "text": $0.text, "state": "\($0.state)"] },
+            "importProgress": importer?.progress.map { "\($0.done)/\($0.total)" } ?? "",
+            "importError": importer?.lastError ?? "",
+            "reviewOpen": windows?.reviewIsOpen ?? false,
+            "review": (review?.rows ?? []).map { ["category": $0.fact.category, "text": $0.text, "keep": $0.keep,
+                                                  "warning": $0.fact.warning ?? ""] as [String: Any] },
+            "probeError": lastProbeError ?? "",
         ]
         let url = dir.appending(path: "state.json")
         guard let data = try? JSONSerialization.data(withJSONObject: state, options: [.prettyPrinted, .sortedKeys]),

@@ -7,11 +7,15 @@ final class AppController {
     let ollama: OllamaSupervisor
     let brain: BrainSupervisor
     let client: BrainClient
+    let importer: ImportController
+    let review = ReviewModel()
     private(set) var status: StatusResult?
     private(set) var warnings: [String] = []
     @ObservationIgnored var chatHandler: ((BrainNotification) -> Void)?
     @ObservationIgnored var importHandler: ((BrainNotification) -> Void)?
     @ObservationIgnored var connectionLostHandlers: [() -> Void] = []
+    /// Called after each successful (re)connect to the brain.
+    @ObservationIgnored var onConnected: (() -> Void)?
 
     @ObservationIgnored private var lock: SingleInstanceLock?
     @ObservationIgnored private var currentPort = 0
@@ -29,6 +33,7 @@ final class AppController {
         self.ollama = OllamaSupervisor(paths: paths)
         self.brain = BrainSupervisor(paths: paths)
         self.client = BrainClient()
+        self.importer = ImportController(paths: paths, brain: client)
     }
 
     var statusLine: String { AppStatus.line(status: status, brain: brain.state, ollama: ollama.state) }
@@ -48,6 +53,8 @@ final class AppController {
         }
         self.lock = lock
         try? paths.ensureDirectories()
+        // No import can be running before the brain starts, so leftover staged copies go now.
+        importer.purgeStaged()
 
         client.onNotification = { [weak self] n in self?.route(n) }
         client.onDisconnect = { [weak self] in self?.handleDisconnect() }
@@ -89,6 +96,7 @@ final class AppController {
         do {
             try await client.connect(port: port, token: token)
             status = try? await client.call("status.get", EmptyParams(), as: StatusResult.self)
+            onConnected?()
         } catch {
             status = nil
             // A failed first connect (handshake timeout, brain slow to accept) gets the same
@@ -135,6 +143,7 @@ final class AppController {
             if reconnectEpoch == epoch { reconnectEpoch = -1 }
             if ok, connectionEpoch == epoch {
                 status = try? await client.call("status.get", EmptyParams(), as: StatusResult.self)
+                onConnected?()
             }
         }
     }

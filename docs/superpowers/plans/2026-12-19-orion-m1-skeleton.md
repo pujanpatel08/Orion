@@ -2096,6 +2096,8 @@ Menu additions: `Import memories` submenu with `Claude memory export…` (`.zip`
 - [ ] **Step 5: Live smoke with synthetic data.** In the scratchpad, write `profile.md` with `- [stated] name: Sam` and `- [stated] city: Pittsburgh`, zip it, and write `about.md` with two sentences of made-up prose. In the Debug app import each one through the menu: progress shows, the review window opens with the facts; keep one, edit one, drop one, Save; the pending count drops to 0. Ask the popup `what city do i live in` → the answer uses the kept fact. Remove the scratch files.
 - [ ] **Step 6: Commit** `git add app && git commit -m "app: import flow and review window"`
 
+STATUS (2026-12-20): done. Changes from the plan: the review and paste windows are AppKit windows opened by `MemoryWindows` (not SwiftUI `Window` scenes), so `import.done` can open the review window from code; the pending count refreshes on every (re)connect; the Debug probe gained `import` and `review` commands for the live smoke; one test `#expect` was split in two (Swift needs `try` outside the whole expression).
+
 ### Task 26: Settings and launch at login
 
 **Files:**
