@@ -1,6 +1,15 @@
 import Foundation
-// usage: probe "<command>" [waitSeconds]  — posts the command, waits, prints Orion's debug state
+// Drives a running Debug build of Orion (see app/Orion/DebugProbe.swift).
+// usage: swift scripts/orion-probe.swift "<command>" [waitSeconds]
+// Commands: show, hide, ask <text>, stop, dump. Prints Orion's state after waiting.
 let a = CommandLine.arguments
-DistributedNotificationCenter.default().postNotificationName(.init("dev.pujanpatel08.orion.debug.command"), object: a[1], userInfo: nil, deliverImmediately: true)
+let dir = FileManager.default.homeDirectoryForCurrentUser
+    .appending(path: "Library/Application Support/Orion-Debug/debug", directoryHint: .isDirectory)
+let cmd = dir.appending(path: "command")
+try? FileManager.default.removeItem(at: cmd)
+guard FileManager.default.createFile(atPath: cmd.path, contents: Data(a[1].utf8), attributes: [.posixPermissions: 0o600]) else {
+    print("can't write \(cmd.path); is the Debug app running?"); exit(1)
+}
+DistributedNotificationCenter.default().postNotificationName(.init("dev.pujanpatel08.orion.debug.command"), object: nil, userInfo: nil, deliverImmediately: true)
 Thread.sleep(forTimeInterval: Double(a.count > 2 ? a[2] : "1") ?? 1)
-print((try? String(contentsOfFile: "/tmp/orion-debug/state.json", encoding: .utf8)) ?? "no state")
+print((try? String(contentsOf: dir.appending(path: "state.json"), encoding: .utf8)) ?? "no state")
