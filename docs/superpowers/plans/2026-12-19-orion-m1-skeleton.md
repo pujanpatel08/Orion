@@ -1482,6 +1482,7 @@ def test_thirty_prompts():
 - [ ] **Step 9: Commit** `git add brain && git commit -m "persona v1: eval passing, owner sign-off"`
 
 > STATUS (2026-12-20): Steps 1-6 done; Step 7 at round 4: 15 → 17 → 18 → 24/30. Changes: rules tightened (two sentences, no greeting up front, no small-talk question, no "sorry to hear that", facts and time only when needed; 399 tokens), examples end in fewer questions, and `build_messages` appends `REPLY_REMINDER` to the time tail (after the prefix, so caching is unaffected). Checker fixes: a memory phrase after a negation in the same clause (80-char window) is a denial, not a hit; "should/can/do I call him" is a question, not a claimed call. Tail check passes (14:30 → afternoon). Remaining failures are single seeds: an invented "what we discussed earlier today", "Hell yes!" with no swearing from the owner, two over-long replies, two borderline memory hits. Round 5 (2026-12-20): `REPLY_REMINDER` also says nothing was said before this chat → 25/30; invented-memory failures gone. Left: three over-long replies (single seeds), a hypothetical "I'll grab you a bottle if…", and a false positive on quoted text-message wording ("I'm ordering…" inside quotes). Five rounds done: report sent to the owner for Step 8.
+> Step 8 done 2026-12-20: the owner signed off at 25/30 (brain/evals/PERSONA_SIGNOFF.md). Task 29 Step 4 expects 30/30; record it there as 25/30 with owner sign-off.
 
 ### Task 19: Xcode project and menubar shell
 
