@@ -15,7 +15,7 @@
       "layers": [
         {
           "image-name": "orion.png",
-          "name": "ring",
+          "name" : "stars",
           "glass": false
         }
       ],
