@@ -50,6 +50,7 @@ struct PopupView: View {
             }
         }
         .frame(width: 560)
+        .background(.thickMaterial)   // the panel itself is clear; never show the window behind
         .onAppear { focused = true }
         .onChange(of: model.focusTick) { focused = true }
     }

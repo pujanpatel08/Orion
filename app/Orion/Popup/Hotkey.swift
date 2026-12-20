@@ -2,7 +2,9 @@ import AppKit
 import KeyboardShortcuts
 
 extension KeyboardShortcuts.Name {
-    static let togglePopup = Self("togglePopup", initial: .init(.space, modifiers: [.command, .shift]))
+    /// Option+Space: macOS 27 takes Cmd+Shift+Space for Siri, Spotlight owns Cmd+Space and
+    /// Cmd+Option+Space, and ChatGPT uses Ctrl+Space. (A new name, so the old default is not reused.)
+    static let togglePopup = Self("showOrion", initial: .init(.space, modifiers: [.option]))
 }
 
 /// Owns the popup panel and the global hotkey that shows and hides it.

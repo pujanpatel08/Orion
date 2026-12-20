@@ -16,6 +16,8 @@ final class FloatingPanel: NSPanel {
         isMovableByWindowBackground = true
         hidesOnDeactivate = false            // app is never active; don't auto-hide on that
         isReleasedWhenClosed = false
+        isOpaque = false
+        backgroundColor = .clear
         standardWindowButton(.closeButton)?.isHidden = true
         standardWindowButton(.miniaturizeButton)?.isHidden = true
         standardWindowButton(.zoomButton)?.isHidden = true
