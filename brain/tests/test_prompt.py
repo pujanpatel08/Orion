@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 from orion_brain.persona.checks import check
 from orion_brain.persona.stream_filter import split_sentences
-from orion_brain.prompt import (CORRECTIVE_NOTE, PrefixHolder, build_messages, build_prefix,
+from orion_brain.prompt import (CORRECTIVE_NOTE, REPLY_REMINDER, PrefixHolder, build_messages, build_prefix,
                                 load_examples, load_rules)
 from orion_brain.sessions import Msg
 from orion_brain.tokens import estimate_tokens
@@ -35,7 +35,8 @@ def test_message_layout():
     assert msgs[0] == {"role": "system", "content": p}
     assert msgs[1:4] == [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "Hey."},
                          {"role": "user", "content": "what's up"}]
-    assert msgs[-1] == {"role": "system", "content": "Current time: Wednesday, December 16, 2026, 2:30 PM (America/New_York)."}
+    assert msgs[-1] == {"role": "system", "content": "Current time: Wednesday, December 16, 2026, 2:30 PM (America/New_York). "
+                        + REPLY_REMINDER}
 
 
 def test_corrective_note_goes_in_the_tail():

@@ -1481,6 +1481,8 @@ def test_thirty_prompts():
 - [ ] **Step 8 (owner): Sign-off.** Send the owner the report. The owner reads the replies against the `expect` notes, edits the examples if they want (then re-run Step 5), and says they sign off. Record in `PERSONA_SIGNOFF.md`: date, report file name and sha256, `30/30`, persona file sha256s. No reply text that mentions the owner.
 - [ ] **Step 9: Commit** `git add brain && git commit -m "persona v1: eval passing, owner sign-off"`
 
+> STATUS (2026-12-20): Steps 1-6 done; Step 7 at round 4: 15 → 17 → 18 → 24/30. Changes: rules tightened (two sentences, no greeting up front, no small-talk question, no "sorry to hear that", facts and time only when needed; 399 tokens), examples end in fewer questions, and `build_messages` appends `REPLY_REMINDER` to the time tail (after the prefix, so caching is unaffected). Checker fixes: a memory phrase after a negation in the same clause (80-char window) is a denial, not a hit; "should/can/do I call him" is a question, not a claimed call. Tail check passes (14:30 → afternoon). Remaining failures are single seeds: an invented "what we discussed earlier today", "Hell yes!" with no swearing from the owner, two over-long replies, two borderline memory hits. Next: one more round, then Step 8 (owner sign-off) with the report.
+
 ### Task 19: Xcode project and menubar shell
 
 **Files:**

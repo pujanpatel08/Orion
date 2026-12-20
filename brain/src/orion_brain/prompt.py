@@ -13,6 +13,11 @@ CORRECTIVE_NOTE = (
 )
 
 
+# Repeated in the last message on every turn: the 9B model drops the length rule from the long prefix
+# and tacks on a small-talk question (Task 18 eval). The tail is after the prefix, so caching is unaffected.
+REPLY_REMINDER = "Reply in one or two sentences, with no small-talk question at the end."
+
+
 def load_rules() -> str:
     return (files("orion_brain.persona") / "rules_v1.md").read_text(encoding="utf-8").strip()
 
@@ -37,7 +42,7 @@ def time_tail(now: datetime, tz: str) -> str:
 
 def build_messages(prefix: str, history: list[Msg], user_text: str, now: datetime, tz: str,
                    *, corrective_note: str | None = None) -> list[dict]:
-    tail = time_tail(now, tz)
+    tail = f"{time_tail(now, tz)} {REPLY_REMINDER}"
     if corrective_note:
         tail = f"{tail} {corrective_note}"
     return ([{"role": "system", "content": prefix}]

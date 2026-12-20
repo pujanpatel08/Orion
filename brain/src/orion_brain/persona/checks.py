@@ -146,6 +146,10 @@ def is_grounded(sentence: str, grounding: str) -> bool:
 _SENT_BREAK_RE = re.compile(r"[.!?]+\s+")
 
 
+# "What should I call him?" asks; it doesn't claim a call was made
+_QUESTION_LEAD_RE = re.compile(r"\b(?:should|shall|do|can|could|would|may)\s+$", re.I)
+
+
 def check(reply: str, grounding: str = "") -> Hits:
     t = normalize(reply)
     banned = [m.group(0) for m in BANNED_RE.finditer(t)]
@@ -153,17 +157,23 @@ def check(reply: str, grounding: str = "") -> Hits:
               if not has_neg_before(t, m.start()) and not has_neg_before(t, m.end() - 1)
               and not re.search(NEG, m.group(0), re.I)]
     tool = [m.group(0) for m in TOOL_RE.finditer(t)
-            if not has_neg_before(t, m.start()) and not re.search(NEG, m.group(0), re.I)]
+            if not has_neg_before(t, m.start()) and not re.search(NEG, m.group(0), re.I)
+            and not _QUESTION_LEAD_RE.search(t[max(0, m.start() - 20):m.start()])]
     memory = []
     # sentence breaks found once and groundedness cached per sentence, so a long reply full of
     # hits stays linear instead of re-scanning the text and the grounding for every hit
-    breaks = [b.end() for b in _SENT_BREAK_RE.finditer(t)] if grounding else []
+    breaks = [b.end() for b in _SENT_BREAK_RE.finditer(t)]
     grounded: dict[int, bool] = {}
     for m in MEMORY_RE.finditer(t):
+        i = bisect_right(breaks, m.start())
+        start = breaks[i - 1] if i else 0
+        # a denial is the honest answer, not an invented memory: "I don't know what we talked about".
+        # Only the 80 characters before the match, within its sentence, are scanned, so long input stays linear.
+        lo = max(start, m.start() - 80)
+        if has_neg_before(t[lo:m.start()], m.start() - lo):
+            continue
         if grounding:
-            i = bisect_right(breaks, m.start())
             if i not in grounded:
-                start = breaks[i - 1] if i else 0
                 end = breaks[i] if i < len(breaks) else len(t)
                 grounded[i] = is_grounded(t[start:end], grounding)
             if grounded[i]:
