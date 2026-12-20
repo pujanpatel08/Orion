@@ -55,3 +55,15 @@ def test_long_punctuation_run_stays_fast():
     SentenceFilter().feed("." * 50000)
     split_sentences("!" * 50000 + '"' * 50000)
     assert time.perf_counter() - t < 2
+
+
+def test_jab_clause_is_cut_and_the_answer_kept():
+    f = SentenceFilter()
+    assert f.feed("It's still 4, and I'm starting to think you're just trying to break me. ") == ["It's still 4."]
+    assert f.feed("No, 7 × 13 = 91. I'm bored of your test questions. ") == ["No, 7 × 13 = 91."]
+    assert f.dropped == 1
+
+
+def test_jab_with_no_answer_is_dropped():
+    f = SentenceFilter()
+    assert f.feed("You really are stuck on this one. ") == [] and f.dropped == 1

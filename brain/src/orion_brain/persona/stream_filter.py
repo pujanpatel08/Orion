@@ -2,7 +2,27 @@ from __future__ import annotations
 
 import re
 
-from .checks import check, strip_opener
+from .checks import SNARK_RE, check, normalize, strip_opener
+from .plaintext import plain_text
+
+# Where a jab can be cut off an answer: ", and", ", but", "; " or a dash before it.
+_CLAUSE_RE = re.compile(r"(?:,\s*(?:and|but|though|so)\s+|;\s*|\s+[-\u2013\u2014]\s+)")
+
+
+def _cut_jab(sentence: str) -> str | None:
+    """The sentence with a trailing jab clause removed, or None when nothing clean is left."""
+    t = normalize(sentence)
+    m = SNARK_RE.search(t)
+    if not m:
+        return None
+    cuts = [c.start() for c in _CLAUSE_RE.finditer(t, 0, m.start())]
+    if not cuts:
+        return None
+    head = t[:cuts[-1]].rstrip(" ,;")
+    if not head or check(head).any():
+        return None
+    return head if head[-1] in ".!?" else head + "."
+
 
 # `.`, `!` or `?` (plus closing quotes/brackets, curly quotes included since the model
 # sometimes emits them) followed by whitespace, or a newline.
@@ -37,11 +57,17 @@ class SentenceFilter:
     def _judge(self, sentences: list[str]) -> list[str]:
         out: list[str] = []
         for s in sentences:
-            s = strip_opener(s.strip())
+            s = plain_text(strip_opener(s.strip()))
             if not s:
                 continue
-            if check(s, self.grounding).any():
-                self.dropped += 1
+            hits = check(s, self.grounding)
+            if hits.any():
+                head = _cut_jab(s) if hits.snark and not (hits.banned or hits.action or hits.tool or hits.memory) else None
+                if head:
+                    self.emitted += 1
+                    out.append(head)
+                else:
+                    self.dropped += 1
             else:
                 self.emitted += 1
                 out.append(s)

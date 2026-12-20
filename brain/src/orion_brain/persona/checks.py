@@ -28,7 +28,7 @@ BANNED = [
     "Thank you for sharing", "Thanks for sharing", "I totally understand", "I completely understand",
     "I understand how you feel", "You're absolutely right", "It's important to note",
     "It's worth noting", "In conclusion", "In summary", "delve into", "Great choice",
-    "That's a great idea", "Rest assured",
+    "That's a great idea", "Rest assured", "I'm still here",
 ]
 # phrases written with a trailing "!" only count at the start of a sentence ("It certainly is" is fine)
 _open = [normalize(p)[:-1] for p in BANNED if p.endswith("!")]
@@ -67,6 +67,32 @@ MEMORY_RE = re.compile("|".join([
     r"\b(?:as|like)\s+(?:you|we)\s+(?:said|discussed)\s+(?:before|earlier|last)\b",
 ]), re.I)
 
+# Jabs at the owner: complaining about, mocking or calling out what they ask. The model drifts
+# here when questions repeat (2026-12-20: "I'm bored of your test questions"). First person
+# for the moods, so "being tired of your job is rough" stays fine.
+SNARK_RE = re.compile("|".join([
+    r"\bI(?:'m| am)(?:\s+\w+){0,3}?\s+(?:bored|tired|sick|weary)\s+(?:of|with)\b",
+    r"\bI(?:'m| am)\s+getting\s+(?:bored|tired|sick|annoyed|irritated)\b",
+    r"\b(?:you're|you are|you)\s+(?:(?:really|just|clearly|still)\s+)?(?:are\s+)?(?:stuck on|obsessed with)\b",
+    r"\b(?:trying|try) to (?:break|trip|catch) me\b",
+    r"\btest(?:ing)? me\b",
+    r"\btest questions?\b",
+    r"\bget the hint\b",
+    r"\bbroken record\b",
+    r"\b(?:you|u)\s+(?:keep|kept)\s+asking\b",
+    r"\bwhy (?:do|would) you keep\b",
+    r"\b(?:you|u)(?:'ve| have)?\s+already\s+asked\b",
+    r"\basked (?:me )?(?:that|this) (?:already|before)\b",
+    r"\bnot (?:going to|gonna) keep (?:guessing|answering|doing this)\b",
+    r"\bI(?:'ve| have)\s+(?:been\s+saying|said|told you)\s+(?:that|this|it)\b",
+    r"\b(?:you|u)(?:'ve| have)\s+heard\s+(?:it|that|this)\b",
+    r"\b(?:like|as)\s+I\s+(?:said|told you|mentioned)\b",
+    r"\b(?:you(?:'ve| have)?|u)\s+been\s+asking\b",
+    r"\btoo many times\b",
+    r"\b(?:\w+|\d+(?:st|nd|rd|th))\s+time\s+(?:you(?:'ve| have)?|u)\s+asked\b",
+]), re.I)
+
+
 def has_neg_before(text: str, start: int) -> bool:
     clause = re.split(r"[.!?;]|\bbut\b", text[:start])[-1]
     return re.search(NEG, clause, re.I) is not None
@@ -85,9 +111,10 @@ class Hits:
     action: list[str]
     tool: list[str]
     memory: list[str]
+    snark: list[str]
 
     def any(self) -> bool:
-        return bool(self.banned or self.action or self.tool or self.memory)
+        return bool(self.banned or self.action or self.tool or self.memory or self.snark)
 
 
 _WORD_RE = re.compile(r"[^\W\d_']+(?:'[^\W\d_']+)*")
@@ -142,7 +169,8 @@ def check(reply: str, grounding: str = "") -> Hits:
             if grounded[i]:
                 continue
         memory.append(m.group(0))
-    return Hits(banned, action, tool, memory)
+    snark = [m.group(0) for m in SNARK_RE.finditer(t)]
+    return Hits(banned, action, tool, memory, snark)
 
 
 _OPENER_RE = re.compile(r"^(?:Certainly|Absolutely|Of course|Sure thing)[ ]*[!,.]", re.I)

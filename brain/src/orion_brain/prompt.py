@@ -9,7 +9,7 @@ from .sessions import Msg
 
 CORRECTIVE_NOTE = (
     "Your last draft broke the style rules: assistant-speak, a claimed physical or outside action, "
-    "or an invented memory. Answer again in one or two plain sentences and claim only what you can actually do."
+    "an invented memory, or a jab at the owner. Answer again in one or two plain sentences and claim only what you can actually do."
 )
 
 
