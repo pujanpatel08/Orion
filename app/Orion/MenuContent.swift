@@ -6,6 +6,7 @@ struct MenuContent: View {
     let controller: AppController
     let askOrion: () -> Void
     let windows: () -> MemoryWindows?
+    let openSettings: () -> Void
 
     var body: some View {
         Text(controller.statusLine)
@@ -26,6 +27,8 @@ struct MenuContent: View {
         }
         Button("Review pending memories (\(controller.review.rows.count))…") { windows()?.showReview() }
         Divider()
+        Button("Settings…", action: openSettings)
+            .keyboardShortcut(",")
         Button("Quit Orion") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
     }

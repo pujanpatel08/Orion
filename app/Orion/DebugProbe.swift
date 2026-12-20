@@ -12,7 +12,7 @@ import Darwin
 /// can't write into this user's Application Support can't drive it. Commands: `show`,
 /// `hide`, `ask <text>`, `stop`, `dump`, and for imports `import <kind> <path>`,
 /// `review show|save|close`, `review keep|drop <row>`, `review edit <row> <text>` (rows count
-/// from 0). After each, the state is written to `state.json`.
+/// from 0), `settings show|close`. After each, the state is written to `state.json`.
 final class DebugProbe {
     static let name = Notification.Name("dev.pujanpatel08.orion.debug.command")
 
@@ -26,6 +26,9 @@ final class DebugProbe {
     private var review: ReviewModel?
     private var windows: MemoryWindows?
     private var brain: (any BrainRPC)?
+    private var settings: SettingsWindow?
+
+    func attachSettings(_ s: SettingsWindow) { settings = s }
 
     func attachMemory(importer: ImportController, review: ReviewModel, windows: MemoryWindows, brain: any BrainRPC) {
         self.importer = importer
@@ -85,6 +88,8 @@ final class DebugProbe {
                 catch { lastProbeError = "\(error)" }
                 dump()
             }
+        case "settings show": settings?.show()
+        case "settings close": settings?.close()
         case let c where c.hasPrefix("review "):
             runReview(String(c.dropFirst(7)))
         default: break
@@ -127,6 +132,9 @@ final class DebugProbe {
             "review": (review?.rows ?? []).map { ["category": $0.fact.category, "text": $0.text, "keep": $0.keep,
                                                   "warning": $0.fact.warning ?? ""] as [String: Any] },
             "probeError": lastProbeError ?? "",
+            "settingsOpen": settings?.isOpen ?? false,
+            "loginItemAllowed": LoginItem.canRegister(bundleURL: Bundle.main.bundleURL),
+            "loginItemEnabled": LoginItem.isEnabled,
         ]
         let url = dir.appending(path: "state.json")
         guard let data = try? JSONSerialization.data(withJSONObject: state, options: [.prettyPrinted, .sortedKeys]),

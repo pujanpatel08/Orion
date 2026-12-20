@@ -4,6 +4,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let controller = AppController()
     private(set) var popup: PopupPresenter?
     private(set) var memoryWindows: MemoryWindows?
+    let settingsWindow = SettingsWindow()
     #if DEBUG
     private var debugProbe: DebugProbe?
     #endif
@@ -47,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         #if DEBUG
         debugProbe?.attachMemory(importer: importer, review: review, windows: windows, brain: client)
+        debugProbe?.attachSettings(settingsWindow)
         #endif
     }
 

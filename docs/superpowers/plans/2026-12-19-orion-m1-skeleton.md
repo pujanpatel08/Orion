@@ -2122,6 +2122,8 @@ STATUS (2026-12-20): done. Changes from the plan: the review and paste windows a
 - [ ] **Step 2: Run** → FAIL. **Step 3:** implement. **Step 4:** run → `** TEST SUCCEEDED **`; the Debug app's Settings shows the toggle disabled with the caption.
 - [ ] **Step 5: Commit** `git add app && git commit -m "app: settings and launch at login"`
 
+> STATUS (2026-12-20): Done. Settings opens from the menu (Settings…, ⌘,) as an AppKit window, like the review window, since a SwiftUI `Window` scene in a menu-bar-only app opens behind other apps. Debug app checked live: toggle disabled with the caption. Release build 13 installed, 9/9 signing checks pass. Task 27 step 6 (toggle on in the installed app → Login Items lists Orion) needs a click from the owner: scripts have no Accessibility access.
+
 ### Task 27: Release install and signing check
 
 > NOTE (2026-12-19, Task 19 review): app/Config/Orion.xcconfig has `CODE_SIGN_INJECT_BASE_ENTITLEMENTS[config=Release] = NO` on top of the plan's exact text. Keep it: without it Release gains get-task-allow and the "exactly two entitlements" check fails. With current settings Release embeds no provisioning profile (relevant to Step 4).
