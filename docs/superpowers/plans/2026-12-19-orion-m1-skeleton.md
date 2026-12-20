@@ -1998,7 +1998,7 @@ KeyboardShortcuts package (ids `…0401`–`…0403` are unused in the asset). E
 ```
 
 - [ ] **Step 4: Run** the app tests (with `-onlyUsePackageVersionsFromResolvedFile` from now on) → FAIL. **Step 5:** implement. **Step 6:** run → `** TEST SUCCEEDED **`.
-- [ ] **Step 7: Live smoke (Debug app).** Rebuild and open the Debug app. Over another app, press Option+Space (Cmd+Shift+Space is taken by Siri on macOS 27):
+- [ ] **Step 7: Live smoke (Debug app).** Rebuild and open the Debug app. Over another app, press Cmd+Option+O (Cmd+Shift+Space is Siri on macOS 27; Option+Space is Claude dictation):
   - `what time is it in tokyo` answers at once; `is 91 prime` streams a short answer;
   - the menu bar keeps the other app's name (Orion does not activate);
   - Esc hides; clicking elsewhere hides; reopening within 15 min shows the transcript;
