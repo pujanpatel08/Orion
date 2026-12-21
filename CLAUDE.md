@@ -2,7 +2,7 @@
 
 Orion is a personal macOS assistant: a Swift menubar app (UI, voice, every macOS permission) plus a local Python "brain" (agent loop, memory, scheduler, policy). The full design is in `docs/superpowers/specs/2026-12-18-orion-design.md`. Read it before changing architecture. Raw research with sources is in `docs/research/`.
 
-Status (2026-12-21): M1 skeleton built, installed and checked (plan: `docs/superpowers/plans/2026-12-19-orion-m1-skeleton.md`); persona signed off at 25/30. Chat window and push-to-talk voice built and installed as build 44 (plan: `docs/superpowers/plans/2026-12-20-chat-and-voice.md`); waiting on the owner's eyes-and-ears checks (Task 12 Step 3). Still open in M1, owner-only: seeding the profile from the Claude export and an about-me doc (Task 28), and turning on Open at login. M0 results: `spikes/m0-bench/RESULTS.md`.
+Status (2026-12-21): M1 skeleton built, installed and checked (plan: `docs/superpowers/plans/2026-12-19-orion-m1-skeleton.md`); persona signed off at 25/30. Chat window and push-to-talk voice built and installed as build 44 (plan: `docs/superpowers/plans/2026-12-20-chat-and-voice.md`); owner checked it on 2026-12-21 ("looks pretty good" for a first iteration). Next: the rest of M2, the "Hey Orion" wake word and voice latency. Still open in M1, owner-only: seeding the profile from the Claude export and an about-me doc (Task 28), and turning on Open at login. M0 results: `spikes/m0-bench/RESULTS.md`.
 
 Rules that are easy to break:
 - **Personal data never goes in the repo.** Runtime data lives in `~/Library/Application Support/Orion/`; `.gitignore` is a second line of defense, not the plan.
