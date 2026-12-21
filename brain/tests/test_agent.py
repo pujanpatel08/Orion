@@ -196,3 +196,41 @@ async def test_claimed_action_without_tool_is_dropped(make):
     svc, app, _ = make(fake)
     await run(svc, "set a timer for five minutes")
     assert "I've set a timer" not in app.text()
+
+
+async def test_round_limit_counts_rounds_and_calls(make):
+    # one call per round: four rounds run, the fifth request still wants a tool, so the turn stops
+    fake = FakeOllama(tool_replies=[[tc("set_volume", level=i)] for i in range(10, 80, 10)], replies=[["x"]])
+    svc, app, _ = make(fake)
+    await run(svc, "volume sweep")
+    assert len(app.of("action.run")) == 4
+    assert len(fake.chat_bodies()) == 5
+
+
+async def test_full_batch_still_gets_a_reply(make):
+    # six calls in one round use the whole budget, but the model still answers once afterwards
+    apps = ["Safari", "Notes", "Mail", "Music", "Calendar", "Reminders"]
+    fake = FakeOllama(tool_replies=[[ToolCall("open_app", {"name": a}) for a in apps], None],
+                      replies=[["All six are open."]])
+    svc, app, _ = make(fake)
+    await run(svc, "open " + ", ".join(apps))
+    assert len(app.of("action.run")) == 6
+    assert app.text() == "All six are open."
+
+
+async def test_batch_over_the_call_limit_is_cut(make):
+    fake = FakeOllama(tool_replies=[[tc("set_volume", level=i) for i in range(10, 90, 10)]], replies=[["x"]])
+    svc, app, _ = make(fake)
+    await run(svc, "volume sweep")
+    assert len(app.of("action.run")) == 6
+    assert app.text().endswith("I stopped after six steps.")
+
+
+async def test_dropped_reply_after_an_action_does_not_rerun_it(make):
+    # the reply after the tool is dropped (an unbacked claim); the corrective re-run would call the tool again
+    fake = FakeOllama(tool_replies=[[tc("set_volume", delta=10)], None, [tc("set_volume", delta=10)]],
+                      replies=[["I've booked you a table."], ["Louder now."]])
+    svc, app, _ = make(fake)
+    await run(svc, "volume up")
+    assert len(app.of("action.run")) == 1
+    assert app.text() == "Done."

@@ -167,25 +167,28 @@ async def run_turn(ctx: TurnCtx) -> None:
                 dropped += flt.dropped
                 if not calls or not ctx.tools:
                     break
-                st.rounds += 1
-                calls = calls[: max(0, MAX_CALLS - st.calls)]
-                if not calls:
+                if st.rounds >= MAX_ROUNDS or st.calls >= MAX_CALLS:
+                    # the budget is spent and the model still wants to act; the last round's
+                    # results already got their reply attempt, so stop here
                     st.limit_hit = True
                     break
+                st.rounds += 1
+                if len(calls) > MAX_CALLS - st.calls:
+                    calls = calls[: MAX_CALLS - st.calls]
+                    st.limit_hit = True  # some of the asked-for calls will not run
                 results = []
                 for c in calls:
                     results.append(await _run_call(ctx, st, c))
                 st.tool_msgs.append(_tool_call_message(calls))
                 st.tool_msgs += [{"role": "tool", "tool_name": c.name, "content": json.dumps(r, default=str)}
                                  for c, r in zip(calls, results, strict=True)]
-                if st.rounds >= MAX_ROUNDS or st.calls >= MAX_CALLS:
-                    st.limit_hit = True
+                if st.limit_hit:
                     break
-            if ctx.emitted or st.limit_hit:
+            # no corrective re-run once an action went to the app: the re-run could repeat it
+            if ctx.emitted or st.limit_hit or st.calls:
                 break
     source = "llm"
     if st.limit_hit:
-        source = "llm"
         await _emit(ctx, [LIMIT_REPLY])
     elif not ctx.emitted:
         source = "fallback"
