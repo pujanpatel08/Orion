@@ -28,8 +28,10 @@ final class DebugProbe {
     private var windows: MemoryWindows?
     private var brain: (any BrainRPC)?
     private var settings: SettingsWindow?
+    private var voiceModels: VoiceModels?
 
     func attachSettings(_ s: SettingsWindow) { settings = s }
+    func attachVoice(_ models: VoiceModels) { voiceModels = models }
 
     func attachMemory(importer: ImportController, review: ReviewModel, windows: MemoryWindows, brain: any BrainRPC) {
         self.importer = importer
@@ -149,6 +151,7 @@ final class DebugProbe {
             "settingsOpen": settings?.isOpen ?? false,
             "loginItemAllowed": LoginItem.canRegister(bundleURL: Bundle.main.bundleURL),
             "loginItemEnabled": LoginItem.isEnabled,
+            "voiceReadiness": voiceModels.map { "\($0.readiness)" } ?? "",
         ]
         let url = dir.appending(path: "state.json")
         guard let data = try? JSONSerialization.data(withJSONObject: state, options: [.prettyPrinted, .sortedKeys]),

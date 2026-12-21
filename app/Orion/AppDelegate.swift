@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                openWindow: { window.show() })
         #if DEBUG
         if let popup { debugProbe = DebugProbe(popup: popup, store: store, chat: chat, chatWindow: window) { [controller] in controller.statusLine } }
+        debugProbe?.attachVoice(voiceModels)
         #endif
     }
 
