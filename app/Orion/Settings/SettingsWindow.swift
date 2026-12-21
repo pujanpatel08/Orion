@@ -5,6 +5,10 @@ import SwiftUI
 /// activates itself first or the window would open behind the frontmost app.
 final class SettingsWindow {
     private var window: NSWindow?
+    private var voice: (speaker: Speaker, models: VoiceModels)?
+
+    /// Gives the Voice section its speaker and models (call before the window first opens).
+    func configureVoice(speaker: Speaker, models: VoiceModels) { voice = (speaker, models) }
 
     var isOpen: Bool { window?.isVisible ?? false }
 
@@ -15,7 +19,7 @@ final class SettingsWindow {
             DockPresence.shared.update()
             return
         }
-        let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
+        let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(voice: voice)))
         w.title = "Orion Settings"
         w.styleMask = [.titled, .closable]
         w.isReleasedWhenClosed = false

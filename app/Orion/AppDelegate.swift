@@ -27,7 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpPopup() {
         let store = ChatStore()
-        let speaker = Speaker(tts: DeferredTTS(models: voiceModels), output: AudioPlayer())
+        let speaker = Speaker(tts: DeferredTTS(models: voiceModels), output: AudioPlayer(), voice: VoiceChoice.current())
+        settingsWindow.configureVoice(speaker: speaker, models: voiceModels)
         let chat = ChatController(brain: controller.client, store: store, speaker: speaker,
                                   speakSetting: { SpeakReplies.current() })
         var mic: any AudioInput = MicCapture()
