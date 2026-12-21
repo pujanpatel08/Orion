@@ -6,9 +6,12 @@ private final class VCSTT: SpeechToText {
     var text = ""
     var hold = false
     private var gate: CheckedContinuation<Void, Never>?
+    var waiting: Bool { gate != nil }
+    /// `hold` holds only the next call, which returns the text set when it began.
     func transcribe(_ samples16k: [Float]) async throws -> String {
-        if hold { await withCheckedContinuation { gate = $0 } }
-        return text
+        let t = text
+        if hold { hold = false; await withCheckedContinuation { gate = $0 } }
+        return t
     }
     func release() { hold = false; gate?.resume(); gate = nil }
 }
@@ -104,6 +107,10 @@ private struct Rig {
         let counter = popupCounter
         voice = VoiceController(mic: mic, models: models, speaker: speaker, store: store, chat: chat, latency: latency,
                                 wake: w, showPopup: { counter.n += 1 })
+        if let w {
+            let v = voice
+            w.onWake = { await v.handleWake($0, endedAt: $1) }
+        }
         if ready { await models.warm() }
         if let w { await w.setEnabled(true) }
     }
@@ -242,13 +249,31 @@ struct VoiceControllerTests {
         r.stt.hold = true
         r.vad.script = [.speechStart, nil, .speechEnd]
         for _ in 0..<3 { r.mic.yield() }
-        await settle { false }
+        await settle { r.stt.waiting }
+        #expect(r.stt.waiting)
         await r.voice.begin()
         #expect(r.voice.state == .listening)
         r.stt.release()
         await settle { false }
         #expect(!r.brain.calls.contains { $0.method == "chat.send" })
         #expect(r.voice.state == .listening)
+    }
+
+    @Test func wakeStillTranscribingAfterAWholePushToTalkIsDropped() async {
+        let r = await Rig(withWake: true)
+        r.stt.text = "hey orion what time is it"
+        r.stt.hold = true
+        r.vad.script = [.speechStart, nil, .speechEnd]
+        for _ in 0..<3 { r.mic.yield() }
+        await settle { r.stt.waiting }
+        await r.voice.begin()
+        r.stt.text = "push to talk words"
+        await r.voice.end()
+        #expect(r.mic.isStreaming && r.wake?.state == .listening)
+        r.stt.release()
+        await settle { false }
+        let sends = r.brain.calls.filter { $0.method == "chat.send" }.map(\.params)
+        #expect(sends == [#"{"text":"push to talk words"}"#])
     }
 
     @Test func commandWakeIsAVoiceTurn() async {
