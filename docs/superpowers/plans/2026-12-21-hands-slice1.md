@@ -252,6 +252,12 @@
 
 ### Task 6: Confirmation card, spoken yes/no, origin split
 
+> **NOTE (security review of Task 5, added 2026-12-21): fix these four first, test-first, in this task. Mirror 2 and 3 in `brain/src/orion_brain/tools/policy.py` and add the cases to `brain/tests/policy_cases.json`, then copy it to the app fixture, which must stay byte-identical.**
+> 1. **Symlinks around the executable-file block.** Run the exec-suffix check on the components of the resolved (symlink-followed) path as well as the given path, and have the runner open exactly the resolved path that was checked. Test: a symlink named `notes.txt` pointing at `x.app` or `x.command` is refused as NEVER.
+> 2. **Weak host matching for "did the owner name this URL".** The first-label match lets "open apple" count as naming `apple.evil.com`. Match the full host, or a dot-bounded parent domain, against host-like tokens in the owner's text. For a bare name ("open github"), accept only when it equals the registrable domain's main label (`github.com`, `github.io`; a small built-in suffix list such as com, org, net, io, dev, app, co.uk, edu, gov is enough). Otherwise CONFIRM. Tests: "open apple" with `https://apple.evil.com` gives CONFIRM; "open apple.com" with `https://www.apple.com` gives AUTO.
+> 3. **Empty match counts as named.** When an argument value is non-empty but has no content words left after stopwords (or only non-ASCII text), `need` is empty and `allSatisfy` passes. Return false (not named) when `need` is empty for a non-empty value. Tokenize on Unicode letters and digits, not ASCII only. Tests: a reminder titled "the" or "の" from unrelated owner text gives CONFIRM.
+> 4. **Audit chain reset hides tampering.** A `chain_reset` record currently lets the log start over silently. On a hash mismatch at startup, rename the broken file to `audit-broken-<timestamp>.jsonl` and start a new log. Its first record is a `chain_reset` that stores the broken file's name, its SHA-256 and its line count, and `verify()` checks that digest against that file when it exists. A `chain_reset` anywhere except the first line fails verification. Tests: editing an earlier line fails `verify()`; a reset after a mismatch keeps the broken file and its digest checks out.
+
 **Files:**
 - Create: `app/Orion/Hands/ConfirmationCenter.swift`, `app/Orion/Hands/ConfirmCard.swift` (SwiftUI), `app/Orion/Hands/YesNoRule.swift`
 - Modify:
