@@ -40,4 +40,10 @@ import Foundation
         m.prepareForShow(now: t0.addingTimeInterval(900))
         #expect(m.sessionId == nil && m.turns.isEmpty)
     }
+    @Test func openingAConversationRestartsTheIdleClock() {
+        let m = ChatStore(); m.beginUserTurn("hi", at: t0)
+        m.load("old", messages: [StoredMessage(role: "user", content: "plan a trip", createdAt: "x")])
+        m.prepareForShow(now: t0.addingTimeInterval(3600))
+        #expect(m.sessionId == "old" && m.turns.map(\.text) == ["plan a trip"])
+    }
 }

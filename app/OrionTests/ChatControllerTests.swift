@@ -44,8 +44,18 @@ import Foundation
     @Test func goneConversationStartsFreshNextTime() async {
         let brain = FakeBrain(); brain.replies["chat.send"] = .failure(.rpc(code: -32602, message: "That conversation is gone."))
         let store = ChatStore(); store.startNew(id: "gone"); store.input = "hi"
-        await ChatController(brain: brain, store: store).submit()
+        let chat = ChatController(brain: brain, store: store)
+        await chat.submit()
         #expect(store.sessionId == nil && store.turns.last?.state == .error)
+        brain.replies["chat.send"] = .success(#"{"request_id":"r2"}"#); store.input = "again"
+        await chat.submit()
+        #expect(brain.calls.last?.params == #"{"text":"again"}"#)
+    }
+    @Test func openingAGoneConversationKeepsTheOpenOne() async {
+        let brain = FakeBrain(); brain.replies["chat.session.get"] = .failure(.rpc(code: -32602, message: "That conversation is gone."))
+        let store = ChatStore(); store.startNew(id: "s1")
+        await ChatController(brain: brain, store: store).open("nope")
+        #expect(store.sessionId == "s1" && store.turns.last?.state == .error)
     }
     @Test func newConversationClearsTurns() async {
         let brain = FakeBrain(); brain.replies["chat.session.new"] = .success(#"{"id":"n1"}"#)

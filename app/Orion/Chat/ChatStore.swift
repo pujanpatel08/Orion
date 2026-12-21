@@ -39,12 +39,14 @@ final class ChatStore {
         turns = messages.map { Turn(id: UUID(), role: $0.role == "user" ? .user : .assistant, text: $0.content, state: .done) }
         sessionId = id
         activeRequestId = nil
+        lastActivity = nil   // a conversation the owner just chose is not idle
     }
 
     func startNew(id: String) {
         turns.removeAll()
         sessionId = id
         activeRequestId = nil
+        lastActivity = nil
     }
 
     func forgetSession() { sessionId = nil }

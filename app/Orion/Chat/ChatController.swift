@@ -50,7 +50,7 @@ final class ChatController {
             let r = try await brain.call("chat.session.get", SessionGetParams(id: id), as: SessionGetResult.self)
             store.load(r.id, messages: r.messages)
         } catch BrainClientError.rpc(_, let message) {
-            if message == Self.goneMessage { store.forgetSession() }
+            // The open conversation is untouched, so keep sending to it.
             store.showError(message, at: now())
         } catch {
             store.showError(Self.unreachable, at: now())
