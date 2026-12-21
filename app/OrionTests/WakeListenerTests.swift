@@ -1,0 +1,202 @@
+import Foundation
+import Testing
+@testable import Orion
+
+private final class WLMic: StreamingAudioInput {
+    var permission: MicPermission = .granted
+    var grantOnRequest = true
+    private(set) var starts = 0, stops = 0
+    private(set) var isStreaming = false
+    private var continuation: AsyncStream<[Float]>.Continuation?
+    func requestPermission() async -> Bool { grantOnRequest }
+    func start() throws {}
+    func stop() -> [Float] { [] }
+    func startStream() throws -> AsyncStream<[Float]> {
+        starts += 1
+        isStreaming = true
+        let (s, c) = AsyncStream<[Float]>.makeStream()
+        continuation = c
+        return s
+    }
+    func stopStream() {
+        stops += 1
+        isStreaming = false
+        continuation?.finish()
+        continuation = nil
+    }
+    func yield(_ s: [Float] = [Float](repeating: 0.1, count: 4096)) { continuation?.yield(s) }
+}
+
+private final class WLVAD: VoiceActivity {
+    var script: [VadEventKind?] = []
+    private(set) var processed = 0, resets = 0
+    func reset() { resets += 1 }
+    func process(_ chunk: [Float]) async throws -> VadEventKind? {
+        processed += 1
+        return script.isEmpty ? nil : script.removeFirst()
+    }
+}
+
+private final class WLSTT: SpeechToText {
+    var text = ""
+    var gate: CheckedContinuation<Void, Never>?
+    var hold = false
+    func transcribe(_ samples16k: [Float]) async throws -> String {
+        if hold { await withCheckedContinuation { gate = $0 } }
+        return text
+    }
+    func release() { gate?.resume(); gate = nil }
+}
+
+private final class WLTTS: TextToSpeech {
+    func synthesize(_ sentence: String, voice: String) async throws -> [Float] { [0.1] }
+}
+
+private struct WLLoader: VoiceLoader {
+    let stt: WLSTT
+    func load(dir: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> (any SpeechToText, any TextToSpeech) {
+        (stt, WLTTS())
+    }
+}
+
+private struct WLVadLoader: VadLoader {
+    let vad: WLVAD
+    func load(dir: URL) async throws -> any VoiceActivity { vad }
+}
+
+@MainActor
+private final class WLRig {
+    let mic = WLMic(), stt = WLSTT(), vad = WLVAD()
+    let models: VoiceModels
+    var speaking = false
+    var t = ContinuousClock.now
+    var sleeper: CheckedContinuation<Void, Never>?
+    var events: [WakeEvent] = []
+    var listener: WakeListener!
+
+    init() {
+        models = VoiceModels(dir: URL(filePath: "/tmp/orion-wake-test"), loader: WLLoader(stt: stt), vadLoader: WLVadLoader(vad: vad))
+        listener = WakeListener(mic: mic, models: models, isSpeaking: { [unowned self] in speaking },
+                                now: { [unowned self] in t },
+                                sleep: { [unowned self] _ in await withCheckedContinuation { sleeper = $0 } })
+        listener.onWake = { [unowned self] e, _ in events.append(e) }
+    }
+
+    func settle() async { try? await Task.sleep(for: .milliseconds(20)); for _ in 0..<20 { await Task.yield() } }
+    func on() async { await listener.setEnabled(true); await settle() }
+    func say(_ text: String) async {
+        stt.text = text
+        vad.script = [.speechStart, nil, .speechEnd]
+        for _ in 0..<3 { mic.yield() }
+        await settle()
+    }
+    func fireSleeper() async { sleeper?.resume(); sleeper = nil; await settle() }
+}
+
+@MainActor
+struct WakeListenerTests {
+    @Test func offNeverStreams() async {
+        let r = WLRig()
+        #expect(r.listener.state == .off)
+        r.listener.pause(.asleep); r.listener.resume(.asleep)
+        await r.settle()
+        #expect(r.mic.starts == 0 && r.listener.state == .off)
+    }
+
+    @Test func deniedNeverStreams() async {
+        let r = WLRig()
+        r.mic.permission = .denied
+        await r.on()
+        #expect(r.listener.pauses.contains(.micDenied))
+        #expect(r.listener.note == VoiceController.denied)
+        #expect(r.mic.starts == 0)
+    }
+
+    @Test func turningOffStopsTheStream() async {
+        let r = WLRig()
+        await r.on()
+        #expect(r.mic.isStreaming && r.listener.state == .listening)
+        await r.listener.setEnabled(false)
+        #expect(r.mic.stops == 1 && r.listener.state == .off && !r.mic.isStreaming)
+    }
+
+    @Test func commandWakeSendsTheCleanedText() async {
+        let r = WLRig()
+        await r.on()
+        await r.say("hey ryan what time is it in tokyo")
+        #expect(r.events == [.command("hey Orion what time is it in tokyo")])
+        #expect(r.listener.wakeCount == 1)
+    }
+
+    @Test func nonWakeSpeechIsDropped() async {
+        let r = WLRig()
+        await r.on()
+        await r.say("I think we should get lunch")
+        await r.say("Ryanair has cheap flights")
+        #expect(r.events.isEmpty && r.listener.discardedSegments == 2)
+        func holds(_ v: Any) -> Bool {
+            var found = false
+            for c in Mirror(reflecting: v).children {
+                if "\(c.value)".contains("lunch") { found = true }
+                if holds(c.value) { found = true }
+            }
+            return found
+        }
+        #expect(!holds(r.listener))
+    }
+
+    @Test func bareWakeThenQuestion() async {
+        let r = WLRig()
+        await r.on()
+        await r.say("Hey Orion")
+        #expect(r.events == [.bare] && r.listener.state == .awaitingQuestion)
+        await r.say("what time is it in tokyo")
+        #expect(r.events == [.bare, .question("what time is it in tokyo")] && r.listener.state == .listening)
+    }
+
+    @Test func bareWakeThenSilenceTimesOut() async {
+        let r = WLRig()
+        await r.on()
+        await r.say("Orion")
+        await r.fireSleeper()
+        #expect(r.events == [.bare, .questionTimedOut] && r.listener.state == .listening)
+    }
+
+    @Test func deafWhileSpeakingAndForTheTail() async {
+        let r = WLRig()
+        await r.on()
+        r.speaking = true
+        r.mic.yield()
+        await r.settle()
+        r.speaking = false
+        r.t = r.t + .milliseconds(400)
+        r.stt.text = "hey orion stop"
+        r.vad.script = [nil, .speechEnd]
+        r.mic.yield(); r.mic.yield()
+        await r.settle()
+        #expect(r.events.isEmpty && r.vad.processed == 0 && r.vad.resets > 0)
+        r.t = r.t + .milliseconds(200)
+        await r.say("hey orion hi")
+        #expect(r.events == [.command("hey orion hi")])
+    }
+
+    @Test func pauseStopsAndResumeRestarts() async {
+        let r = WLRig()
+        await r.on()
+        r.listener.pause(.asleep)
+        #expect(!r.mic.isStreaming && r.listener.state == .paused)
+        r.listener.resume(.asleep)
+        #expect(r.mic.isStreaming && r.listener.state == .listening)
+    }
+
+    @Test func pauseDuringTranscriptionDropsTheResult() async {
+        let r = WLRig()
+        await r.on()
+        r.stt.hold = true
+        await r.say("hey orion hello")
+        r.listener.pause(.pushToTalk)
+        r.stt.release()
+        await r.settle()
+        #expect(r.events.isEmpty)
+    }
+}
