@@ -307,6 +307,8 @@ In `ChatStoreTests` add `idleClearsTheChosenConversation` (`startNew(id: "s1")`,
   - `ConversationList.sections(_ items: [ConversationSummary], now: Date, calendar: Calendar) -> [(title: String, items: [ConversationSummary])]` (static, pure): "Today", "Yesterday", "Previous 7 days", "Older"; empty sections dropped; `lastActivityAt` parsed with `ISO8601DateFormatter` (`.withInternetDateTime, .withFractionalSeconds`).
   - Probe commands `chat show`, `chat close`, `chat new`, `chat open <index>` (index into `store.conversations`); dump fields `chatOpen`, `sessionId`, `conversations` (titles).
 
+NOTE (after Task 3 review): `store.sessionId` is nil while the brain uses its own current conversation (at launch, after idle), so nothing would be selected. Fix: add `ChatStore.adopt(_ id: String)` (sets `sessionId` only, keeps turns), and in `refreshConversations`, when `store.sessionId == nil` and `store.turns` is not empty, adopt `conversations.first?.id` (the brain's current one is the newest). Test it (`refreshAdoptsTheCurrentConversation`). The sidebar selection is a custom `Binding` whose setter calls `chat.open(id)` (`sessionId` is `private(set)`).
+
 - [ ] **Step 1: Write the failing test** `groupsByDay`: four summaries stamped now, −1 day, −3 days and −30 days (UTC calendar) → section titles `["Today", "Yesterday", "Previous 7 days", "Older"]`, one item each; a list with only "now" items → `["Today"]`.
 - [ ] **Step 2: Run it to see it fail.** Expected: compile error.
 - [ ] **Step 3: Implement the window, views and probe commands.**
