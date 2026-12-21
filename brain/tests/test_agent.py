@@ -360,3 +360,10 @@ async def test_fixed_failure_does_not_taint(make):
     svc, app, _ = make(fake, FakeApp(results=[{"ok": False, "error": "declined"}]))
     await run(svc, "could you get Safari up and running")
     assert not svc._sessions.is_tainted(svc._sessions.current())
+
+
+async def test_fixed_miss_without_details_does_not_taint(make):
+    fake = FakeOllama(tool_replies=[[ToolCall("cancel_timer", {})]], replies=[["No timer."]])
+    svc, app, _ = make(fake, FakeApp(results=[{"ok": False, "error": "no such timer"}]))
+    await run(svc, "could you cancel my timer")
+    assert not svc._sessions.is_tainted(svc._sessions.current())

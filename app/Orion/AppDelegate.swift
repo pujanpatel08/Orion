@@ -88,7 +88,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let timers = Timers()
         timers.onDone = { [weak self] line in
-            _ = ActivationSound.shared.play()
+            // The chime, the line in the popup, and the spoken line.
+            if self?.popup?.isVisible == true { _ = ActivationSound.shared.play() } else { self?.popup?.showForWake() }
+            confirm.announce(line)
             self?.speaker?.enqueue(line)
         }
         let runners: [any ActionRunner] = [

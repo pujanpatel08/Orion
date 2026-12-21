@@ -123,4 +123,16 @@ struct ConfirmationCenterTests {
         #expect(c.clickRun() == true)
         #expect(await t.value == .confirmed)
     }
+
+    @Test func announceShowsALineUnlessACardWaits() async {
+        let c = ConfirmationCenter(timeout: .seconds(60), sleep: { _ in try await Task.sleep(for: .seconds(60)) })
+        c.announce("Your tea timer is done.")
+        #expect(c.notice == "Your tea timer is done.")
+        let t = Task { await c.ask(Self.card(), origin: .typed) }
+        await settle { c.pending != nil }
+        #expect(c.notice == nil)
+        c.announce("Your 1-minute timer is done.")
+        #expect(c.notice == nil)  // the card keeps the space
+        c.cancelAll(); _ = await t.value
+    }
 }

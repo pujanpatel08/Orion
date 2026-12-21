@@ -46,7 +46,7 @@ class OpenUrl(_Args):
 
 
 class FindFiles(_Args):
-    query: str = Field(min_length=1, max_length=200)
+    query: str = Field(default="", max_length=200)  # empty: by kind and age only ("PDFs from this week")
     kind: Literal["any", "pdf", "image", "document", "folder", "app"] = "any"
     modified_within_days: int | None = Field(default=None, ge=1, le=3650)
 

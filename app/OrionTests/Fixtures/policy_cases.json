@@ -404,6 +404,17 @@
   "expect_reason": "ok"
  },
  {
+  "tool": "find_files",
+  "args": {
+   "kind": "pdf",
+   "modified_within_days": 7
+  },
+  "owner_text": "find PDFs I changed this week",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
   "tool": "set_volume",
   "args": {
    "level": 30

@@ -99,9 +99,9 @@ def _nonempty(value: object) -> bool:
     return bool(value)
 
 
-# Error texts the app sends for its own refusals; anything else may carry outside text.
+# Error texts the app sends for its own refusals and misses; anything else may carry outside text.
 FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "paused", "unavailable",
-                "failed", "nothing to undo"}
+                "failed", "nothing to undo", "no such app", "no such file", "no such timer", "too many timers"}
 
 
 async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool = True) -> dict:

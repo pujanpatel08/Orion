@@ -79,6 +79,18 @@ final class ConfirmationCenter {
 
     func cancelAll() { finish(.cancelled) }
 
+    /// Shows a short line in the card area (a finished timer), unless a card is waiting.
+    func announce(_ line: String, for duration: Duration = .seconds(8)) {
+        guard pending == nil else { return }
+        notice = line
+        noticeTimer?.cancel()
+        noticeTimer = Task { [weak self, sleep] in
+            try? await sleep(duration)
+            guard !Task.isCancelled else { return }
+            self?.notice = nil
+        }
+    }
+
     private func timeOut() {
         guard pending != nil else { return }
         let origin = pendingOrigin
