@@ -41,13 +41,15 @@ class SessionStore:
     def __init__(self, conn: sqlite3.Connection, now: Callable[[], datetime]) -> None:
         self._conn = conn
         self._now = now
-        self._tainted: set[str] = set()
 
     def taint(self, session_id: str) -> None:
-        self._tainted.add(session_id)
+        self._conn.execute("INSERT OR IGNORE INTO tainted_sessions(session_id) VALUES (?)", (session_id,))
 
     def is_tainted(self, session_id: str) -> bool:
-        return session_id in self._tainted
+        row = self._conn.execute(
+            "SELECT 1 FROM tainted_sessions WHERE session_id = ?", (session_id,)
+        ).fetchone()
+        return row is not None
 
     def current(self) -> str:
         now = self._now()

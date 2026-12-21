@@ -103,3 +103,17 @@ def test_touch_makes_an_old_session_current(store, clock):
     clock[0] = T0 + timedelta(seconds=120)
     store.touch(a)
     assert store.current() == a and store.exists(a) and not store.exists("nope")
+
+
+def test_taint_survives_a_restart(tmp_path, clock):
+    from orion_brain.db import connect
+
+    path = tmp_path / "t.sqlite"
+    conn = connect(path)
+    a = SessionStore(conn, now=lambda: clock[0])
+    sid = a.new(); a.add(sid, "user", "hi")
+    assert not a.is_tainted(sid)
+    a.taint(sid)
+    conn.close()
+    b = SessionStore(connect(path), now=lambda: clock[0])
+    assert b.is_tainted(sid) and not b.is_tainted("other")

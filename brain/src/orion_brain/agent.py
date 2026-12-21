@@ -12,6 +12,7 @@ from .gate import ModelGate
 from .ollama import Delta, OllamaClient, OllamaError, ToolCall, ToolCalls
 from .persona.stream_filter import SentenceFilter
 from .prompt import CORRECTIVE_NOTE, PrefixHolder, build_messages
+from .router import Fast, route
 from .rpc import Notify
 from .sessions import SessionStore
 from .tools.bridge import ActionBridge
@@ -98,7 +99,7 @@ def _nonempty(value: object) -> bool:
     return bool(value)
 
 
-async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall) -> dict:
+async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool = True) -> dict:
     """Policy, then the app. Returns the content of the tool message."""
     d = decide(call.name, call.arguments, ctx.text, ctx.sessions.is_tainted(ctx.sid), ctx.local)
     if d.tier >= Tier.NEVER or d.args is None:
@@ -106,7 +107,7 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall) -> dict:
         return {"ok": False, "error": "not allowed"}
     spec = REGISTRY[call.name]
     summ = summary(call.name, d.args)
-    if st.calls == 0 and ctx.origin != "typed" and not ctx.emitted:
+    if announce and st.calls == 0 and ctx.origin != "typed" and not ctx.emitted:
         await _emit(ctx, [ON_IT])
     st.calls += 1
     res = await ctx.bridge.run(
@@ -125,7 +126,8 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall) -> dict:
         return out
     result = res.get("result")
     if result is not None:
-        if spec.taints and _nonempty(result):
+        taints = spec.taints or (call.name == "media" and d.args.action == "now_playing")  # type: ignore[attr-defined]
+        if taints and _nonempty(result):
             ctx.sessions.taint(ctx.sid)
             out["untrusted_data"] = result
         else:
@@ -139,9 +141,60 @@ def _tool_call_message(calls: tuple[ToolCall, ...]) -> dict:
             "tool_calls": [{"function": {"name": c.name, "arguments": c.arguments}} for c in calls]}
 
 
+def _left(seconds: int) -> str:
+    n = max(1, int(seconds))
+    if n < 60:
+        return f"{n} second{'' if n == 1 else 's'}"
+    if n < 3600:
+        m = round(n / 60)
+        return f"{m} minute{'' if m == 1 else 's'}"
+    h, m = divmod(round(n / 60), 60)
+    out = f"{h} hour{'' if h == 1 else 's'}"
+    return out + (f" {m} minute{'' if m == 1 else 's'}" if m else "")
+
+
+def _fast_reply(fast: Fast, ok: bool, result: object) -> str:
+    if not ok:
+        return fast.reply_fail
+    res = result if isinstance(result, dict) else {}
+    if fast.tool == "undo_last":
+        return f"Undone: {res['undone']}." if res.get("undone") else "Nothing to undo."
+    if fast.tool == "media" and fast.args.get("action") == "now_playing":
+        track, artist = str(res.get("track") or "").strip(), str(res.get("artist") or "").strip()
+        if not track:
+            return "Nothing's playing."
+        return f"{track} by {artist}." if artist else f"{track}."
+    if fast.tool == "list_timers":
+        timers = res.get("timers") or []
+        if not timers:
+            return "No timers running."
+        t = timers[0] if isinstance(timers[0], dict) else {}
+        label = str(t.get("label") or "Timer")
+        text = f"{label}: {_left(t.get('remaining_seconds') or 1)} left."
+        return text if len(timers) == 1 else f"{text} {len(timers) - 1} more running."
+    return fast.reply_ok
+
+
 async def _try_fast(ctx: TurnCtx) -> bool:
-    """T0 router hook; Task 4 fills this in."""
-    return False
+    """T0: a rule-matched command skips the model. Same policy, same bridge, a fixed reply."""
+    fast = route(ctx.text)
+    if fast is None:
+        return False
+    st = _State()
+    d = decide(fast.tool, fast.args, ctx.text, ctx.sessions.is_tainted(ctx.sid), ctx.local)
+    if d.tier >= Tier.NEVER or d.args is None:
+        log.info("T0 command refused: %s", fast.tool)
+        name = fast.args.get("name")
+        reply = f"I won't quit {name}." if fast.tool == "quit_app" and name else "I can't do that."
+        ok = False
+    else:
+        out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False)
+        ok = bool(out.get("ok"))
+        reply = _fast_reply(fast, ok, out.get("result", out.get("untrusted_data")))
+    await _emit(ctx, [reply])
+    await ctx.notify("chat.done", {"request_id": ctx.rid, "dropped_sentences": 0})
+    ctx.sessions.add(ctx.sid, "assistant", "".join(ctx.emitted), request_id=ctx.rid, source="clock")
+    return True
 
 
 async def run_turn(ctx: TurnCtx) -> None:
