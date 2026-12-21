@@ -171,6 +171,14 @@ struct WakeListenerTests {
         #expect(r.events.last == .command("Hey Orion what time is it"))
     }
 
+    @Test func micEndingTheStreamItselfSaysSo() async {
+        let r = WLRig()
+        await r.on()
+        r.mic.stopStream()
+        await r.settle()
+        #expect(r.listener.state == .paused && r.listener.note == VoiceController.micFailed)
+    }
+
     @Test func bareWakeThenSilenceTimesOut() async {
         let r = WLRig()
         await r.on()

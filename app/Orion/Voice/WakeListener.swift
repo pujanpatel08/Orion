@@ -116,11 +116,23 @@ final class WakeListener {
                 let stream = try mic.startStream()
                 note = note == VoiceController.micFailed ? nil : note
                 state = .listening
+                let gen = generation
                 consumer = Task { [weak self] in
                     for await samples in stream {
                         guard let self, !Task.isCancelled else { return }
                         await self.consume(samples)
                     }
+                    // The mic ended the stream itself (device gone, engine failed to restart):
+                    // say so instead of claiming to listen on a dead mic.
+                    guard let self, !Task.isCancelled, gen == self.generation else { return }
+                    self.generation += 1
+                    self.timerToken += 1
+                    self.questionDeadline = nil
+                    self.buffer.reset()
+                    self.collector.reset()
+                    self.models.vad?.reset()
+                    self.note = VoiceController.micFailed
+                    self.state = .paused
                 }
             } catch {
                 note = VoiceController.micFailed
