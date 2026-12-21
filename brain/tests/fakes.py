@@ -71,8 +71,13 @@ class FakeOllama:
         if path == "/api/chat":
             body = json.loads(request.content)
             json_entry = self._take(self.json_replies) if "format" in body else None
-            # A tool_replies entry (a list of ToolCall) answers a tools request; None falls through to replies.
-            tool_entry = self.tool_replies.pop(0) if body.get("tools") and self.tool_replies else None
+            # A tool_replies entry (a list of ToolCall) answers a streamed tools request; None falls through to
+            # replies. warm() also sends tools but is not streamed, so it must not use up an entry.
+            tool_entry = (
+                self.tool_replies.pop(0)
+                if body.get("tools") and self.tool_replies and body.get("stream", True) and "format" not in body
+                else None
+            )
             stream_entry = (
                 self._take(self.replies)
                 if tool_entry is None and body.get("stream", True) and "format" not in body and body.get("messages")

@@ -142,3 +142,11 @@ async def test_warm_sends_tools():
     fake = FakeOllama()
     await make_client(fake).warm([{"role": "system", "content": "p"}], tools=TOOLS)
     assert fake.chat_bodies()[0]["tools"] == TOOLS
+
+
+async def test_warm_does_not_use_up_a_tool_reply():
+    fake = FakeOllama(tool_replies=[[ToolCall("set_volume", {"level": 30})]])
+    client = make_client(fake)
+    await client.warm([{"role": "system", "content": "p"}], tools=TOOLS)
+    events = [e async for e in client.stream_chat(MSGS, tools=TOOLS)]
+    assert events[0] == ToolCalls((ToolCall("set_volume", {"level": 30}),))
