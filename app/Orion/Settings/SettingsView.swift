@@ -1,21 +1,25 @@
+import AppKit
 import KeyboardShortcuts
+import ServiceManagement
 import SwiftUI
 
 /// Orion's settings: the popup hotkey and opening at login.
 struct SettingsView: View {
     private let canRegister = LoginItem.canRegister(bundleURL: Bundle.main.bundleURL)
-    @State private var openAtLogin = LoginItem.isEnabled
+    // The window is reused, so onAppear runs once: re-read macOS's state whenever Orion or this
+    // window comes forward (the owner may have approved or removed Orion in System Settings).
+    @State private var status = LoginItem.status
     @State private var error: String?
 
     var body: some View {
         Form {
             KeyboardShortcuts.Recorder("Popup hotkey:", name: .togglePopup)
             VStack(alignment: .leading, spacing: 4) {
-                Toggle("Open at login", isOn: Binding(get: { openAtLogin }, set: { set($0) }))
+                Toggle("Open at login", isOn: Binding(get: { status == .enabled }, set: { set($0) }))
                     .disabled(!canRegister)
                 if !canRegister {
                     Text("Install to /Applications to enable.").font(.caption).foregroundStyle(.secondary)
-                } else if LoginItem.needsApproval {
+                } else if status == .requiresApproval {
                     Text("Allow Orion in System Settings > General > Login Items.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -25,8 +29,12 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 420)
         .fixedSize(horizontal: false, vertical: true)
-        .onAppear { openAtLogin = LoginItem.isEnabled }
+        .onAppear { refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in refresh() }
     }
+
+    private func refresh() { status = LoginItem.status }
 
     private func set(_ on: Bool) {
         do {
@@ -35,6 +43,6 @@ struct SettingsView: View {
         } catch {
             self.error = (error as? LoginItemError)?.errorDescription ?? "Couldn't change the login item."
         }
-        openAtLogin = LoginItem.isEnabled
+        refresh()
     }
 }

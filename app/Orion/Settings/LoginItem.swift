@@ -18,18 +18,29 @@ enum LoginItem {
         return path == installedPath
     }
 
-    static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
+    static var status: SMAppService.Status { SMAppService.mainApp.status }
 
-    /// True when macOS needs the owner to allow Orion in System Settings > General > Login Items.
-    static var needsApproval: Bool { SMAppService.mainApp.status == .requiresApproval }
+    static var isEnabled: Bool { status == .enabled }
+
+    enum Action: Equatable { case register, unregister, none }
+
+    /// What a toggle to `on` must do from `status`. Unregistering an item that isn't registered
+    /// throws, so a toggle that is already off in macOS (removed in System Settings) does nothing.
+    static func action(on: Bool, status: SMAppService.Status) -> Action {
+        if on { return status == .enabled ? .none : .register }
+        return status == .enabled || status == .requiresApproval ? .unregister : .none
+    }
 
     static func setEnabled(_ on: Bool) throws {
         guard canRegister(bundleURL: Bundle.main.bundleURL) else { throw LoginItemError.notInstalled }
-        if on {
+        switch action(on: on, status: status) {
+        case .register:
             try SMAppService.mainApp.register()
-            if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
-        } else {
+            if status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        case .unregister:
             try SMAppService.mainApp.unregister()
+        case .none:
+            break
         }
     }
 }
