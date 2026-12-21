@@ -183,7 +183,7 @@ async def test_unexpected_failure_still_ends_the_turn(svc, monkeypatch):
 
 
 async def test_send_continues_the_given_session(svc):
-    service, rec, conn = svc(FakeOllama(replies=[["March is mild."]]))
+    service, rec, conn = svc(fake := FakeOllama(replies=[["March is mild."]]))
     store = service._sessions
     old = store.current(); store.add(old, "user", "plan Lisbon"); store.add(old, "assistant", "Sure.")
     other = store.new()
@@ -193,6 +193,8 @@ async def test_send_continues_the_given_session(svc):
     rows = conn.execute("select session_id, role from messages order by id").fetchall()
     assert [(r[0], r[1]) for r in rows[-2:]] == [(old, "user"), (old, "assistant")]
     assert store.current() == old and other != old
+    sent = [m["content"] for m in fake.chat_bodies()[-1]["messages"]]
+    assert "plan Lisbon" in sent and "Sure." in sent  # the model saw that conversation's history
 
 
 async def test_send_to_unknown_session_is_rejected(svc):
