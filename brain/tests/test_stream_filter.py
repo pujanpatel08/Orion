@@ -67,3 +67,18 @@ def test_jab_clause_is_cut_and_the_answer_kept():
 def test_jab_with_no_answer_is_dropped():
     f = SentenceFilter()
     assert f.feed("You really are stuck on this one. ") == [] and f.dropped == 1
+
+
+def test_claim_without_tool_is_dropped():
+    f = SentenceFilter()
+    assert f.feed("I've set a timer for five minutes. Enjoy. ") == ["Enjoy."] and f.dropped == 1
+
+
+def test_claim_with_successful_tool_passes():
+    f = SentenceFilter(actions_done=["Start a 5 minutes timer"])
+    assert f.feed("I've set a timer for five minutes. ") == ["I've set a timer for five minutes."]
+
+
+def test_claim_unrelated_to_the_tool_is_still_dropped():
+    f = SentenceFilter(actions_done=["Set volume to 30"])
+    assert f.feed("I've set a reminder for you. ") == [] and f.dropped == 1

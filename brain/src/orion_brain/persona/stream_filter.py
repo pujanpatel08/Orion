@@ -48,8 +48,9 @@ def split_sentences(text: str) -> list[str]:
 
 
 class SentenceFilter:
-    def __init__(self, grounding: str = "") -> None:
+    def __init__(self, grounding: str = "", actions_done: list[str] | tuple[str, ...] = ()) -> None:
         self.grounding = grounding
+        self.actions_done = actions_done
         self.emitted = 0
         self.dropped = 0
         self._buf = ""
@@ -60,7 +61,7 @@ class SentenceFilter:
             s = plain_text(strip_opener(s.strip()))
             if not s:
                 continue
-            hits = check(s, self.grounding)
+            hits = check(s, self.grounding, self.actions_done)
             if hits.any():
                 head = _cut_jab(s) if hits.snark and not (hits.banned or hits.action or hits.tool or hits.memory) else None
                 if head:

@@ -23,6 +23,7 @@ from .prompt import PrefixHolder
 from .rpc import INVALID_PARAMS, Dispatcher, RpcError
 from .sessions import SessionStore
 from .tokens import estimate_tokens
+from .tools.bridge import ActionBridge
 from .tools.registry import ollama_tools
 from .watchdog import Watchdog
 
@@ -64,13 +65,16 @@ class Brain:
         self.sessions = SessionStore(self.conn, _now)
         self.prefix = PrefixHolder()
         self.watchdog = Watchdog(client=self.client, notify=self.hub.notify, gate=self.gate, prefix=self.prefix)
+        self.bridge = ActionBridge(self.hub.notify)
         self.chat = ChatService(client=self.client, sessions=self.sessions, prefix=self.prefix, gate=self.gate,
-                                notify=self.hub.notify, tz=hs.tz, now=_now)
+                                notify=self.hub.notify, tz=hs.tz, now=_now, tools=ollama_tools(),
+                                bridge=self.bridge)
         self.importer = ImportRunner(conn=self.conn, client=self.client, facts=self.facts, gate=self.gate,
                                      notify=self.hub.notify, imports_dir=imports, now=_now)
         self.dispatcher = Dispatcher({
             "chat.send": self.chat.send,
             "chat.cancel": self.chat.cancel,
+            "action.result": self.bridge.result,
             "chat.sessions.list": self._sessions_list,
             "chat.session.get": self._session_get,
             "chat.session.new": self._session_new,

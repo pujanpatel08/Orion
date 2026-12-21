@@ -41,6 +41,13 @@ class SessionStore:
     def __init__(self, conn: sqlite3.Connection, now: Callable[[], datetime]) -> None:
         self._conn = conn
         self._now = now
+        self._tainted: set[str] = set()
+
+    def taint(self, session_id: str) -> None:
+        self._tainted.add(session_id)
+
+    def is_tainted(self, session_id: str) -> bool:
+        return session_id in self._tainted
 
     def current(self) -> str:
         now = self._now()
@@ -88,7 +95,8 @@ class SessionStore:
         if not self.exists(session_id):
             return None
         rows = self._conn.execute(
-            "SELECT role, content, created_at FROM messages WHERE session_id = ? ORDER BY id", (session_id,)
+            "SELECT role, content, created_at FROM messages WHERE session_id = ? "
+            "AND NOT (role = 'assistant' AND content LIKE '[action] %') ORDER BY id", (session_id,)
         ).fetchall()
         return [StoredMsg(r["role"], r["content"], r["created_at"]) for r in rows]
 
@@ -102,6 +110,10 @@ class SessionStore:
         source: str | None = None,
         dropped: int = 0,
     ) -> None:
+        if role == "action":
+            # stored as an assistant line (the table allows two roles and three sources, and installed
+            # databases keep that schema); get() hides lines starting "[action] " from the chat window
+            role, source = "assistant", "llm"
         stamp = iso(self._now())
         self._conn.execute(
             "INSERT INTO messages(session_id, role, content, created_at, request_id, source, dropped_sentences) "

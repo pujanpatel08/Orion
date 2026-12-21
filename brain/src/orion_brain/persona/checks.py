@@ -150,7 +150,20 @@ _SENT_BREAK_RE = re.compile(r"[.!?]+\s+")
 _QUESTION_LEAD_RE = re.compile(r"\b(?:should|shall|do|can|could|would|may)\s+$", re.I)
 
 
-def check(reply: str, grounding: str = "") -> Hits:
+_CLAIM_SKIP = frozenset("that this with your have from into been what when then than them they".split())
+
+
+def _claim_keys(text: str) -> set[str]:
+    return {w[:4] for w in _words(text) if len(w) >= 4 and w not in _CLAIM_SKIP}
+
+
+def backs_claim(sentence: str, actions_done) -> bool:
+    """True when a tool really ran this turn and the sentence shares a content word with its summary."""
+    keys = _claim_keys(sentence)
+    return any(keys & _claim_keys(a) for a in actions_done)
+
+
+def check(reply: str, grounding: str = "", actions_done=()) -> Hits:
     t = normalize(reply)
     banned = [m.group(0) for m in BANNED_RE.finditer(t)]
     action = [m.group(0) for m in ACTION_RE.finditer(t)
@@ -159,6 +172,8 @@ def check(reply: str, grounding: str = "") -> Hits:
     tool = [m.group(0) for m in TOOL_RE.finditer(t)
             if not has_neg_before(t, m.start()) and not re.search(NEG, m.group(0), re.I)
             and not _QUESTION_LEAD_RE.search(t[max(0, m.start() - 20):m.start()])]
+    if tool and actions_done and backs_claim(t, actions_done):
+        tool = []  # a tool call that succeeded this turn backs the claim
     memory = []
     # sentence breaks found once and groundedness cached per sentence, so a long reply full of
     # hits stays linear instead of re-scanning the text and the grounding for every hit

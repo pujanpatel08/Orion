@@ -4,29 +4,31 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import Callable
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from .clock import answer_clock
 from .gate import ModelGate
-from .ollama import Delta, OllamaClient, OllamaError  # ToolCalls are handled by the agent loop (Task 3)
-from .persona.stream_filter import SentenceFilter
-from .prompt import CORRECTIVE_NOTE, PrefixHolder, build_messages
+from .agent import CHAT_NUM_PREDICT as CHAT_NUM_PREDICT
+from .agent import CHAT_TEMPERATURE as CHAT_TEMPERATURE
+from .agent import FALLBACK_REPLY as FALLBACK_REPLY
+from .agent import TurnCtx, run_turn
+from .ollama import OllamaClient, OllamaError
+from .prompt import PrefixHolder
 from .rpc import INVALID_PARAMS, Deferred, Notify, RpcError
 from .sessions import SessionStore
+from .tools.bridge import ActionBridge
 
 log = logging.getLogger("orion_brain.chat")
 
-CHAT_TEMPERATURE = 0.7
-CHAT_NUM_PREDICT = 400
 MAX_INPUT_CHARS = 20_000
 FIRST_TOKEN_TIMEOUT_S = 30.0
 MODEL_DOWN_MESSAGE = "My model isn't responding yet. Give it a few seconds and try again."
 TOO_LONG_MESSAGE = "That's too long for one message. Keep it under 20,000 characters."
 EMPTY_MESSAGE = "Say something first."
 GONE_MESSAGE = "That conversation is gone."
-FALLBACK_REPLY = "I lost my train of thought there. Try me again?"
+ORIGINS = ("typed", "push_to_talk", "wake")
 
 
 class ChatService:
@@ -42,7 +44,9 @@ class ChatService:
         now: Callable[[], datetime],
         first_token_timeout: float = FIRST_TOKEN_TIMEOUT_S,
         tools: list[dict] | None = None,
+        bridge: ActionBridge | None = None,
     ) -> None:
+        self._bridge = bridge or ActionBridge(notify)
         self._tools = tools
         self._client = client
         self._sessions = sessions
@@ -69,12 +73,15 @@ class ChatService:
             raise RpcError(INVALID_PARAMS, "Invalid params")
         if session_id is not None and not self._sessions.exists(session_id):
             raise RpcError(INVALID_PARAMS, GONE_MESSAGE)
+        origin = params.get("origin", "typed")
+        if origin not in ORIGINS:
+            raise RpcError(INVALID_PARAMS, "Invalid params")
         await self._cancel_running()
         rid = uuid.uuid4().hex
         self._rid = rid
 
         def start() -> None:
-            self._task = asyncio.get_running_loop().create_task(self._run(rid, text, session_id))
+            self._task = asyncio.get_running_loop().create_task(self._run(rid, text, session_id, origin))
 
         return Deferred({"request_id": rid}, after=start)
 
@@ -83,6 +90,7 @@ class ChatService:
         task = self._task
         if task is None or task.done() or rid != self._rid:
             return {"ok": False}
+        await self._bridge.cancel_all(rid)
         task.cancel()
         await self._wait(task)
         return {"ok": True}
@@ -103,32 +111,11 @@ class ChatService:
     async def _cancel_running(self) -> None:
         task = self._task
         if task is not None and not task.done():
+            await self._bridge.cancel_all()
             task.cancel()
             await self._wait(task)
 
-    async def _stream(self, messages: list[dict]) -> AsyncIterator[str]:
-        stream = self._client.stream_chat(
-            messages, tools=self._tools, temperature=CHAT_TEMPERATURE, num_predict=CHAT_NUM_PREDICT
-        ).__aiter__()
-        first = True
-        try:
-            while True:
-                try:
-                    if first:
-                        item = await asyncio.wait_for(stream.__anext__(), self._first_token_timeout)
-                    else:
-                        item = await stream.__anext__()
-                except StopAsyncIteration:
-                    return
-                except TimeoutError as e:
-                    raise OllamaError("first token timeout") from e
-                if isinstance(item, Delta):
-                    first = False
-                    yield item.text
-        finally:
-            await stream.aclose()
-
-    async def _run(self, rid: str, text: str, session_id: str | None = None) -> None:
+    async def _run(self, rid: str, text: str, session_id: str | None = None, origin: str = "typed") -> None:
         emitted: list[str] = []
         sid: str | None = None
         try:
@@ -144,34 +131,11 @@ class ChatService:
                 await self._notify("chat.done", {"request_id": rid, "dropped_sentences": 0})
                 self._sessions.add(sid, "assistant", clock, request_id=rid, source="clock")
                 return
-            grounding = "\n".join([self._prefix.card, *(m.content for m in history), text])
-            dropped = 0
-            async with self._gate.chat():
-                for note in (None, CORRECTIVE_NOTE):
-                    flt = SentenceFilter(grounding)
-                    messages = build_messages(
-                        self._prefix.text, history, text, local, self._tz, corrective_note=note
-                    )
-
-                    async def emit(sentences: list[str]) -> None:
-                        for s in sentences:
-                            piece = s if not emitted else " " + s
-                            emitted.append(piece)
-                            await self._notify("chat.delta", {"request_id": rid, "text": piece})
-
-                    async for delta in self._stream(messages):
-                        await emit(flt.feed(delta))
-                    await emit(flt.finish())
-                    dropped += flt.dropped
-                    if emitted:
-                        break
-            source = "llm"
-            if not emitted:
-                source = "fallback"
-                emitted.append(FALLBACK_REPLY)
-                await self._notify("chat.delta", {"request_id": rid, "text": FALLBACK_REPLY})
-            await self._notify("chat.done", {"request_id": rid, "dropped_sentences": dropped})
-            self._sessions.add(sid, "assistant", "".join(emitted), request_id=rid, source=source, dropped=dropped)
+            await run_turn(TurnCtx(
+                rid=rid, sid=sid, text=text, origin=origin, history=history, prefix=self._prefix, local=local,
+                tz=self._tz, client=self._client, gate=self._gate, sessions=self._sessions, bridge=self._bridge,
+                notify=self._notify, tools=self._tools, first_token_timeout=self._first_token_timeout,
+                emitted=emitted))
         except OllamaError:
             log.warning("model unavailable for request %s", rid)
             await self._notify("chat.error", {"request_id": rid, "message": MODEL_DOWN_MESSAGE})
