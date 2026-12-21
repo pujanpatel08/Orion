@@ -21,10 +21,23 @@ private nonisolated final class SampleBox: @unchecked Sendable {
     func take() -> [Float] { lock.withLock { let s = samples; samples = []; return s } }
 }
 
-final class MicCapture: AudioInput {
+enum MicError: Error { case busy }
+
+/// Hands-free listening: a continuous 16 kHz mono Float32 stream, never alongside recording.
+protocol StreamingAudioInput: AudioInput {
+    var isStreaming: Bool { get }
+    func startStream() throws -> AsyncStream<[Float]>
+    func stopStream()
+}
+
+final class MicCapture: StreamingAudioInput {
     private let engine = AVAudioEngine()
     private let box = SampleBox()
     private var running = false
+    private var streamContinuation: AsyncStream<[Float]>.Continuation?
+    private var configObserver: NSObjectProtocol?
+
+    var isStreaming: Bool { streamContinuation != nil }
 
     var permission: MicPermission {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
@@ -39,6 +52,7 @@ final class MicCapture: AudioInput {
     }
 
     func start() throws {
+        guard !isStreaming else { throw MicError.busy }
         guard !running else { return }
         box.reset()
         let input = engine.inputNode
@@ -65,6 +79,66 @@ final class MicCapture: AudioInput {
             guard let ch = buffer.floatChannelData, buffer.frameLength > 0 else { return }
             let mono = Array(UnsafeBufferPointer(start: ch[0], count: Int(buffer.frameLength)))
             box.append(TranscriptCleanup.resampleTo16k(mono, from: rate))
+        }
+    }
+
+    func startStream() throws -> AsyncStream<[Float]> {
+        guard !running else { throw MicError.busy }
+        if let existing = streamContinuation { existing.finish(); streamContinuation = nil }
+        let (stream, continuation) = AsyncStream<[Float]>.makeStream(bufferingPolicy: .bufferingNewest(64))
+        let input = engine.inputNode
+        // Voice processing ducks other apps' audio, so the stream never uses it.
+        try? input.setVoiceProcessingEnabled(false)
+        installStreamTap(continuation)
+        engine.prepare()
+        do {
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            continuation.finish()
+            throw error
+        }
+        streamContinuation = continuation
+        configObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.restartStream() }
+        }
+        return stream
+    }
+
+    private func installStreamTap(_ continuation: AsyncStream<[Float]>.Continuation) {
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        input.installTap(onBus: 0, bufferSize: 4096, format: format,
+                         block: Self.makeStreamTap(continuation: continuation, rate: format.sampleRate))
+    }
+
+    /// The input device changed under a running stream: rebuild the tap on the same stream.
+    private func restartStream() {
+        guard let continuation = streamContinuation else { return }
+        engine.inputNode.removeTap(onBus: 0)
+        installStreamTap(continuation)
+        engine.prepare()
+        do { try engine.start() } catch { stopStream() }
+    }
+
+    func stopStream() {
+        guard let continuation = streamContinuation else { return }
+        if let o = configObserver { NotificationCenter.default.removeObserver(o); configObserver = nil }
+        engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        continuation.finish()
+        streamContinuation = nil
+    }
+
+    private nonisolated static func makeStreamTap(
+        continuation: AsyncStream<[Float]>.Continuation, rate: Double
+    ) -> AVAudioNodeTapBlock {
+        { buffer, _ in
+            guard let ch = buffer.floatChannelData, buffer.frameLength > 0 else { return }
+            let mono = Array(UnsafeBufferPointer(start: ch[0], count: Int(buffer.frameLength)))
+            continuation.yield(TranscriptCleanup.resampleTo16k(mono, from: rate))
         }
     }
 
