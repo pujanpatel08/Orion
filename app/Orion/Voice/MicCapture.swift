@@ -84,12 +84,13 @@ final class MicCapture: StreamingAudioInput {
 
     func startStream() throws -> AsyncStream<[Float]> {
         guard !running else { throw MicError.busy }
-        if let existing = streamContinuation { existing.finish(); streamContinuation = nil }
+        // A second tap on bus 0 is an uncatchable AVAudioEngine exception: end the old stream first.
+        if isStreaming { stopStream() }
         let (stream, continuation) = AsyncStream<[Float]>.makeStream(bufferingPolicy: .bufferingNewest(64))
         let input = engine.inputNode
         // Voice processing ducks other apps' audio, so the stream never uses it.
         try? input.setVoiceProcessingEnabled(false)
-        installStreamTap(continuation)
+        guard installStreamTap(continuation) else { continuation.finish(); throw NoInputDevice() }
         engine.prepare()
         do {
             try engine.start()
@@ -107,18 +108,23 @@ final class MicCapture: StreamingAudioInput {
         return stream
     }
 
-    private func installStreamTap(_ continuation: AsyncStream<[Float]>.Continuation) {
+    private struct NoInputDevice: Error {}
+
+    /// False when there is no usable input: a tap with a zero-rate or zero-channel format raises an Objective-C exception.
+    private func installStreamTap(_ continuation: AsyncStream<[Float]>.Continuation) -> Bool {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { return false }
         input.installTap(onBus: 0, bufferSize: 4096, format: format,
                          block: Self.makeStreamTap(continuation: continuation, rate: format.sampleRate))
+        return true
     }
 
     /// The input device changed under a running stream: rebuild the tap on the same stream.
     private func restartStream() {
         guard let continuation = streamContinuation else { return }
         engine.inputNode.removeTap(onBus: 0)
-        installStreamTap(continuation)
+        guard installStreamTap(continuation) else { stopStream(); return }
         engine.prepare()
         do { try engine.start() } catch { stopStream() }
     }
