@@ -4,7 +4,22 @@ import Testing
 
 private final class VCSTT: SpeechToText {
     var text = ""
-    func transcribe(_ samples16k: [Float]) async throws -> String { text }
+    var hold = false
+    private var gate: CheckedContinuation<Void, Never>?
+    func transcribe(_ samples16k: [Float]) async throws -> String {
+        if hold { await withCheckedContinuation { gate = $0 } }
+        return text
+    }
+    func release() { hold = false; gate?.resume(); gate = nil }
+}
+private final class VCVAD: VoiceActivity {
+    var script: [VadEventKind?] = []
+    func reset() {}
+    func process(_ chunk: [Float]) async throws -> VadEventKind? { script.isEmpty ? nil : script.removeFirst() }
+}
+private struct VCVadLoader: VadLoader {
+    let vad: VCVAD
+    func load(dir: URL) async throws -> any VoiceActivity { vad }
 }
 private final class VCTTS: TextToSpeech {
     private(set) var sentences: [String] = []
@@ -23,13 +38,34 @@ private final class VCOutput: AudioOutput {
     func stopNow() { log.append("stop") }
     func release() { let w = waiting; waiting = []; w.forEach { $0.resume() } }
 }
-private final class VCMic: AudioInput {
+private final class VCMic: StreamingAudioInput {
     var permission: MicPermission = .granted
     var starts = 0, stops = 0
     var output: VCOutput?
+    private(set) var isStreaming = false
+    private(set) var log: [String] = []
+    private var continuation: AsyncStream<[Float]>.Continuation?
     func requestPermission() async -> Bool { permission == .granted }
-    func start() throws { starts += 1; output?.log.append("mic.start") }
-    func stop() -> [Float] { stops += 1; return [0.1, 0.2] }
+    func start() throws {
+        // Record mode and the stream never both own the mic.
+        precondition(!isStreaming, "start while streaming")
+        starts += 1; output?.log.append("mic.start"); log.append("start")
+    }
+    func stop() -> [Float] { stops += 1; log.append("stop"); return [0.1, 0.2] }
+    func startStream() throws -> AsyncStream<[Float]> {
+        log.append("startStream")
+        isStreaming = true
+        let (s, c) = AsyncStream<[Float]>.makeStream()
+        continuation = c
+        return s
+    }
+    func stopStream() {
+        log.append("stopStream")
+        isStreaming = false
+        continuation?.finish(); continuation = nil
+    }
+    func clearLog() { log = [] }
+    func yield() { continuation?.yield([Float](repeating: 0.1, count: 4096)) }
 }
 private struct VCLoader: VoiceLoader {
     let stt: VCSTT, tts: VCTTS
@@ -49,16 +85,27 @@ private struct Rig {
     var chat: ChatController
     var voice: VoiceController
     let latency = VoiceLatency(log: { _ in })
+    let vad = VCVAD()
+    var wake: WakeListener?
+    let popupCounter = Counter()
+    final class Counter { var n = 0 }
 
-    init(stall: Bool = false, ready: Bool = true, setting: SpeakReplies = .voiceTurns) async {
+    init(stall: Bool = false, ready: Bool = true, setting: SpeakReplies = .voiceTurns, withWake: Bool = false) async {
         brain.replies["chat.send"] = .success(#"{"request_id":"r1"}"#)
         brain.replies["chat.cancel"] = .success(#"{"ok":true}"#)
         mic.output = out
-        models = VoiceModels(dir: URL(filePath: "/tmp/orion-vc-test"), loader: VCLoader(stt: stt, tts: tts, stall: stall))
+        models = VoiceModels(dir: URL(filePath: "/tmp/orion-vc-test"), loader: VCLoader(stt: stt, tts: tts, stall: stall),
+                             vadLoader: VCVadLoader(vad: vad))
         speaker = Speaker(tts: tts, output: out)
         chat = ChatController(brain: brain, store: store, speaker: speaker, speakSetting: { setting })
-        voice = VoiceController(mic: mic, models: models, speaker: speaker, store: store, chat: chat, latency: latency)
+        let sp = speaker
+        let w: WakeListener? = withWake ? WakeListener(mic: mic, models: models, isSpeaking: { sp.isSpeaking }) : nil
+        wake = w
+        let counter = popupCounter
+        voice = VoiceController(mic: mic, models: models, speaker: speaker, store: store, chat: chat, latency: latency,
+                                wake: w, showPopup: { counter.n += 1 })
         if ready { await models.warm() }
+        if let w { await w.setEnabled(true) }
     }
 }
 
@@ -174,5 +221,89 @@ struct VoiceControllerTests {
         r.store.input = "hi"; await r.chat.submit()
         await reply(r, "Hello there.")
         #expect(r.tts.sentences == ["Hello there."])
+    }
+
+    // MARK: - Wake turns
+
+    @Test func pushToTalkPausesTheStreamFirst() async {
+        let r = await Rig(withWake: true)
+        #expect(r.mic.isStreaming)
+        r.mic.clearLog()
+        await r.voice.begin()
+        #expect(r.mic.log == ["stopStream", "start"])
+        r.stt.text = "what is the time"
+        await r.voice.end()
+        #expect(r.mic.log == ["stopStream", "start", "stop", "startStream"])
+    }
+
+    @Test func pushToTalkDuringWakeTranscriptionDropsTheWake() async {
+        let r = await Rig(withWake: true)
+        r.stt.text = "hey orion what time is it"
+        r.stt.hold = true
+        r.vad.script = [.speechStart, nil, .speechEnd]
+        for _ in 0..<3 { r.mic.yield() }
+        await settle { false }
+        await r.voice.begin()
+        #expect(r.voice.state == .listening)
+        r.stt.release()
+        await settle { false }
+        #expect(!r.brain.calls.contains { $0.method == "chat.send" })
+        #expect(r.voice.state == .listening)
+    }
+
+    @Test func commandWakeIsAVoiceTurn() async {
+        let r = await Rig()
+        await r.voice.handleWake(.command("Hey Orion, is 91 prime"), endedAt: .now)
+        #expect(r.brain.calls.last?.method == "chat.send")
+        #expect(r.brain.calls.last?.params == #"{"text":"Hey Orion, is 91 prime"}"#)
+        #expect(r.store.origin == .voice)
+        #expect(r.popupCounter.n == 1)
+        #expect(r.latency.last?.kind == .wake)
+    }
+
+    @Test func bareWakeWaitsThenQuestionSends() async {
+        let r = await Rig()
+        await r.voice.handleWake(.bare, endedAt: .now)
+        #expect(r.voice.state == .wakeListening)
+        #expect(!r.brain.calls.contains { $0.method == "chat.send" })
+        await r.voice.handleWake(.question("is 91 prime"), endedAt: .now)
+        #expect(r.brain.calls.last?.method == "chat.send")
+        #expect(r.brain.calls.last?.params == #"{"text":"is 91 prime"}"#)
+        #expect(r.voice.state == .idle)
+    }
+
+    @Test func bareWakeTimeoutIsSilent() async {
+        let r = await Rig()
+        await r.voice.handleWake(.bare, endedAt: .now)
+        await r.voice.handleWake(.questionTimedOut, endedAt: .now)
+        #expect(r.voice.state == .idle && r.voice.note == nil)
+        #expect(r.brain.calls.isEmpty)
+    }
+
+    @Test func wakeDuringAStreamingReplyStopsTheOldOne() async {
+        let r = await Rig()
+        r.store.input = "hi"; await r.chat.submit(origin: .voice)
+        r.chat.handle(.chatDelta(requestId: "r1", text: "One."))
+        await settle { r.out.log.contains("play") }
+        r.brain.replies["chat.send"] = .success(#"{"request_id":"r2"}"#)
+        await r.voice.handleWake(.command("Hey Orion, what now"), endedAt: .now)
+        #expect(r.out.log.contains("stop"))
+        #expect(r.brain.calls.map(\.method) == ["chat.send", "chat.cancel", "chat.send"])
+        r.chat.handle(.chatDelta(requestId: "r1", text: " Two."))
+        try? await Task.sleep(for: .milliseconds(30))
+        #expect(r.tts.sentences == ["One."])
+    }
+
+    @Test func bareWakeMutesTheOldReply() async {
+        let r = await Rig()
+        r.store.input = "hi"; await r.chat.submit(origin: .voice)
+        r.chat.handle(.chatDelta(requestId: "r1", text: "One."))
+        await settle { r.out.log.contains("play") }
+        await r.voice.handleWake(.bare, endedAt: .now)
+        #expect(r.out.log.contains("stop"))
+        r.chat.handle(.chatDelta(requestId: "r1", text: " Two."))
+        r.chat.handle(.chatDone(requestId: "r1", droppedSentences: 0))
+        try? await Task.sleep(for: .milliseconds(30))
+        #expect(r.tts.sentences == ["One."])
     }
 }

@@ -67,15 +67,17 @@ private struct MicButton: View {
     @State private var pressing = false
     @State private var pulse = false
 
+    private var isListening: Bool { voice.state == .listening || voice.state == .wakeListening }
+
     var body: some View {
         ZStack {
             if voice.state == .transcribing {
                 ProgressView().controlSize(.small)
             } else {
-                Image(systemName: voice.state == .listening ? "mic.fill" : "mic")
-                    .foregroundStyle(voice.state == .listening ? Color.red : Color.primary)
+                Image(systemName: isListening ? "mic.fill" : "mic")
+                    .foregroundStyle(isListening ? Color.red : Color.primary)
             }
-            if voice.state == .listening {
+            if isListening {
                 Circle().stroke(Color.red, lineWidth: 2)
                     .frame(width: 26, height: 26)
                     .scaleEffect(pulse ? 1.25 : 0.9)

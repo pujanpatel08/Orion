@@ -76,6 +76,11 @@ final class PopupPresenter {
         if chime { ActivationSound.shared.play() }
     }
 
+    /// A wake opens the popup with the chime, or leaves an open one alone.
+    func showForWake() {
+        if !panel.isVisible { show(chime: true) }
+    }
+
     func hide() { panel.orderOut(nil) }
 
     var isVisible: Bool { panel.isVisible }

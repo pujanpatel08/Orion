@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-enum VoiceState: Equatable { case idle, listening, transcribing, unavailable }
+enum VoiceState: Equatable { case idle, listening, transcribing, unavailable, wakeListening }
 
 /// Push-to-talk: hold to record, release to transcribe and send as a voice turn.
 @Observable
@@ -15,6 +15,8 @@ final class VoiceController {
     @ObservationIgnored private let store: ChatStore
     @ObservationIgnored private let chat: ChatController
     @ObservationIgnored private let latency: VoiceLatency?
+    @ObservationIgnored private let wake: WakeListener?
+    @ObservationIgnored private let showPopup: () -> Void
     @ObservationIgnored private var pendingBegin: Task<Void, Never>?
 
     static let notHeard = "Didn't catch that."
@@ -22,13 +24,15 @@ final class VoiceController {
     static let micFailed = "Orion can't use the microphone right now."
 
     init(mic: any AudioInput, models: VoiceModels, speaker: Speaker, store: ChatStore, chat: ChatController,
-         latency: VoiceLatency? = nil) {
+         latency: VoiceLatency? = nil, wake: WakeListener? = nil, showPopup: @escaping () -> Void = {}) {
         self.mic = mic
         self.models = models
         self.speaker = speaker
         self.store = store
         self.chat = chat
         self.latency = latency
+        self.wake = wake
+        self.showPopup = showPopup
     }
 
     func begin() async {
@@ -38,6 +42,10 @@ final class VoiceController {
     }
 
     private func performBegin() async {
+        if state == .wakeListening {
+            wake?.cancelQuestion()
+            state = .idle
+        }
         guard state == .idle || state == .unavailable else { return }
         note = nil
         speaker.stop()
@@ -50,10 +58,12 @@ final class VoiceController {
         var permission = mic.permission
         if permission == .undetermined { permission = await mic.requestPermission() ? .granted : .denied }
         guard permission == .granted else { note = Self.denied; state = .unavailable; return }
+        wake?.pause(.pushToTalk)
         do {
             try mic.start()
             state = .listening
         } catch {
+            wake?.resume(.pushToTalk)
             note = Self.micFailed
             state = .idle
         }
@@ -64,6 +74,7 @@ final class VoiceController {
         guard state == .listening else { return }
         latency?.endOfSpeech(.pushToTalk, at: .now)
         let samples = mic.stop()
+        wake?.resume(.pushToTalk)
         state = .transcribing
         defer { state = .idle }
         var text = ""
@@ -74,5 +85,26 @@ final class VoiceController {
         latency?.transcriptReady(at: .now)
         store.input = text
         await chat.submit(origin: .voice)
+    }
+
+    /// A wake from the listener: "Hey Orion" with a command, a bare wake, or the question after one.
+    func handleWake(_ e: WakeEvent, endedAt: ContinuousClock.Instant) async {
+        switch e {
+        case .bare:
+            speaker.stop()
+            chat.muteActiveReply()
+            note = nil
+            showPopup()
+            state = .wakeListening
+        case .command(let t), .question(let t):
+            latency?.endOfSpeech(.wake, at: endedAt)
+            latency?.transcriptReady(at: .now)
+            showPopup()
+            store.input = t
+            await chat.submit(origin: .voice)
+            if state == .wakeListening { state = .idle }
+        case .questionTimedOut:
+            if state == .wakeListening { state = .idle }
+        }
     }
 }
