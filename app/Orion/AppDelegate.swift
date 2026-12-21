@@ -8,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let settingsWindow = SettingsWindow()
     let voiceModels = VoiceModels(dir: OrionPaths.current.voiceDir, loader: FluidLoader())
     private var wake: WakeListener?
+    private(set) var hands: Hands?
+    private var chatStore: ChatStore?
     private var systemPauses: SystemPauses?
     #if DEBUG
     private var debugProbe: DebugProbe?
@@ -22,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { _ = ActivationSound.shared.play() }
         }
         setUpPopup()
+        setUpHands()
         setUpImports()
         DockPresence.shared.start()
         Task { @MainActor in await controller.launch() }
@@ -29,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpPopup() {
         let store = ChatStore()
+        chatStore = store
         let latency = VoiceLatency()
         let player = AudioPlayer()
         player.onPlayStart = { [latency] in latency.firstAudio(at: .now) }
@@ -59,6 +63,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         if let popup { debugProbe = DebugProbe(popup: popup, store: store, chat: chat, chatWindow: window) { [controller] in controller.statusLine } }
         debugProbe?.attachVoice(voiceModels, controller: voice, speaker: speaker, latency: latency, wake: wake, mic: mic)
+        #endif
+    }
+
+    /// The executor for the brain's action requests. Runners are added by the action groups.
+    private func setUpHands() {
+        guard let store = chatStore else { return }
+        let client = controller.client
+        let paths = OrionPaths.current
+        try? paths.ensureDirectories()
+        let confirm = ConfirmationCenter()
+        let undo = UndoJournal(file: paths.auditDir.appending(path: "undo.json"), limit: 20)
+        guard let audit = try? AuditLog(dir: paths.auditDir, head: KeychainChainHead()) else {
+            controller.actionHandler = { n in
+                guard case .actionRun(let r) = n else { return }
+                Task { _ = try? await client.call("action.result", ActionResultParams(callId: r.callId, ok: false, error: "unavailable"), as: OkResult.self) }
+            }
+            return
+        }
+        let executor = Executor(
+            brain: client, runners: [], confirm: confirm, audit: audit, undo: undo,
+            activeTurn: { [weak store] in
+                guard let store, let text = store.turns.last(where: { $0.role == .user })?.text else { return nil }
+                return (text, store.origin)
+            },
+            paused: { UserDefaults.standard.bool(forKey: Hands.pausedKey) })
+        hands = Hands(executor: executor, confirm: confirm, audit: audit, undo: undo)
+        controller.actionHandler = { n in
+            switch n {
+            case .actionRun(let r): Task { await executor.handle(r) }
+            case .actionCancel(let id): executor.cancel(callId: id)
+            default: break
+            }
+        }
+        #if DEBUG
+        debugProbe?.attachHands(hands)
         #endif
     }
 

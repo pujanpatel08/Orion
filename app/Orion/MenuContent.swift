@@ -8,6 +8,7 @@ struct MenuContent: View {
     let openChat: () -> Void
     let windows: () -> MemoryWindows?
     let openSettings: () -> Void
+    @AppStorage(Hands.pausedKey) private var actionsPaused = false
 
     var body: some View {
         Text(controller.statusLine)
@@ -29,6 +30,7 @@ struct MenuContent: View {
         }
         Button("Review pending memories (\(controller.review.rows.count))…") { windows()?.showReview() }
         Divider()
+        Toggle("Pause actions", isOn: $actionsPaused)
         Button("Settings…", action: openSettings)
             .keyboardShortcut(",")
         Button("Quit Orion") { NSApplication.shared.terminate(nil) }

@@ -12,6 +12,7 @@ final class AppController {
     private(set) var status: StatusResult?
     private(set) var warnings: [String] = []
     @ObservationIgnored var chatHandler: ((BrainNotification) -> Void)?
+    @ObservationIgnored var actionHandler: ((BrainNotification) -> Void)?
     @ObservationIgnored var importHandler: ((BrainNotification) -> Void)?
     @ObservationIgnored var connectionLostHandlers: [() -> Void] = []
     /// Called after each successful (re)connect to the brain.
@@ -113,6 +114,8 @@ final class AppController {
             chatHandler?(n)
         case .importProgress, .importDone, .importError:
             importHandler?(n)
+        case .actionRun, .actionCancel:
+            actionHandler?(n)
         case .unknown:
             break
         }

@@ -1,0 +1,49 @@
+import Testing
+import Foundation
+@testable import Orion
+
+@MainActor @Suite struct UndoJournalTests {
+    static func file() -> URL {
+        FileManager.default.temporaryDirectory.appending(path: "orion-undo-\(UUID().uuidString)/undo.json")
+    }
+    static func rec(_ id: String, _ kind: UndoRecord.Kind = .restoreVolume) -> UndoRecord {
+        UndoRecord(id: id, summary: "undo \(id)", kind: kind, payload: .object(["n": .string(id)]))
+    }
+
+    @Test func keepsTheNewestTwenty() {
+        let j = UndoJournal(file: Self.file(), limit: 20)
+        for n in 0..<25 { j.push(Self.rec("\(n)")) }
+        #expect(j.records.count == 20)
+        #expect(j.records.first?.id == "5" && j.records.last?.id == "24")
+    }
+
+    @Test func persistsAt0600AndReloads() throws {
+        let f = Self.file()
+        let j = UndoJournal(file: f, limit: 20)
+        j.push(Self.rec("a"))
+        #expect(((try FileManager.default.attributesOfItem(atPath: f.path)[.posixPermissions]) as? Int) == 0o600)
+        #expect(UndoJournal(file: f, limit: 20).records.map(\.id) == ["a"])
+    }
+
+    @Test func popInvertsNewestAndReturnsItsSummary() async {
+        let j = UndoJournal(file: Self.file(), limit: 20)
+        j.push(Self.rec("a")); j.push(Self.rec("b"))
+        let runner = FakeRunner(tools: [])
+        let s = await j.popAndInvert(using: [runner])
+        #expect(s == "undo b")
+        #expect(runner.inverted.map(\.id) == ["b"])
+        #expect(j.records.map(\.id) == ["a"])
+    }
+
+    @Test func emptyJournalReturnsNil() async {
+        let j = UndoJournal(file: Self.file(), limit: 20)
+        #expect(await j.popAndInvert(using: [FakeRunner(tools: [])]) == nil)
+    }
+
+    @Test func unhandledKindStaysInTheJournal() async {
+        let j = UndoJournal(file: Self.file(), limit: 20)
+        j.push(Self.rec("a", .deleteEvent))
+        #expect(await j.popAndInvert(using: [FakeRunner(tools: [])]) == nil)
+        #expect(j.records.count == 1)
+    }
+}

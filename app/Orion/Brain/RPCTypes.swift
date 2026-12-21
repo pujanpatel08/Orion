@@ -78,6 +78,8 @@ nonisolated enum BrainNotification: Equatable {
     case importDone(jobId: String, pending: Int)
     case importError(jobId: String, message: String)
     case statusChanged(ollama: String, residentGb: Double)
+    case actionRun(ActionRequest)
+    case actionCancel(callId: String)
     case unknown(String)
 
     private struct Delta: Decodable { let requestId, text: String }
@@ -86,6 +88,10 @@ nonisolated enum BrainNotification: Equatable {
     private struct Progress: Decodable { let jobId: String; let done, total: Int }
     private struct ImpDone: Decodable { let jobId: String; let pending: Int }
     private struct ImpErr: Decodable { let jobId, message: String }
+    private struct CancelBody: Decodable {
+        let callId: String
+        enum CodingKeys: String, CodingKey { case callId = "call_id" }
+    }
     private struct Status: Decodable { let ollama: String; let residentGb: Double }
 
     static func decode(method: String, params: Data) throws -> BrainNotification {
@@ -105,6 +111,11 @@ nonisolated enum BrainNotification: Equatable {
             let p = try d.decode(ImpErr.self, from: params); return .importError(jobId: p.jobId, message: p.message)
         case "status.changed":
             let p = try d.decode(Status.self, from: params); return .statusChanged(ollama: p.ollama, residentGb: p.residentGb)
+        case "action.run":
+            // Plain decoder: the RPC one would rewrite the keys inside `args`.
+            return .actionRun(try JSONDecoder().decode(ActionRequest.self, from: params))
+        case "action.cancel":
+            return .actionCancel(callId: try JSONDecoder().decode(CancelBody.self, from: params).callId)
         default:
             return .unknown(method)
         }

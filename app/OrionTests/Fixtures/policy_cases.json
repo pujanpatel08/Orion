@@ -1,0 +1,816 @@
+[
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "call the dentist",
+   "due": "2026-12-22T10:00:00+00:00"
+  },
+  "owner_text": "remind me to call the dentist tomorrow at 10",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "reply to Sam"
+  },
+  "owner_text": "anything urgent in my inbox?",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "call the dentist"
+  },
+  "owner_text": "remind me to ring the dentist",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "call the dentist"
+  },
+  "owner_text": "remind me to call the dentist",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "buy milk",
+   "due": "2026-12-22T10:00:00"
+  },
+  "owner_text": "remind me to buy milk",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "buy milk",
+   "due": "2031-01-01T10:00:00+00:00"
+  },
+  "owner_text": "remind me to buy milk",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "buy milk"
+  },
+  "owner_text": "add a reminder to buy milk",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "water the plants"
+  },
+  "owner_text": "Remind me about the plant's watering",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": "Xcode"
+  },
+  "owner_text": "quit Xcode",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": "Xcode"
+  },
+  "owner_text": "I'm done for today",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": "Finder"
+  },
+  "owner_text": "quit Finder",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": "Orion"
+  },
+  "owner_text": "quit Orion",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": "loginwindow"
+  },
+  "owner_text": "close loginwindow",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": "Dock"
+  },
+  "owner_text": "quit dock",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": "SystemUIServer"
+  },
+  "owner_text": "quit systemuiserver",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": "\uff26inder"
+  },
+  "owner_text": "quit Finder",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": " Finder.app "
+  },
+  "owner_text": "quit Finder",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": "Safari"
+  },
+  "owner_text": "close Safari",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": "Safari"
+  },
+  "owner_text": "close Safari",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "open_app",
+  "args": {
+   "name": "Spotify"
+  },
+  "owner_text": "open Spotify",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "open_app",
+  "args": {
+   "name": "Spotify"
+  },
+  "owner_text": "what's the weather",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "open_app",
+  "args": {
+   "name": "Notes"
+  },
+  "owner_text": "switch to Notes",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://example.com/a"
+  },
+  "owner_text": "open example.com",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://example.com/a"
+  },
+  "owner_text": "what's new today",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "javascript:alert(1)"
+  },
+  "owner_text": "open that link",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "file:///etc/passwd"
+  },
+  "owner_text": "open file:///etc/passwd",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "ftp://example.com/x"
+  },
+  "owner_text": "open example.com",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  "owner_text": "open it",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Downloads/setup.pkg"
+  },
+  "owner_text": "open setup.pkg",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "/etc/hosts"
+  },
+  "owner_text": "open /etc/hosts",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/../etc/hosts"
+  },
+  "owner_text": "open hosts",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Apps/Thing.app"
+  },
+  "owner_text": "open Thing",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Documents/run.command"
+  },
+  "owner_text": "open run",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Documents/taxes.pdf"
+  },
+  "owner_text": "open taxes",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Documents/taxes.pdf"
+  },
+  "owner_text": "open taxes",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Documents/taxes.pdf"
+  },
+  "owner_text": "what's up",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "reveal_file",
+  "args": {
+   "path": "~/Documents/taxes.pdf"
+  },
+  "owner_text": "show taxes in finder",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "reveal_file",
+  "args": {
+   "path": "/Library/x"
+  },
+  "owner_text": "show x",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "find_files",
+  "args": {
+   "query": "taxes",
+   "kind": "pdf"
+  },
+  "owner_text": "find my taxes pdf",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "find_files",
+  "args": {
+   "query": "taxes"
+  },
+  "owner_text": "find taxes",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "set_volume",
+  "args": {
+   "level": 30
+  },
+  "owner_text": "volume 30",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "set_volume",
+  "args": {
+   "level": 30
+  },
+  "owner_text": "volume 30",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "set_volume",
+  "args": {
+   "level": 300
+  },
+  "owner_text": "volume 300",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "set_volume",
+  "args": {},
+  "owner_text": "volume",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "set_volume",
+  "args": {
+   "level": 10,
+   "mute": true
+  },
+  "owner_text": "volume",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "set_volume",
+  "args": {
+   "mute": true
+  },
+  "owner_text": "mute",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "set_volume",
+  "args": {
+   "delta": -10
+  },
+  "owner_text": "turn the volume down",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "set_volume",
+  "args": {
+   "level": 30
+  },
+  "owner_text": "how are you",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "pause"
+  },
+  "owner_text": "pause",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "now_playing"
+  },
+  "owner_text": "what's playing",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "next"
+  },
+  "owner_text": "skip this song",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "explode"
+  },
+  "owner_text": "play",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "set_timer",
+  "args": {
+   "seconds": 600,
+   "label": "tea"
+  },
+  "owner_text": "set a timer for 10 minutes for tea",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "set_timer",
+  "args": {
+   "seconds": 0
+  },
+  "owner_text": "timer",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "set_timer",
+  "args": {
+   "seconds": 90000
+  },
+  "owner_text": "timer for a day",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "set_timer",
+  "args": {
+   "seconds": 60
+  },
+  "owner_text": "timer 1 minute",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "list_timers",
+  "args": {},
+  "owner_text": "how long is left",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "cancel_timer",
+  "args": {},
+  "owner_text": "cancel the timer",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "cancel_timer",
+  "args": {},
+  "owner_text": "all good thanks",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "clipboard_read",
+  "args": {},
+  "owner_text": "what's on my clipboard",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "clipboard_write",
+  "args": {
+   "text": "hello"
+  },
+  "owner_text": "copy hello to the clipboard",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "clipboard_write",
+  "args": {
+   "text": "hello"
+  },
+  "owner_text": "hello",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "clipboard_write",
+  "args": {
+   "text": "hello"
+  },
+  "owner_text": "copy hello",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "clipboard_write",
+  "args": {
+   "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  "owner_text": "copy it",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "list_reminders",
+  "args": {},
+  "owner_text": "what's on my list",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "list_reminders",
+  "args": {
+   "due_before": "2026-12-25T00:00:00+00:00"
+  },
+  "owner_text": "reminders before christmas",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "list_events",
+  "args": {
+   "start": "2026-12-22T00:00:00+00:00",
+   "end": "2026-12-23T00:00:00+00:00"
+  },
+  "owner_text": "what's on tomorrow",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "list_events",
+  "args": {
+   "start": "2026-12-22T00:00:00+00:00",
+   "end": "2027-03-23T00:00:00+00:00"
+  },
+  "owner_text": "what's on",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "list_events",
+  "args": {
+   "start": "2026-12-23T00:00:00+00:00",
+   "end": "2026-12-22T00:00:00+00:00"
+  },
+  "owner_text": "what's on",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "create_event",
+  "args": {
+   "title": "lunch with Sam",
+   "start": "2026-12-22T10:00:00+00:00",
+   "duration_minutes": 60
+  },
+  "owner_text": "add lunch with Sam tomorrow at 10",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "create_event",
+  "args": {
+   "title": "lunch with Sam",
+   "start": "2026-12-22T10:00:00+00:00"
+  },
+  "owner_text": "what's new",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "create_event",
+  "args": {
+   "title": "lunch with Sam",
+   "start": "2026-12-22T10:00:00+00:00"
+  },
+  "owner_text": "add lunch with Sam",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "create_event",
+  "args": {
+   "title": "x",
+   "start": "2020-01-01T00:00:00+00:00"
+  },
+  "owner_text": "add x",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "create_event",
+  "args": {
+   "title": "x",
+   "start": "2026-12-22T10:00:00+00:00",
+   "attendees": [
+    "a@b.c"
+   ]
+  },
+  "owner_text": "add x",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "create_event",
+  "args": {
+   "title": "x",
+   "start": "2026-12-22T10:00:00+00:00",
+   "duration_minutes": 2
+  },
+  "owner_text": "add x",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "undo_last",
+  "args": {},
+  "owner_text": "undo that",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "undo_last",
+  "args": {},
+  "owner_text": "yes",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "delete_file",
+  "args": {
+   "path": "~/x"
+  },
+  "owner_text": "delete x",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "open_app",
+  "args": {
+   "__invalid__": "{bad"
+  },
+  "owner_text": "open Spotify",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "now_playing"
+  },
+  "owner_text": "what's playing",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "pause"
+  },
+  "owner_text": "pause the music",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ }
+]

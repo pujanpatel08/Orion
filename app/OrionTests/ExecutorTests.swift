@@ -1,0 +1,179 @@
+import Testing
+import Foundation
+@testable import Orion
+
+final class FakeRunner: ActionRunner {
+    let tools: Set<String>
+    var ran: [ActionRequest] = []
+    var outcome: RunOutcome
+    var inverted: [UndoRecord] = []
+    init(tools: Set<String>, outcome: RunOutcome = RunOutcome(result: .object(["done": .bool(true)]), undo: nil)) {
+        self.tools = tools
+        self.outcome = outcome
+    }
+    func run(_ req: ActionRequest) async throws -> RunOutcome { ran.append(req); return outcome }
+    var undoKinds: Set<UndoRecord.Kind> { [.restoreVolume, .cancelTimer] }
+    func invert(_ record: UndoRecord) async throws { inverted.append(record) }
+}
+
+@MainActor
+final class ExecRig {
+    let brain = FakeBrain()
+    let runner: FakeRunner
+    let confirm = ConfirmationCenter(timeout: .seconds(5))
+    let audit: AuditLog
+    let undo: UndoJournal
+    let dir: URL
+    var turn: (text: String, origin: ChatStore.TurnOrigin)? = ("what's the weather", .typed)
+    var paused = false
+    var executor: Executor!
+
+    init(runner: FakeRunner = FakeRunner(tools: ["quit_app", "open_url", "set_volume", "open_app", "set_timer", "find_files", "list_reminders"])) throws {
+        dir = FileManager.default.temporaryDirectory.appending(path: "orion-exec-\(UUID().uuidString)", directoryHint: .isDirectory)
+        self.runner = runner
+        audit = try AuditLog(dir: dir.appending(path: "audit"), head: MemoryChainHead())
+        undo = UndoJournal(file: dir.appending(path: "undo.json"), limit: 20)
+        brain.replies["action.result"] = .success(#"{"ok":true}"#)
+        executor = Executor(brain: brain, runners: [runner], confirm: confirm, audit: audit, undo: undo,
+                            activeTurn: { [unowned self] in self.turn }, paused: { [unowned self] in self.paused })
+    }
+
+    func req(_ tool: String, _ args: [String: JSONValue], tier: ActionTier = .auto, tainted: Bool = false, id: String = "c1") -> ActionRequest {
+        ActionRequest(callId: id, requestId: "r1", tool: tool, args: .object(args), tier: tier, reason: "named", summary: "Do \(tool)", tainted: tainted)
+    }
+
+    var results: [[String: Any]] {
+        brain.calls.filter { $0.method == "action.result" }.compactMap {
+            try? JSONSerialization.jsonObject(with: Data($0.params.utf8)) as? [String: Any]
+        }
+    }
+
+    func auditEvents() -> [String] {
+        let text = (try? String(contentsOf: audit.fileURL, encoding: .utf8)) ?? ""
+        return text.split(separator: "\n").compactMap {
+            (try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any])?["event"] as? String
+        }
+    }
+
+    func waitForPending() async {
+        for _ in 0..<200 where confirm.pending == nil { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+}
+
+@MainActor @Suite struct ExecutorTests {
+    @Test func brainCannotLowerTier() async throws {
+        let rig = try ExecRig()
+        let req = rig.req("quit_app", ["name": .string("Xcode")], tier: .auto)
+        let task = Task { await rig.executor.handle(req) }
+        await rig.waitForPending()
+        #expect(rig.confirm.pending?.callId == "c1")
+        #expect(rig.runner.ran.isEmpty)
+        rig.confirm.click(.yes)
+        await task.value
+        #expect(rig.runner.ran.count == 1)
+    }
+
+    @Test func executorRefusesNeverEvenIfBrainSaysAuto() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("open file:///etc/hosts", .typed)
+        await rig.executor.handle(rig.req("open_url", ["url": .string("file:///etc/hosts")], tier: .auto))
+        #expect(rig.runner.ran.isEmpty)
+        #expect(rig.confirm.pending == nil)
+        #expect(rig.results.first?["ok"] as? Bool == false)
+        #expect(rig.results.first?["error"] as? String == "not allowed")
+        #expect(rig.auditEvents().contains("refused"))
+    }
+
+    @Test func pausedRefusesEverything() async throws {
+        let rig = try ExecRig()
+        rig.paused = true
+        rig.turn = ("quit Xcode", .typed)
+        await rig.executor.handle(rig.req("quit_app", ["name": .string("Xcode")]))
+        #expect(rig.runner.ran.isEmpty)
+        #expect(rig.results.first?["ok"] as? Bool == false)
+        #expect(rig.results.first?["error"] as? String == "paused")
+        #expect(rig.auditEvents().contains("refused"))
+    }
+
+    @Test func declinedCardDoesNotRun() async throws {
+        let rig = try ExecRig()
+        let task = Task { await rig.executor.handle(rig.req("quit_app", ["name": .string("Xcode")])) }
+        await rig.waitForPending()
+        rig.confirm.click(.no)
+        await task.value
+        #expect(rig.runner.ran.isEmpty)
+        #expect(rig.results.first?["error"] as? String == "declined")
+    }
+
+    @Test func autoRunsAndRecordsUndo() async throws {
+        let undoRec = UndoRecord(id: "u1", summary: "Set volume back to 20", kind: .restoreVolume, payload: .object(["level": .number(20)]))
+        let rig = try ExecRig(runner: FakeRunner(tools: ["set_volume"], outcome: RunOutcome(result: .object(["level": .number(40)]), undo: undoRec)))
+        rig.turn = ("volume 40", .typed)
+        await rig.executor.handle(rig.req("set_volume", ["level": .number(40)]))
+        #expect(rig.runner.ran.count == 1)
+        #expect(rig.confirm.pending == nil)
+        #expect(rig.results.first?["ok"] as? Bool == true)
+        #expect(rig.results.first?["undo_id"] as? String == "u1")
+        #expect(rig.undo.records.map(\.id) == ["u1"])
+        #expect(rig.auditEvents() == ["requested", "ran"])
+        #expect(rig.executor.lastAction?.tool == "set_volume" && rig.executor.lastAction?.outcome == "ran")
+    }
+
+    @Test func undoLastInvertsNewest() async throws {
+        let rig = try ExecRig()
+        rig.undo.push(UndoRecord(id: "a", summary: "old", kind: .cancelTimer, payload: .null))
+        rig.undo.push(UndoRecord(id: "b", summary: "Set volume back to 20", kind: .restoreVolume, payload: .null))
+        rig.turn = ("undo that", .typed)
+        await rig.executor.handle(rig.req("undo_last", [:]))
+        #expect(rig.runner.inverted.map(\.id) == ["b"])
+        #expect(rig.undo.records.map(\.id) == ["a"])
+        #expect(rig.results.first?["ok"] as? Bool == true)
+    }
+
+    @Test func undoWithNothingSaysSo() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("undo that", .typed)
+        await rig.executor.handle(rig.req("undo_last", [:]))
+        #expect(rig.results.first?["ok"] as? Bool == false)
+        #expect(rig.results.first?["error"] as? String == "nothing to undo")
+    }
+
+    @Test func taintedFlagFromBrainRaisesToConfirm() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("quit Xcode", .typed)
+        let task = Task { await rig.executor.handle(rig.req("quit_app", ["name": .string("Xcode")], tainted: true)) }
+        await rig.waitForPending()
+        #expect(rig.confirm.pending != nil)
+        rig.confirm.click(.no)
+        await task.value
+    }
+
+    @Test func nonEmptyTaintingReadTaintsLaterCallsInTheTurn() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("find my taxes then quit Xcode", .typed)
+        rig.runner.outcome = RunOutcome(result: .object(["files": .array([.string("~/a.pdf")])]), undo: nil)
+        await rig.executor.handle(rig.req("find_files", ["query": .string("taxes")], id: "c1"))
+        #expect(rig.confirm.pending == nil)
+        let task = Task { await rig.executor.handle(rig.req("quit_app", ["name": .string("Xcode")], id: "c2")) }
+        await rig.waitForPending()
+        #expect(rig.confirm.pending?.callId == "c2")
+        rig.confirm.click(.no)
+        await task.value
+    }
+
+    @Test func emptyTaintingReadDoesNotTaint() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("find my taxes then quit Xcode", .typed)
+        rig.runner.outcome = RunOutcome(result: .object(["files": .array([])]), undo: nil)
+        await rig.executor.handle(rig.req("find_files", ["query": .string("taxes")], id: "c1"))
+        await rig.executor.handle(rig.req("quit_app", ["name": .string("Xcode")], id: "c2"))
+        #expect(rig.runner.ran.count == 2)
+    }
+
+    @Test func missingRunnerFailsCleanly() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("set a timer for 5 minutes", .typed)
+        await rig.executor.handle(rig.req("clipboard_read", [:]))
+        #expect(rig.results.first?["ok"] as? Bool == false)
+    }
+}

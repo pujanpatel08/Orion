@@ -12,7 +12,7 @@ import Darwin
 /// can't write into this user's Application Support can't drive it. Commands: `show`,
 /// `hide`, `ask <text>`, `stop`, `dump`, and for imports `import <kind> <path>`,
 /// `review show|save|close`, `review keep|drop <row>`, `review edit <row> <text>` (rows count
-/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`, `voice begin|end`, `wake on|off`, `wake feed [path]`. After each, the state is written to `state.json`.
+/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`, `voice begin|end`, `wake on|off`, `wake feed [path]`, `actions pause|resume`. After each, the state is written to `state.json`.
 final class DebugProbe {
     static let name = Notification.Name("dev.pujanpatel08.orion.debug.command")
 
@@ -30,6 +30,8 @@ final class DebugProbe {
     private var settings: SettingsWindow?
     private var voiceModels: VoiceModels?
 
+    private var hands: Hands?
+    func attachHands(_ h: Hands?) { hands = h }
     func attachSettings(_ s: SettingsWindow) { settings = s }
     private var voice: VoiceController?
     private var speaker: Speaker?
@@ -122,6 +124,8 @@ final class DebugProbe {
         case let c where c.hasPrefix("wake feed"):
             let path = c.dropFirst(9).trimmingCharacters(in: .whitespaces)
             (mic as? FileMic)?.feed(path.isEmpty ? nil : URL(filePath: path))
+        case "actions pause": UserDefaults.standard.set(true, forKey: Hands.pausedKey)
+        case "actions resume": UserDefaults.standard.set(false, forKey: Hands.pausedKey)
         case "settings show": settings?.show()
         case "settings close": settings?.close()
         case let c where c.hasPrefix("review "):
@@ -166,6 +170,11 @@ final class DebugProbe {
             "reviewOpen": windows?.reviewIsOpen ?? false,
             "review": (review?.rows ?? []).map { ["category": $0.fact.category, "text": $0.text, "keep": $0.keep,
                                                   "warning": $0.fact.warning ?? ""] as [String: Any] },
+            "lastAction": hands?.executor.lastAction.map { ["tool": $0.tool, "tier": $0.tier, "outcome": $0.outcome] } ?? [String: String](),
+            "auditCount": hands?.audit.count ?? 0,
+            "auditOK": hands?.audit.verify() ?? false,
+            "pendingConfirm": hands?.confirm.pending?.summary ?? "",
+            "actionsPaused": UserDefaults.standard.bool(forKey: Hands.pausedKey),
             "probeError": lastProbeError ?? "",
             "chatOpen": chatWindow.isOpen,
             "sessionId": store.sessionId ?? "",

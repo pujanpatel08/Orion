@@ -1,0 +1,331 @@
+import Foundation
+
+nonisolated struct FileFacts: Equatable, Sendable {
+    var resolvedPath: String?
+    var isExecutable: Bool
+}
+
+/// The app's own copy of the brain's policy (brain/src/orion_brain/tools/policy.py). The cases
+/// in policy_cases.json run against both. The app may only raise a tier, never lower one.
+nonisolated enum ActionPolicy {
+    // MARK: - Public
+
+    static func decide(tool: String, args: JSONValue, ownerText: String, tainted: Bool, now: Date,
+                       fileInfo: (String) -> FileFacts = realFileInfo) -> (ActionTier, String) {
+        guard let spec = specs[tool] else { return (.never, "invalid") }
+        guard Validator.validate(tool: tool, args: args, now: now) else { return (.never, "invalid") }
+        if let bad = neverReason(tool, args, fileInfo: fileInfo) { _ = bad; return (.never, "never") }
+        let sideEffect = spec.sideEffect && !(tool == "media" && args["action"]?.string == "now_playing")
+        if !sideEffect { return (.auto, "ok") }
+        if tainted { return (.confirm, "tainted") }
+        if named(spec, args, ownerText) { return (.auto, "named") }
+        return (.confirm, "not_named")
+    }
+
+    static func effective(brain: ActionRequest, app: ActionTier) -> ActionTier { max(brain.tier, app) }
+
+    /// Tools whose non-empty results taint the session.
+    static func taints(tool: String, args: JSONValue) -> Bool {
+        if tool == "media" { return args["action"]?.string == "now_playing" }
+        return specs[tool]?.taints ?? false
+    }
+
+    static func realFileInfo(_ path: String) -> FileFacts {
+        let url = URL(filePath: path)
+        let resolved = url.resolvingSymlinksInPath().path
+        var isDir: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: resolved, isDirectory: &isDir)
+        let exec = exists && (isDir.boolValue
+            ? resolved.lowercased().hasSuffix(".app")
+            : FileManager.default.isExecutableFile(atPath: resolved))
+        return FileFacts(resolvedPath: resolved, isExecutable: exec)
+    }
+
+    // MARK: - Table
+
+    struct Spec {
+        let sideEffect: Bool
+        let taints: Bool
+        let named: [String]
+        let verbs: [String]
+    }
+
+    static let specs: [String: Spec] = [
+        "open_app": Spec(sideEffect: true, taints: false, named: ["name"], verbs: ["open", "launch", "start", "switch", "go"]),
+        "quit_app": Spec(sideEffect: true, taints: false, named: ["name"], verbs: ["quit", "close", "exit"]),
+        "open_url": Spec(sideEffect: true, taints: false, named: ["url"],
+                         verbs: ["open", "go", "visit", "show", "pull", "launch", "load"]),
+        "find_files": Spec(sideEffect: false, taints: true, named: [], verbs: []),
+        "open_file": Spec(sideEffect: true, taints: false, named: ["path"], verbs: ["open", "show", "launch", "pull", "load"]),
+        "reveal_file": Spec(sideEffect: true, taints: false, named: ["path"], verbs: ["reveal", "show", "find", "open"]),
+        "set_volume": Spec(sideEffect: true, taints: false, named: [],
+                           verbs: ["volume", "louder", "quieter", "mute", "unmute", "up", "down", "turn", "lower", "raise"]),
+        "media": Spec(sideEffect: true, taints: false, named: [],
+                      verbs: ["play", "pause", "next", "skip", "previous", "resume", "playing", "song", "track", "music"]),
+        "set_timer": Spec(sideEffect: true, taints: false, named: [], verbs: ["timer", "countdown"]),
+        "list_timers": Spec(sideEffect: false, taints: false, named: [], verbs: []),
+        "cancel_timer": Spec(sideEffect: true, taints: false, named: [], verbs: ["cancel", "stop", "clear", "kill", "delete"]),
+        "clipboard_read": Spec(sideEffect: false, taints: true, named: [], verbs: []),
+        "clipboard_write": Spec(sideEffect: true, taints: false, named: [], verbs: ["copy", "clipboard"]),
+        "list_reminders": Spec(sideEffect: false, taints: true, named: [], verbs: []),
+        "create_reminder": Spec(sideEffect: true, taints: false, named: ["title"],
+                                verbs: ["remind", "reminder", "add", "create", "put", "set"]),
+        "list_events": Spec(sideEffect: false, taints: true, named: [], verbs: []),
+        "create_event": Spec(sideEffect: true, taints: false, named: ["title"],
+                             verbs: ["add", "create", "schedule", "put", "book", "event", "meeting", "calendar"]),
+        "undo_last": Spec(sideEffect: true, taints: false, named: [], verbs: ["undo"]),
+    ]
+
+    static let execSuffixes: Set<String> = [".app", ".command", ".sh", ".tool", ".pkg", ".dmg", ".workflow", ".scpt",
+                                            ".terminal", ".webloc", ".jar", ".py"]
+    static let protectedApps: Set<String> = ["orion", "finder", "loginwindow", "dock", "systemuiserver", "system ui server"]
+    static let stopwords: Set<String> = ["a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", "and", "please",
+                                         "can", "you", "could", "would", "i", "it", "that", "this", "some", "up", "app"]
+
+    // MARK: - Never
+
+    private static func neverReason(_ tool: String, _ args: JSONValue, fileInfo: (String) -> FileFacts) -> String? {
+        switch tool {
+        case "open_url":
+            let scheme = URLBits.parse((args["url"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)).scheme
+            if scheme != "http" && scheme != "https" { return "url scheme not allowed" }
+        case "open_file", "reveal_file":
+            let path = args["path"]?.string ?? ""
+            if !underHome(path) { return "path outside the home folder" }
+            if tool == "open_file" {
+                let parts = normpath(expanduser(path)).split(separator: "/").map(String.init)
+                if parts.contains(where: { execSuffixes.contains(suffix($0)) }) { return "executable file" }
+            }
+            let expanded = normpath(expanduser(path))
+            let facts = fileInfo(expanded)
+            if let resolved = facts.resolvedPath {
+                let r = normpath(expanduser(resolved))
+                if r != expanded && !(underHome(r) || underResolvedHome(r)) { return "path outside the home folder" }
+            }
+            if tool == "open_file" && facts.isExecutable { return "executable file" }
+        case "quit_app":
+            var n = normalize(args["name"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if n.hasSuffix(".app") { n = String(n.dropLast(4)) }
+            if protectedApps.contains(n) { return "protected app" }
+        default: break
+        }
+        return nil
+    }
+
+    // MARK: - Named
+
+    private static func named(_ spec: Spec, _ args: JSONValue, _ ownerText: String) -> Bool {
+        let owner = Set(words(ownerText))
+        if !spec.verbs.isEmpty && !spec.verbs.contains(where: { owner.contains(fold($0)) }) { return false }
+        for field in spec.named {
+            guard var value = args[field]?.string, !value.isEmpty else { continue }
+            if field == "url" {
+                var host = URLBits.parse(value.trimmingCharacters(in: .whitespacesAndNewlines)).host ?? ""
+                if host.hasPrefix("www.") { host = String(host.dropFirst(4)) }
+                let label = host.split(separator: ".", omittingEmptySubsequences: false).first.map(String.init) ?? ""
+                let ot = normalize(ownerText).lowercased()
+                if host.isEmpty || !(ot.contains(host) || (!label.isEmpty && owner.contains(label))) { return false }
+                continue
+            }
+            if field == "path" { value = stem(of: value) }
+            let need = words(value).filter { !stopwords.contains($0) }
+            if !need.allSatisfy({ owner.contains($0) }) { return false }
+        }
+        return true
+    }
+
+    // MARK: - Text helpers (ports of persona.checks.normalize and the brain's word folding)
+
+    static func normalize(_ text: String) -> String {
+        var s = text.precomposedStringWithCompatibilityMapping
+        for (a, b) in [("\u{2018}", "'"), ("\u{2019}", "'"), ("\u{201C}", "\""), ("\u{201D}", "\"")] {
+            s = s.replacingOccurrences(of: a, with: b)
+        }
+        var out = ""
+        var inSpace = false
+        for ch in s {
+            if ch.isWhitespace {
+                if !inSpace { out.append(" ") }
+                inSpace = true
+            } else {
+                out.append(ch); inSpace = false
+            }
+        }
+        return out
+    }
+
+    static func fold(_ w: String) -> String {
+        w.unicodeScalars.count > 3 && w.hasSuffix("s") && !w.hasSuffix("ss") ? String(w.dropLast()) : w
+    }
+
+    static func words(_ text: String) -> [String] {
+        let s = normalize(text).lowercased().replacingOccurrences(of: "'s", with: "").replacingOccurrences(of: "'", with: "")
+        var out: [String] = []
+        var cur = ""
+        for u in s.unicodeScalars {
+            if (u.value >= 97 && u.value <= 122) || (u.value >= 48 && u.value <= 57) {
+                cur.unicodeScalars.append(u)
+            } else if !cur.isEmpty {
+                out.append(fold(cur)); cur = ""
+            }
+        }
+        if !cur.isEmpty { out.append(fold(cur)) }
+        return out
+    }
+
+    // MARK: - Paths (posixpath semantics)
+
+    static var home: String { normpath(FileManager.default.homeDirectoryForCurrentUser.path) }
+    static var resolvedHome: String { normpath(URL(filePath: home).resolvingSymlinksInPath().path) }
+
+    static func expanduser(_ p: String) -> String {
+        if p == "~" { return home }
+        if p.hasPrefix("~/") { return home + String(p.dropFirst(1)) }
+        return p
+    }
+
+    static func normpath(_ p: String) -> String {
+        if p.isEmpty { return "." }
+        var initial = p.hasPrefix("/") ? 1 : 0
+        if p.hasPrefix("//") && !p.hasPrefix("///") { initial = 2 }
+        var out: [String] = []
+        for comp in p.split(separator: "/", omittingEmptySubsequences: true).map(String.init) {
+            if comp == "." { continue }
+            if comp != ".." || (initial == 0 && out.isEmpty) || (out.last == "..") { out.append(comp) }
+            else if !out.isEmpty { out.removeLast() }
+        }
+        let r = String(repeating: "/", count: initial) + out.joined(separator: "/")
+        return r.isEmpty ? "." : r
+    }
+
+    static func underHome(_ p: String) -> Bool { under(p, home) }
+    static func underResolvedHome(_ p: String) -> Bool { under(p, resolvedHome) }
+
+    private static func under(_ p: String, _ h: String) -> Bool {
+        let n = normpath(expanduser(p))
+        return n.hasPrefix("/") && (n == h || n.hasPrefix(h + "/"))
+    }
+
+    /// pathlib's `.suffix` of a single path component.
+    static func suffix(_ name: String) -> String {
+        guard let i = name.lastIndex(of: "."), i != name.startIndex, name.index(after: i) != name.endIndex else { return "" }
+        return String(name[i...]).lowercased()
+    }
+
+    /// pathlib's `PurePosixPath(p).stem`.
+    static func stem(of p: String) -> String {
+        guard let name = p.split(separator: "/").last.map(String.init) else { return "" }
+        guard let i = name.lastIndex(of: "."), i != name.startIndex, name.index(after: i) != name.endIndex else { return name }
+        return String(name[..<i])
+    }
+}
+
+/// Just enough of urllib.parse.urlparse: the scheme and the host name.
+nonisolated enum URLBits {
+    static func parse(_ raw: String) -> (scheme: String, host: String?) {
+        let url = raw.filter { $0 != "\t" && $0 != "\r" && $0 != "\n" }
+        var scheme = ""
+        var rest = Substring(url)
+        if let i = url.firstIndex(of: ":"), i != url.startIndex, url[url.startIndex].isASCII, url[url.startIndex].isLetter,
+           url[..<i].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "+-.".contains($0)) }) {
+            scheme = url[..<i].lowercased()
+            rest = url[url.index(after: i)...]
+        }
+        guard rest.hasPrefix("//") else { return (scheme, nil) }
+        let afterSlashes = rest.dropFirst(2)
+        let netloc = afterSlashes.prefix { $0 != "/" && $0 != "?" && $0 != "#" }
+        var hostPart = netloc.split(separator: "@", omittingEmptySubsequences: false).last.map(Substring.init) ?? netloc
+        if hostPart.hasPrefix("[") {
+            hostPart = hostPart.dropFirst().prefix { $0 != "]" }
+        } else {
+            hostPart = hostPart.prefix { $0 != ":" }
+        }
+        let host = hostPart.lowercased()
+        return (scheme, host.isEmpty ? nil : host)
+    }
+}
+
+/// Argument checks matching the brain's pydantic models (extra keys forbidden).
+nonisolated enum Validator {
+    private enum Kind {
+        case str(Int, Int)
+        case int(Int, Int)
+        case bool
+        case oneOf([String])
+        case date
+    }
+
+    private static let schemas: [String: (required: [String: Kind], optional: [String: Kind])] = [
+        "open_app": (["name": .str(1, 60)], [:]),
+        "quit_app": (["name": .str(1, 60)], [:]),
+        "open_url": (["url": .str(1, 2000)], [:]),
+        "find_files": (["query": .str(1, 200)],
+                       ["kind": .oneOf(["any", "pdf", "image", "document", "folder", "app"]), "modified_within_days": .int(1, 3650)]),
+        "open_file": (["path": .str(1, 1024)], [:]),
+        "reveal_file": (["path": .str(1, 1024)], [:]),
+        "set_volume": ([:], ["level": .int(0, 100), "mute": .bool, "delta": .int(-100, 100)]),
+        "media": (["action": .oneOf(["play", "pause", "next", "previous", "now_playing"])], [:]),
+        "set_timer": (["seconds": .int(1, 86400)], ["label": .str(0, 60)]),
+        "list_timers": ([:], [:]),
+        "cancel_timer": ([:], ["id": .str(0, 64)]),
+        "clipboard_read": ([:], [:]),
+        "clipboard_write": (["text": .str(0, 10000)], [:]),
+        "list_reminders": ([:], ["list": .str(0, 100), "due_before": .date]),
+        "create_reminder": (["title": .str(1, 200)], ["due": .date, "list": .str(0, 100)]),
+        "list_events": (["start": .date, "end": .date], [:]),
+        "create_event": (["title": .str(1, 200), "start": .date],
+                         ["end": .date, "duration_minutes": .int(5, 1440), "calendar": .str(0, 100), "location": .str(0, 200)]),
+        "undo_last": ([:], [:]),
+    ]
+
+    static func parseDate(_ s: String) -> Date? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        if let d = f.date(from: s) { return d }
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: s)
+    }
+
+    static func validate(tool: String, args: JSONValue, now: Date) -> Bool {
+        guard let schema = schemas[tool], case .object(let o) = args else { return false }
+        let allowed = Set(schema.required.keys).union(schema.optional.keys)
+        guard Set(o.keys).isSubset(of: allowed) else { return false }
+        var dates: [String: Date] = [:]
+        func check(_ key: String, _ kind: Kind, _ v: JSONValue) -> Bool {
+            switch (kind, v) {
+            case (.str(let lo, let hi), .string(let s)): return (lo...hi).contains(s.unicodeScalars.count)
+            case (.int(let lo, let hi), .number(let n)): return n == n.rounded() && n >= Double(lo) && n <= Double(hi)
+            case (.bool, .bool): return true
+            case (.oneOf(let opts), .string(let s)): return opts.contains(s)
+            case (.date, .string(let s)):
+                guard let d = parseDate(s) else { return false }
+                dates[key] = d
+                return true
+            default: return false
+            }
+        }
+        for (k, kind) in schema.required {
+            guard let v = o[k], v != .null, check(k, kind, v) else { return false }
+        }
+        for (k, kind) in schema.optional {
+            if let v = o[k], v != .null, !check(k, kind, v) { return false }
+        }
+        func present(_ k: String) -> Bool { (o[k].map { $0 != .null }) ?? false }
+        let day: TimeInterval = 86400
+        func inWindow(_ d: Date?) -> Bool { d == nil || (now.addingTimeInterval(-day) <= d! && d! <= now.addingTimeInterval(730 * day)) }
+        switch tool {
+        case "set_volume":
+            return ["level", "mute", "delta"].filter(present).count == 1
+        case "create_reminder":
+            return inWindow(dates["due"])
+        case "list_events":
+            guard let s = dates["start"], let e = dates["end"] else { return false }
+            return e > s && e.timeIntervalSince(s) <= 31 * day
+        case "create_event":
+            guard let s = dates["start"] else { return false }
+            if let e = dates["end"], e <= s { return false }
+            return inWindow(s) && inWindow(dates["end"])
+        default: return true
+        }
+    }
+}
