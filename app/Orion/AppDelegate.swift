@@ -27,7 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpPopup() {
         let store = ChatStore()
-        let speaker = Speaker(tts: DeferredTTS(models: voiceModels), output: AudioPlayer(), voice: VoiceChoice.current())
+        let latency = VoiceLatency()
+        let player = AudioPlayer()
+        player.onPlayStart = { [latency] in latency.firstAudio(at: .now) }
+        let speaker = Speaker(tts: DeferredTTS(models: voiceModels), output: player, voice: VoiceChoice.current())
         settingsWindow.configureVoice(speaker: speaker, models: voiceModels)
         let chat = ChatController(brain: controller.client, store: store, speaker: speaker,
                                   speakSetting: { SpeakReplies.current() })
@@ -35,7 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         if let wav = ProcessInfo.processInfo.environment["ORION_FAKE_MIC_WAV"] { mic = FileMic(url: URL(filePath: wav)) }
         #endif
-        let voice = VoiceController(mic: mic, models: voiceModels, speaker: speaker, store: store, chat: chat)
+        let voice = VoiceController(mic: mic, models: voiceModels, speaker: speaker, store: store, chat: chat,
+                                   latency: latency)
         controller.chatHandler = { chat.handle($0) }
         controller.connectionLostHandlers.append { store.connectionLost(at: .now) }
         let window = ChatWindow(store: store, chat: chat, voice: voice)
@@ -44,7 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                voice: voice, openWindow: { window.show() })
         #if DEBUG
         if let popup { debugProbe = DebugProbe(popup: popup, store: store, chat: chat, chatWindow: window) { [controller] in controller.statusLine } }
-        debugProbe?.attachVoice(voiceModels, controller: voice, speaker: speaker)
+        debugProbe?.attachVoice(voiceModels, controller: voice, speaker: speaker, latency: latency)
         #endif
     }
 

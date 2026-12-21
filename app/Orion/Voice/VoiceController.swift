@@ -14,18 +14,21 @@ final class VoiceController {
     @ObservationIgnored private let speaker: Speaker
     @ObservationIgnored private let store: ChatStore
     @ObservationIgnored private let chat: ChatController
+    @ObservationIgnored private let latency: VoiceLatency?
     @ObservationIgnored private var pendingBegin: Task<Void, Never>?
 
     static let notHeard = "Didn't catch that."
     static let denied = "Orion can't hear you. Allow the microphone in System Settings."
     static let micFailed = "Orion can't use the microphone right now."
 
-    init(mic: any AudioInput, models: VoiceModels, speaker: Speaker, store: ChatStore, chat: ChatController) {
+    init(mic: any AudioInput, models: VoiceModels, speaker: Speaker, store: ChatStore, chat: ChatController,
+         latency: VoiceLatency? = nil) {
         self.mic = mic
         self.models = models
         self.speaker = speaker
         self.store = store
         self.chat = chat
+        self.latency = latency
     }
 
     func begin() async {
@@ -59,6 +62,7 @@ final class VoiceController {
     func end() async {
         await pendingBegin?.value
         guard state == .listening else { return }
+        latency?.endOfSpeech(.pushToTalk, at: .now)
         let samples = mic.stop()
         state = .transcribing
         defer { state = .idle }
@@ -66,7 +70,8 @@ final class VoiceController {
         if let stt = models.stt, let raw = try? await stt.transcribe(samples) {
             text = TranscriptCleanup.clean(raw)
         }
-        guard !text.isEmpty else { note = Self.notHeard; return }
+        guard !text.isEmpty else { latency?.abandon(); note = Self.notHeard; return }
+        latency?.transcriptReady(at: .now)
         store.input = text
         await chat.submit(origin: .voice)
     }

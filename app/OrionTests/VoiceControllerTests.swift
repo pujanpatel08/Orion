@@ -48,6 +48,7 @@ private struct Rig {
     var speaker: Speaker
     var chat: ChatController
     var voice: VoiceController
+    let latency = VoiceLatency(log: { _ in })
 
     init(stall: Bool = false, ready: Bool = true, setting: SpeakReplies = .voiceTurns) async {
         brain.replies["chat.send"] = .success(#"{"request_id":"r1"}"#)
@@ -56,7 +57,7 @@ private struct Rig {
         models = VoiceModels(dir: URL(filePath: "/tmp/orion-vc-test"), loader: VCLoader(stt: stt, tts: tts, stall: stall))
         speaker = Speaker(tts: tts, output: out)
         chat = ChatController(brain: brain, store: store, speaker: speaker, speakSetting: { setting })
-        voice = VoiceController(mic: mic, models: models, speaker: speaker, store: store, chat: chat)
+        voice = VoiceController(mic: mic, models: models, speaker: speaker, store: store, chat: chat, latency: latency)
         if ready { await models.warm() }
     }
 }
@@ -65,6 +66,15 @@ private struct Rig {
 struct VoiceControllerTests {
     private func settle(_ until: () -> Bool) async {
         for _ in 0..<200 { if until() { return }; try? await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    @Test func pushToTalkRecordsLatency() async {
+        let r = await Rig()
+        r.stt.text = "what is the time"
+        await r.voice.begin()
+        await r.voice.end()
+        #expect(r.latency.last?.kind == .pushToTalk)
+        #expect((r.latency.last?.transcriptMs ?? -1) >= 0)
     }
 
     @Test func holdThenReleaseSendsTheTranscriptAsAVoiceTurn() async {

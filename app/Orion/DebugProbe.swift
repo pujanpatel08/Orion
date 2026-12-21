@@ -33,7 +33,9 @@ final class DebugProbe {
     func attachSettings(_ s: SettingsWindow) { settings = s }
     private var voice: VoiceController?
     private var speaker: Speaker?
-    func attachVoice(_ models: VoiceModels, controller: VoiceController, speaker: Speaker) {
+    private var latency: VoiceLatency?
+    func attachVoice(_ models: VoiceModels, controller: VoiceController, speaker: Speaker, latency: VoiceLatency? = nil) {
+        self.latency = latency
         voiceModels = models
         voice = controller
         self.speaker = speaker
@@ -163,6 +165,9 @@ final class DebugProbe {
             "voiceState": voice.map { "\($0.state)" } ?? "",
             "voiceNote": voice?.note ?? "",
             "speaking": speaker?.isSpeaking ?? false,
+            "lastLatency": latency?.last.map {
+                ["kind": $0.kind.rawValue, "transcriptMs": $0.transcriptMs, "firstAudioMs": $0.firstAudioMs ?? -1] as [String: Any]
+            } ?? [String: Any](),
         ]
         let url = dir.appending(path: "state.json")
         guard let data = try? JSONSerialization.data(withJSONObject: state, options: [.prettyPrinted, .sortedKeys]),

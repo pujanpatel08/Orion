@@ -13,6 +13,8 @@ final class AudioPlayer: AudioOutput {
     private var wired = false
     private var playing = 0
     private var idleStop: Task<Void, Never>?
+    /// Called right after the node starts playing a buffer.
+    var onPlayStart: (() -> Void)?
 
     func play(_ samples24k: [Float]) async {
         guard !samples24k.isEmpty,
@@ -33,6 +35,7 @@ final class AudioPlayer: AudioOutput {
             // Fires when playback finishes, and also when stopNow() stops the node.
             node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in cont.resume() }
             node.play()
+            onPlayStart?()
         }
     }
 
