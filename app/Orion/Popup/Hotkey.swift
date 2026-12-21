@@ -8,10 +8,10 @@ extension KeyboardShortcuts.Name {
     static let togglePopup = Self("showOrionCmdOptO", initial: .init(.o, modifiers: [.command, .option]))
 }
 
-/// Owns the popup panel and the global hotkey that shows and hides it.
 /// Lets the panel's own content hide the panel it lives in.
 private final class Hider { var hide: (() -> Void)? }
 
+/// Owns the popup panel and the global hotkey that shows and hides it.
 final class PopupPresenter {
     private let store: ChatStore
     private let panel: FloatingPanel

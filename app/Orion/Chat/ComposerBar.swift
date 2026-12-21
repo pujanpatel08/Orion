@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The input row: a growing text field, Stop while a reply runs, and a mic button when voice exists.
@@ -17,6 +18,13 @@ struct ComposerBar: View {
                 .lineLimit(1...6)
                 .focused($focused)
                 .onSubmit { Task { await chat.submit() } }
+                .onKeyPress(.return, phases: .down) { press in
+                    // Return submits (onSubmit); Shift-Return adds a line at the cursor.
+                    guard press.modifiers.contains(.shift) else { return .ignored }
+                    let inserted = NSApp.sendAction(#selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)), to: nil, from: nil)
+                    if !inserted { store.input += "\n" }   // no key window to route through
+                    return .handled
+                }
             if store.activeRequestId != nil {
                 Button("Stop") { Task { await chat.stop() } }
                     .controlSize(.small)
