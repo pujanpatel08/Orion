@@ -9,6 +9,7 @@ from .gate import ModelGate
 from .ollama import OllamaClient, OllamaError, OllamaUnavailable
 from .prompt import PrefixHolder
 from .rpc import Notify
+from .tools.registry import ollama_tools
 
 log = logging.getLogger("orion_brain.watchdog")
 
@@ -36,7 +37,7 @@ class Watchdog:
         self._state = {"ollama": "loading", "resident_gb": 0.0}
 
     async def _warm(self) -> None:
-        await self._client.warm([{"role": "system", "content": self._prefix.text}])
+        await self._client.warm([{"role": "system", "content": self._prefix.text}], tools=ollama_tools())
 
     def _reload_allowed(self) -> bool:
         return not self._gate.chat_active and self._gate.idle_seconds() >= RELOAD_IDLE_SECONDS

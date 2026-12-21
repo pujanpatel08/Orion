@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from .clock import answer_clock
 from .gate import ModelGate
-from .ollama import Delta, OllamaClient, OllamaError
+from .ollama import Delta, OllamaClient, OllamaError  # ToolCalls are handled by the agent loop (Task 3)
 from .persona.stream_filter import SentenceFilter
 from .prompt import CORRECTIVE_NOTE, PrefixHolder, build_messages
 from .rpc import INVALID_PARAMS, Deferred, Notify, RpcError
@@ -41,7 +41,9 @@ class ChatService:
         tz: str,
         now: Callable[[], datetime],
         first_token_timeout: float = FIRST_TOKEN_TIMEOUT_S,
+        tools: list[dict] | None = None,
     ) -> None:
+        self._tools = tools
         self._client = client
         self._sessions = sessions
         self._prefix = prefix
@@ -106,7 +108,7 @@ class ChatService:
 
     async def _stream(self, messages: list[dict]) -> AsyncIterator[str]:
         stream = self._client.stream_chat(
-            messages, temperature=CHAT_TEMPERATURE, num_predict=CHAT_NUM_PREDICT
+            messages, tools=self._tools, temperature=CHAT_TEMPERATURE, num_predict=CHAT_NUM_PREDICT
         ).__aiter__()
         first = True
         try:

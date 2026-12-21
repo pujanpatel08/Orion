@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from orion_brain.persona.checks import check
 from orion_brain.persona.stream_filter import split_sentences
 from orion_brain.prompt import (CORRECTIVE_NOTE, REPLY_REMINDER, PrefixHolder, build_messages, build_prefix,
-                                load_examples, load_rules)
+                                load_examples, load_rules, load_tools_rules)
 from orion_brain.sessions import Msg
 from orion_brain.tokens import estimate_tokens
 
@@ -22,11 +22,23 @@ def test_examples_count_and_pass_the_filter():
         assert not check(reply).any() and len(split_sentences(reply)) <= 2 and len(reply.split()) <= 40
 
 
-def test_prefix_is_static_and_ends_with_the_card():
+def test_prefix_is_static_and_ends_with_the_tools_block():
     p = build_prefix(CARD)
     assert p == build_prefix(CARD) and "Current time" not in p and "2026" not in p
-    assert p.endswith("## About the owner\n" + CARD)
-    assert build_prefix("").endswith("## About the owner\nNothing yet.")
+    assert "## About the owner\n" + CARD + "\n\n## Tools\n" in p
+    assert p.endswith("## Tools\n" + load_tools_rules())
+    assert build_prefix("").endswith("## About the owner\nNothing yet.\n\n## Tools\n" + load_tools_rules())
+
+
+def test_tools_block_is_small():
+    assert estimate_tokens(load_tools_rules()) <= 150
+
+
+def test_tool_messages_sit_between_user_and_tail():
+    tm = [{"role": "assistant", "content": "", "tool_calls": []}, {"role": "tool", "content": "{}"}]
+    msgs = build_messages("P", [], "x", NOW, "America/New_York", tool_messages=tm)
+    assert msgs[1:4] == [{"role": "user", "content": "x"}, *tm]
+    assert msgs[-1]["role"] == "system" and len(msgs) == 5
 
 
 def test_message_layout():

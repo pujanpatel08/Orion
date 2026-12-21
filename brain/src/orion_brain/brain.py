@@ -23,6 +23,7 @@ from .prompt import PrefixHolder
 from .rpc import INVALID_PARAMS, Dispatcher, RpcError
 from .sessions import SessionStore
 from .tokens import estimate_tokens
+from .tools.registry import ollama_tools
 from .watchdog import Watchdog
 
 log = logging.getLogger("orion_brain.brain")
@@ -139,7 +140,7 @@ class Brain:
 
     async def _warm(self) -> None:
         try:
-            await self.gate.run_background(lambda: self.client.warm([{"role": "system", "content": self.prefix.text}]))
+            await self.gate.run_background(lambda: self.client.warm([{"role": "system", "content": self.prefix.text}], tools=ollama_tools()))
         except OllamaError:
             log.warning("warm-up failed")
 

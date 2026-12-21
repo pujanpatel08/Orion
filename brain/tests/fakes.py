@@ -24,7 +24,10 @@ class FakeOllama:
         error: str | None = None,
         version: str = "0.40.24",
         tags: tuple[str, ...] = (MODEL,),
+        tool_replies: list | None = None,
     ) -> None:
+        # Each entry is a list of ToolCall (streamed as message.tool_calls) or None (plain text reply).
+        self.tool_replies = list(tool_replies) if tool_replies else []
         self.replies = list(replies) if replies else [["Hello."]]
         self.json_replies = list(json_replies) if json_replies else ["{}"]
         self.ps_seq = list(ps_seq) if ps_seq else [[]]
@@ -68,9 +71,11 @@ class FakeOllama:
         if path == "/api/chat":
             body = json.loads(request.content)
             json_entry = self._take(self.json_replies) if "format" in body else None
+            # A tool_replies entry (a list of ToolCall) answers a tools request; None falls through to replies.
+            tool_entry = self.tool_replies.pop(0) if body.get("tools") and self.tool_replies else None
             stream_entry = (
                 self._take(self.replies)
-                if body.get("stream", True) and "format" not in body and body.get("messages")
+                if tool_entry is None and body.get("stream", True) and "format" not in body and body.get("messages")
                 else None
             )
             if self.delay_s:
@@ -87,6 +92,14 @@ class FakeOllama:
                         "done": True,
                     },
                 )
+            if tool_entry is not None:
+                tc = [{"function": {"name": c.name, "arguments": c.arguments}} for c in tool_entry]
+                lines = [
+                    json.dumps({"message": {"role": "assistant", "content": "", "tool_calls": tc}, "done": False}),
+                    json.dumps({"message": {"role": "assistant", "content": ""}, "done": True,
+                                "done_reason": "stop", "eval_count": 1, "prompt_eval_count": 10}),
+                ]
+                return httpx.Response(200, content=("\n".join(lines) + "\n").encode())
             if stream_entry is None:
                 return httpx.Response(200, json={"message": {"content": ""}, "done": True})
             lines = [

@@ -39,6 +39,17 @@ class Delta:
 
 
 @dataclass(frozen=True)
+class ToolCall:
+    name: str
+    arguments: dict
+
+
+@dataclass(frozen=True)
+class ToolCalls:
+    calls: tuple[ToolCall, ...]
+
+
+@dataclass(frozen=True)
 class Done:
     stats: ChatStats
 
@@ -54,6 +65,25 @@ def split_think_tags(raw: str) -> tuple[str, str, bool]:
     if head and "<think>".startswith(head):
         return "", "", True
     return raw, "", False
+
+
+def parse_tool_calls(raw: object) -> tuple[ToolCall, ...]:
+    """Turn message.tool_calls into ToolCalls. Arguments may be a dict or a JSON string; bad ones are flagged."""
+    calls: list[ToolCall] = []
+    for item in raw if isinstance(raw, list) else []:
+        fn = item.get("function") if isinstance(item, dict) else None
+        if not isinstance(fn, dict) or not isinstance(fn.get("name"), str):
+            continue
+        args = fn.get("arguments", {})
+        if isinstance(args, str):
+            try:
+                args = json.loads(args) if args.strip() else {}
+            except ValueError:
+                args = {"__invalid__": args}
+        if not isinstance(args, dict):
+            args = {"__invalid__": str(args)}
+        calls.append(ToolCall(fn["name"], args))
+    return tuple(calls)
 
 
 def _ms(ns: object) -> float | None:
@@ -142,9 +172,10 @@ class OllamaClient:
             raise OllamaError(f"HTTP {r.status_code}")
         return r
 
-    async def warm(self, messages: list[dict]) -> None:
+    async def warm(self, messages: list[dict], *, tools: list[dict] | None = None) -> None:
         msgs = [*messages, {"role": "user", "content": "hi"}]
-        await self._post(self._body(msgs, stream=False, options={"num_predict": 1}))
+        extra: dict = {"tools": tools} if tools else {}
+        await self._post(self._body(msgs, stream=False, options={"num_predict": 1}, **extra))
 
     async def unload(self) -> None:
         await self._post({"model": self.model, "messages": [], "keep_alive": 0})
@@ -169,10 +200,11 @@ class OllamaClient:
         self,
         messages: list[dict],
         *,
+        tools: list[dict] | None = None,
         temperature: float | None = None,
         seed: int | None = None,
         num_predict: int | None = None,
-    ) -> AsyncIterator[Delta | Done]:
+    ) -> AsyncIterator[Delta | ToolCalls | Done]:
         options: dict = {}
         if temperature is not None:
             options["temperature"] = temperature
@@ -180,11 +212,13 @@ class OllamaClient:
             options["seed"] = seed
         if num_predict is not None:
             options["num_predict"] = num_predict
-        body = self._body(messages, stream=True, options=options)
+        extra: dict = {"tools": tools} if tools else {}
+        body = self._body(messages, stream=True, options=options, **extra)
         t0 = time.perf_counter()
         ttft: float | None = None
         raw = ""
         yielded = 0
+        tool_calls: list[ToolCall] = []
         try:
             async with self._http.stream("POST", "/api/chat", json=body) as r:
                 if r.status_code != 200:
@@ -209,7 +243,10 @@ class OllamaClient:
                             if ttft is None:
                                 ttft = round((time.perf_counter() - t0) * 1000, 1)
                             yield Delta(new)
+                    tool_calls += parse_tool_calls((chunk.get("message") or {}).get("tool_calls"))
                     if chunk.get("done"):
+                        if tool_calls:
+                            yield ToolCalls(tuple(tool_calls))
                         yield Done(
                             ChatStats(
                                 prompt_tokens=chunk.get("prompt_eval_count"),

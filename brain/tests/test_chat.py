@@ -123,7 +123,7 @@ async def test_request_layout_and_options(svc):
     s, _, _ = svc(fake)
     await run(s, "hi"); await run(s, "again")
     body = fake.chat_bodies()[-1]
-    assert body["messages"][0]["content"].endswith("- Takes coffee black.")
+    assert "- Takes coffee black." in body["messages"][0]["content"]
     assert [m["content"] for m in body["messages"][1:4]] == ["hi", "Hey.", "again"]
     assert body["messages"][-1]["content"].startswith("Current time: Wednesday, December 16, 2026, 2:30 PM")
     assert body["options"]["temperature"] == 0.7 and body["options"]["num_predict"] == 400
@@ -202,3 +202,15 @@ async def test_send_to_unknown_session_is_rejected(svc):
     with pytest.raises(RpcError) as e:
         await service.send({"text": "hi", "session_id": "gone"})
     assert e.value.code == INVALID_PARAMS and "That conversation is gone." in str(e.value.args)
+
+
+async def test_tools_body_is_stable(svc):
+    from orion_brain.tools.registry import ollama_tools
+
+    s, rec, conn = svc(fake := FakeOllama(replies=[["One."], ["Two."]]), tools=ollama_tools())
+    await run(s, "hello there")
+    await run(s, "and again")
+    a, b = fake.chat_bodies()[:2]
+    assert json.dumps(a["tools"]) == json.dumps(b["tools"]) and a["tools"]
+    assert json.dumps(a["messages"][0]) == json.dumps(b["messages"][0])
+    assert a["options"]["num_ctx"] == b["options"]["num_ctx"] == 32768

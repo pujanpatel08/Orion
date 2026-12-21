@@ -1,7 +1,7 @@
 import pytest
 
 from fakes import MODEL, FakeOllama, make_client
-from orion_brain.ollama import Delta, Done, OllamaClient, OllamaError, OllamaUnavailable
+from orion_brain.ollama import Delta, Done, OllamaClient, OllamaError, OllamaUnavailable, ToolCall, ToolCalls
 
 pytestmark = pytest.mark.anyio
 
@@ -104,3 +104,41 @@ async def test_mid_stream_transport_failure_is_ollama_error():
     c = OllamaClient("http://127.0.0.1:50000", MODEL, transport=httpx.MockTransport(handler))
     with pytest.raises(OllamaError):
         [e async for e in c.stream_chat(MSGS)]
+
+
+TOOLS = [{"type": "function", "function": {"name": "set_volume", "description": "d", "parameters": {"type": "object"}}}]
+
+
+async def test_stream_yields_tool_calls():
+    fake = FakeOllama(tool_replies=[[ToolCall("set_volume", {"level": 30})]])
+    events = [e async for e in make_client(fake).stream_chat(MSGS, tools=TOOLS)]
+    assert events[0] == ToolCalls((ToolCall("set_volume", {"level": 30}),))
+    assert isinstance(events[-1], Done)
+    assert fake.chat_bodies()[0]["tools"] == TOOLS
+
+
+def _raw_client(arguments):
+    import httpx
+    import json
+
+    async def handler(request):
+        msg = {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "set_volume", "arguments": arguments}}]}
+        return httpx.Response(200, content=(json.dumps({"message": msg, "done": True}) + "\n").encode())
+
+    return OllamaClient("http://127.0.0.1:50000", MODEL, transport=httpx.MockTransport(handler))
+
+
+async def test_string_arguments_are_parsed():
+    events = [e async for e in _raw_client('{"level": 30}').stream_chat(MSGS, tools=TOOLS)]
+    assert events[0] == ToolCalls((ToolCall("set_volume", {"level": 30}),))
+
+
+async def test_malformed_arguments_are_flagged():
+    events = [e async for e in _raw_client("{level:").stream_chat(MSGS, tools=TOOLS)]
+    assert events[0] == ToolCalls((ToolCall("set_volume", {"__invalid__": "{level:"}),))
+
+
+async def test_warm_sends_tools():
+    fake = FakeOllama()
+    await make_client(fake).warm([{"role": "system", "content": "p"}], tools=TOOLS)
+    assert fake.chat_bodies()[0]["tools"] == TOOLS

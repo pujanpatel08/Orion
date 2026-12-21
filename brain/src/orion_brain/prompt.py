@@ -28,11 +28,16 @@ def load_examples() -> list[tuple[str, str]]:
     return [(e["owner"], e["orion"]) for e in json.loads(raw)]
 
 
+def load_tools_rules() -> str:
+    return (files("orion_brain.persona") / "tools_v1.md").read_text(encoding="utf-8").strip()
+
+
 def build_prefix(profile_card: str) -> str:
     lines = [load_rules(), "", "## Example exchanges (style only; these never happened)"]
     for owner, orion in load_examples():
         lines += [f"Owner: {owner}", f"Orion: {orion}"]
     lines += ["", "## About the owner", profile_card.strip() or "Nothing yet."]
+    lines += ["", "## Tools", load_tools_rules()]
     return "\n".join(lines)
 
 
@@ -42,13 +47,16 @@ def time_tail(now: datetime, tz: str) -> str:
 
 
 def build_messages(prefix: str, history: list[Msg], user_text: str, now: datetime, tz: str,
-                   *, corrective_note: str | None = None) -> list[dict]:
+                   *, corrective_note: str | None = None,
+                   tool_messages: list[dict] | None = None) -> list[dict]:
     tail = f"{time_tail(now, tz)} {REPLY_REMINDER}"
     if corrective_note:
         tail = f"{tail} {corrective_note}"
     return ([{"role": "system", "content": prefix}]
             + [{"role": m.role, "content": m.content} for m in history]
-            + [{"role": "user", "content": user_text}, {"role": "system", "content": tail}])
+            + [{"role": "user", "content": user_text}]
+            + list(tool_messages or [])
+            + [{"role": "system", "content": tail}])
 
 
 class PrefixHolder:
