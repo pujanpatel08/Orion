@@ -160,6 +160,17 @@ struct WakeListenerTests {
         #expect(r.events == [.bare, .question("what time is it in tokyo")] && r.listener.state == .listening)
     }
 
+    @Test func speechStartingAfterTheWindowIsNeverAQuestion() async {
+        let r = WLRig()
+        await r.on()
+        await r.say("Hey Orion")
+        r.t = r.t + .seconds(9)
+        await r.say("and then the detective opened the door")
+        #expect(r.events == [.bare, .questionTimedOut] && r.listener.state == .listening)
+        await r.say("Hey Orion what time is it")
+        #expect(r.events.last == .command("Hey Orion what time is it"))
+    }
+
     @Test func bareWakeThenSilenceTimesOut() async {
         let r = WLRig()
         await r.on()

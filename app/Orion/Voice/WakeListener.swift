@@ -30,6 +30,8 @@ final class WakeListener {
     @ObservationIgnored private var collector = SegmentCollector()
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var timerToken = 0
+    /// A question must START by this instant; speech that starts later is never sent as a question.
+    @ObservationIgnored private var questionDeadline: ContinuousClock.Instant?
     @ObservationIgnored private var lastSpokeAt: ContinuousClock.Instant?
     @ObservationIgnored private var deafUntil: ContinuousClock.Instant?
     @ObservationIgnored private var warming = false
@@ -172,13 +174,25 @@ final class WakeListener {
             let text = try? await stt.transcribe(segment)
             guard let self else { return }
             self.pendingSegments -= 1
-            guard gen == self.generation, let text, let event = self.handle(text) else { return }
+            let startedAt = endOfSpeech - .seconds(Double(segment.count) / 16_000)
+            guard gen == self.generation, let text, let event = self.handle(text, startedAt: startedAt) else { return }
             // Not awaited here, so a slow reply never holds up the next segment.
             Task { await self.onWake?(event, endOfSpeech) }
         }
     }
 
-    private func handle(_ text: String) -> WakeEvent? {
+    private func handle(_ text: String, startedAt: ContinuousClock.Instant) -> WakeEvent? {
+        if state == .awaitingQuestion, let d = questionDeadline, startedAt > d {
+            // Started after the window closed: not a question. Close the window, then judge it
+            // as ordinary speech, so only a fresh "Hey Orion" can wake.
+            timerToken += 1
+            questionDeadline = nil
+            state = .listening
+            if case .none = WakeRule.match(text) {
+                discardedSegments += 1
+                return .questionTimedOut
+            }
+        }
         switch state {
         case .listening:
             switch WakeRule.match(text) {
@@ -196,6 +210,7 @@ final class WakeListener {
             }
         case .awaitingQuestion:
             timerToken += 1
+            questionDeadline = nil
             let c = TranscriptCleanup.clean(text)
             state = .listening
             return c.isEmpty ? .questionTimedOut : .question(c)
@@ -207,15 +222,20 @@ final class WakeListener {
     private func startQuestionTimer() {
         timerToken += 1
         let token = timerToken
+        let deadline = now() + WakeTuning.questionWindow
+        questionDeadline = deadline
         Task { [weak self] in
             guard let self else { return }
             await self.sleep(WakeTuning.questionWindow)
             // A segment that started in time is waited for, through its transcription.
-            while token == self.timerToken, self.state == .awaitingQuestion,
+            // Bounded: a segment is capped at 10 s, so this never waits past the cap plus slack.
+            let giveUp = deadline + .seconds(Double(WakeTuning.maxSegmentSamples) / 16_000 + 5)
+            while token == self.timerToken, self.state == .awaitingQuestion, self.now() < giveUp,
                   self.collector.inSegment || self.pendingSegments > 0 {
                 await self.sleep(.milliseconds(100))
             }
             guard token == self.timerToken, self.state == .awaitingQuestion else { return }
+            self.questionDeadline = nil
             self.state = .listening
             await self.onWake?(.questionTimedOut, self.now())
         }
