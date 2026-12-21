@@ -44,7 +44,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let chat = ChatController(brain: controller.client, store: store, speaker: speaker,
                                   speakSetting: { SpeakReplies.current() })
         let voice = VoiceController(mic: mic, models: voiceModels, speaker: speaker, store: store, chat: chat,
-                                   latency: latency, wake: wake, showPopup: { [weak self] in self?.popup?.show() })
+                                   latency: latency, wake: wake, showPopup: { [weak self] in
+                                       // A wake opens the popup with the chime; the listener ignores the chime itself.
+                                       self?.popup?.showForWake()
+                                       wake.deafen(for: WakeTuning.chimeDeafen)
+                                   })
         wake.onWake = { await voice.handleWake($0, endedAt: $1) }
         controller.chatHandler = { chat.handle($0) }
         controller.connectionLostHandlers.append { store.connectionLost(at: .now) }
