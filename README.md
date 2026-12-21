@@ -2,7 +2,7 @@
 
 A personal, Jarvis-style AI assistant that lives on my Mac. Talk or type to it ("hey Orion"), and it answers, does things on the Mac, runs scheduled automations, and learns how I work and talk over time. It runs entirely on local, free, open models; Claude Code takes the heavy lifting on my existing subscription.
 
-**Status:** planning. Nothing is built yet.
+**Status:** M1 skeleton works: a menubar app with a hotkey popup that chats with a local model. Next: a chat window and push-to-talk voice.
 
 - Design: [docs/superpowers/specs/2026-12-18-orion-design.md](docs/superpowers/specs/2026-12-18-orion-design.md)
 - Research: [docs/research/2026-12-18-stack-research.md](docs/research/2026-12-18-stack-research.md)
