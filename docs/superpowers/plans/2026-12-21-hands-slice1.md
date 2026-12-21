@@ -365,6 +365,12 @@
 
 ### Task 8: Actions with permissions: media (Automation) and Reminders/Calendar (EventKit)
 
+> **NOTE (security review of Task 7). Fix these first, test-first, before Task 8's own work:**
+> 1. **Hosting suffixes never auto-approve.** Keep `github.io`, `netlify.app`, `vercel.app`, `pages.dev`, `herokuapp.com` and `web.app` in a separate set, and have `mainLabel` / `_main_label` return nil for any host ending in one of them, so a bare word never matches someone's subdomain. Change `ActionPolicy.swift` and `policy.py` together, and add `open github` with `https://github.netlify.app` and with `https://evil.github.io` as CONFIRM cases in `policy_cases.json`, copied byte-identical to the app fixture.
+> 2. **Old clipboard text never goes to disk.** Keep the previous clipboard text in memory only, and put just a marker in the undo journal (a restoreClipboard record isn't saved, or is dropped on load). Refuse to read or store clipboard content marked `org.nspasteboard.ConcealedType` or `org.nspasteboard.TransientType`, which password managers use. Test: after a clipboard write, the journal file contains no clipboard text.
+> 3. **A held-key yes or no is tied to its recording.** In `VoiceController`, capture the card id at key-down and set `heldCardId` only in `performBegin` once recording really starts. In `end()`, take it and clear it before the transcription `await`, then pass that captured id on. Test: a card that appears after key-down is not answered by that recording.
+> 4. **The card shows the real host.** Show the ASCII/punycode form of the host (`xn--…`). When the host has non-ASCII characters or an `xn--` label, show a visible warning on the card. Test: a Cyrillic look-alike of apple.com shows its `xn--` form and the warning.
+
 **Files:**
 - Create in `app/Orion/Hands/`: `MediaControl.swift`, `MediaScripter.swift` (templates plus the `NSAppleScript` runner and a fake), `EventStoring.swift` (protocol plus `FakeEventStore`), `EventKitStore.swift`, `RemindersActions.swift`, `CalendarActions.swift`
 - Modify:
