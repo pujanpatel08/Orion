@@ -22,6 +22,27 @@ import Foundation
         client.disconnect(); await sup.stop()
         #expect(sup.state == .stopped)
     }
+    @Test(.enabled(if: available)) func sessionsRoundTripWithTheRealBrain() async throws {
+        let paths = OrionPaths(home: try makeTempHome(), debug: true); try paths.ensureDirectories()
+        let sup = BrainSupervisor(paths: paths, python: Self.python, timeZone: { "America/New_York" })
+        let (port, token) = try await sup.start(ollamaURL: URL(string: "http://127.0.0.1:9")!)
+        let client = BrainClient(); var got: [BrainNotification] = []
+        client.onNotification = { got.append($0) }
+        try await client.connect(port: port, token: token)
+        let made = try await client.call("chat.session.new", EmptyParams(), as: SessionNewResult.self)
+        let text = "what time is it in tokyo"
+        let r = try await client.call("chat.send", ChatSendParams(text: text, sessionId: made.id), as: ChatSendResult.self)
+        try await waitUntil(5) { got.contains(.chatDone(requestId: r.requestId, droppedSentences: 0)) }
+        let list = try await client.call("chat.sessions.list", SessionsListParams(limit: 5), as: SessionsListResult.self)
+        #expect(list.sessions.first?.id == made.id)
+        #expect(list.sessions.first?.title == text)
+        let got1 = try await client.call("chat.session.get", SessionGetParams(id: made.id), as: SessionGetResult.self)
+        #expect(got1.messages.map(\.role) == ["user", "assistant"])
+        await #expect(throws: BrainClientError.rpc(code: -32602, message: "That conversation is gone.")) {
+            _ = try await client.call("chat.session.get", SessionGetParams(id: "nope"), as: SessionGetResult.self)
+        }
+        client.disconnect(); await sup.stop()
+    }
     @Test(.enabled(if: available)) func wrongTokenIsRejected() async throws {
         let paths = OrionPaths(home: try makeTempHome(), debug: true); try paths.ensureDirectories()
         let sup = BrainSupervisor(paths: paths, python: Self.python)
