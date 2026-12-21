@@ -15,19 +15,53 @@ private final class Hider { var hide: (() -> Void)? }
 final class PopupPresenter {
     private let store: ChatStore
     private let panel: FloatingPanel
+    private let voice: VoiceController?
+    private var hold = HoldDetector()
+    private var holdTask: Task<Void, Never>?
+    private var listeningBegan = false
 
     init(store: ChatStore, controller: ChatController, status: @escaping () -> String,
-         openWindow: @escaping () -> Void = {}) {
+         voice: VoiceController? = nil, openWindow: @escaping () -> Void = {}) {
         self.store = store
+        self.voice = voice
         let hider = Hider()
         panel = FloatingPanel {
-            PopupView(store: store, chat: controller, status: status, voice: nil, openWindow: {
+            PopupView(store: store, chat: controller, status: status, voice: voice, openWindow: {
                 hider.hide?()
                 openWindow()
             })
         }
         hider.hide = { [weak panel] in panel?.orderOut(nil) }
-        KeyboardShortcuts.onKeyUp(for: .togglePopup) { [weak self] in self?.toggle() }
+        KeyboardShortcuts.onKeyDown(for: .togglePopup) { [weak self] in self?.keyDown() }
+        KeyboardShortcuts.onKeyUp(for: .togglePopup) { [weak self] in self?.keyUp() }
+    }
+
+    /// A press longer than 300 ms is push-to-talk; a shorter one toggles the popup on release.
+    private func keyDown() {
+        guard let voice else { return }
+        guard !hold.isDown else { return }
+        hold.keyDown(at: .now)
+        holdTask = Task { [weak self] in
+            try? await Task.sleep(for: HoldDetector.threshold)
+            guard let self, !Task.isCancelled, self.hold.isDown else { return }
+            self.listeningBegan = true
+            if !self.panel.isVisible { self.show(chime: false) }
+            await voice.begin()
+        }
+    }
+
+    private func keyUp() {
+        guard let voice else { toggle(); return }
+        _ = hold.keyUp(at: .now)
+        holdTask?.cancel()
+        holdTask = nil
+        if listeningBegan {
+            // The popup stays open, with the note if there is one; never also toggle.
+            listeningBegan = false
+            Task { await voice.end() }
+        } else {
+            toggle()
+        }
     }
 
     func toggle() {

@@ -11,6 +11,27 @@ struct ComposerBar: View {
     @FocusState private var focused: Bool
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            row
+            if let voice, let note = voice.note {
+                HStack(spacing: 8) {
+                    Text(note).font(.callout).foregroundStyle(.secondary)
+                    if voice.state == .unavailable {
+                        Button("Open Settings") {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                        .controlSize(.small)
+                    }
+                }
+                .padding(.horizontal, compact ? 20 : 16)
+                .padding(.bottom, 8)
+            }
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: 10) {
             TextField("Ask Orion", text: $store.input, axis: .vertical)
                 .textFieldStyle(.plain)
@@ -29,11 +50,7 @@ struct ComposerBar: View {
                 Button("Stop") { Task { await chat.stop() } }
                     .controlSize(.small)
             }
-            if voice != nil {
-                Button {} label: { Image(systemName: "mic") }
-                    .buttonStyle(.borderless)
-                    .help("Hold to talk")
-            }
+            if let voice { MicButton(voice: voice) }
             if let trailing { trailing }
         }
         .padding(.horizontal, compact ? 20 : 16)
@@ -41,5 +58,45 @@ struct ComposerBar: View {
         .frame(minHeight: compact ? 64 : 0)
         .onAppear { focused = true }
         .onChange(of: store.focusTick) { focused = true }
+    }
+}
+
+/// Press and hold to talk: red pulsing ring while listening, a spinner while transcribing.
+private struct MicButton: View {
+    let voice: VoiceController
+    @State private var pressing = false
+    @State private var pulse = false
+
+    var body: some View {
+        ZStack {
+            if voice.state == .transcribing {
+                ProgressView().controlSize(.small)
+            } else {
+                Image(systemName: voice.state == .listening ? "mic.fill" : "mic")
+                    .foregroundStyle(voice.state == .listening ? Color.red : Color.primary)
+            }
+            if voice.state == .listening {
+                Circle().stroke(Color.red, lineWidth: 2)
+                    .frame(width: 26, height: 26)
+                    .scaleEffect(pulse ? 1.25 : 0.9)
+                    .opacity(pulse ? 0.2 : 0.9)
+                    .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: pulse)
+                    .onAppear { pulse = true }
+                    .onDisappear { pulse = false }
+            }
+        }
+        .frame(width: 28, height: 28)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                guard !pressing else { return }
+                pressing = true
+                Task { await voice.begin() }
+            }
+            .onEnded { _ in
+                pressing = false
+                Task { await voice.end() }
+            })
+        .help("Hold to talk")
     }
 }

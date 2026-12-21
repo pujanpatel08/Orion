@@ -11,15 +11,23 @@ final class ChatController {
     let store: ChatStore
     @ObservationIgnored private let now: () -> Date
 
-    init(brain: any BrainRPC, store: ChatStore, now: @escaping () -> Date = Date.init) {
+    @ObservationIgnored private let speaker: Speaker?
+    @ObservationIgnored private let speakSetting: () -> SpeakReplies
+    @ObservationIgnored private var sentences = SentenceBuffer()
+
+    init(brain: any BrainRPC, store: ChatStore, now: @escaping () -> Date = Date.init,
+         speaker: Speaker? = nil, speakSetting: @escaping () -> SpeakReplies = { .voiceTurns }) {
         self.brain = brain
         self.store = store
         self.now = now
+        self.speaker = speaker
+        self.speakSetting = speakSetting
     }
 
     func submit(origin: ChatStore.TurnOrigin = .typed) async {
         let text = store.input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        silence()
         await cancelActive()
         store.beginUserTurn(text, at: now(), origin: origin)
         store.input = ""
@@ -34,9 +42,34 @@ final class ChatController {
         }
     }
 
-    func stop() async { await cancelActive() }
+    func stop() async {
+        silence()
+        await cancelActive()
+    }
 
-    func handle(_ n: BrainNotification) { store.apply(n, at: now()) }
+    func handle(_ n: BrainNotification) {
+        speak(n)
+        store.apply(n, at: now())
+    }
+
+    private func silence() {
+        sentences = SentenceBuffer()
+        speaker?.stop()
+    }
+
+    /// Feeds the active reply's text to the speaker, a sentence at a time.
+    private func speak(_ n: BrainNotification) {
+        guard let speaker, SpeechPolicy.shouldSpeak(origin: store.origin, setting: speakSetting()) else { return }
+        switch n {
+        case .chatDelta(let rid, let text) where rid == store.activeRequestId:
+            sentences.add(text).forEach { speaker.enqueue($0) }
+        case .chatDone(let rid, _) where rid == store.activeRequestId:
+            if let rest = sentences.flush() { speaker.enqueue(rest) }
+        case .chatError(let rid, _) where rid == store.activeRequestId:
+            _ = sentences.flush()
+        default: break
+        }
+    }
 
     func refreshConversations() async {
         if let r = try? await brain.call("chat.sessions.list", SessionsListParams(limit: 50), as: SessionsListResult.self) {

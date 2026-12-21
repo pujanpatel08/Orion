@@ -12,7 +12,7 @@ import Darwin
 /// can't write into this user's Application Support can't drive it. Commands: `show`,
 /// `hide`, `ask <text>`, `stop`, `dump`, and for imports `import <kind> <path>`,
 /// `review show|save|close`, `review keep|drop <row>`, `review edit <row> <text>` (rows count
-/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`. After each, the state is written to `state.json`.
+/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`, `voice begin|end`. After each, the state is written to `state.json`.
 final class DebugProbe {
     static let name = Notification.Name("dev.pujanpatel08.orion.debug.command")
 
@@ -31,7 +31,13 @@ final class DebugProbe {
     private var voiceModels: VoiceModels?
 
     func attachSettings(_ s: SettingsWindow) { settings = s }
-    func attachVoice(_ models: VoiceModels) { voiceModels = models }
+    private var voice: VoiceController?
+    private var speaker: Speaker?
+    func attachVoice(_ models: VoiceModels, controller: VoiceController, speaker: Speaker) {
+        voiceModels = models
+        voice = controller
+        self.speaker = speaker
+    }
 
     func attachMemory(importer: ImportController, review: ReviewModel, windows: MemoryWindows, brain: any BrainRPC) {
         self.importer = importer
@@ -100,6 +106,8 @@ final class DebugProbe {
                 catch { lastProbeError = "\(error)" }
                 dump()
             }
+        case "voice begin": Task { await voice?.begin(); dump() }
+        case "voice end": Task { await voice?.end(); dump() }
         case "settings show": settings?.show()
         case "settings close": settings?.close()
         case let c where c.hasPrefix("review "):
@@ -152,6 +160,9 @@ final class DebugProbe {
             "loginItemAllowed": LoginItem.canRegister(bundleURL: Bundle.main.bundleURL),
             "loginItemEnabled": LoginItem.isEnabled,
             "voiceReadiness": voiceModels.map { "\($0.readiness)" } ?? "",
+            "voiceState": voice.map { "\($0.state)" } ?? "",
+            "voiceNote": voice?.note ?? "",
+            "speaking": speaker?.isSpeaking ?? false,
         ]
         let url = dir.appending(path: "state.json")
         guard let data = try? JSONSerialization.data(withJSONObject: state, options: [.prettyPrinted, .sortedKeys]),

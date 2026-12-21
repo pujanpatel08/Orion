@@ -1,4 +1,72 @@
 import Foundation
+import Observation
 
-/// Placeholder so the composer's mic button has a type to hold; push-to-talk fills this in.
-final class VoiceController {}
+enum VoiceState: Equatable { case idle, listening, transcribing, unavailable }
+
+/// Push-to-talk: hold to record, release to transcribe and send as a voice turn.
+@Observable
+final class VoiceController {
+    private(set) var state: VoiceState = .idle
+    private(set) var note: String?
+
+    @ObservationIgnored private let mic: any AudioInput
+    @ObservationIgnored private let models: VoiceModels
+    @ObservationIgnored private let speaker: Speaker
+    @ObservationIgnored private let store: ChatStore
+    @ObservationIgnored private let chat: ChatController
+    @ObservationIgnored private var pendingBegin: Task<Void, Never>?
+
+    static let notHeard = "Didn't catch that."
+    static let denied = "Orion can't hear you. Allow the microphone in System Settings."
+    static let micFailed = "Orion can't use the microphone right now."
+
+    init(mic: any AudioInput, models: VoiceModels, speaker: Speaker, store: ChatStore, chat: ChatController) {
+        self.mic = mic
+        self.models = models
+        self.speaker = speaker
+        self.store = store
+        self.chat = chat
+    }
+
+    func begin() async {
+        let task = Task { await self.performBegin() }
+        pendingBegin = task
+        await task.value
+    }
+
+    private func performBegin() async {
+        guard state == .idle || state == .unavailable else { return }
+        note = nil
+        speaker.stop()
+        switch models.readiness {
+        case .ready: break
+        case .loading(let p): note = "Getting the voice ready… \(Int((p * 100).rounded()))%"; state = .idle; return
+        default: note = "Getting the voice ready…"; state = .idle; return
+        }
+        var permission = mic.permission
+        if permission == .undetermined { permission = await mic.requestPermission() ? .granted : .denied }
+        guard permission == .granted else { note = Self.denied; state = .unavailable; return }
+        do {
+            try mic.start()
+            state = .listening
+        } catch {
+            note = Self.micFailed
+            state = .idle
+        }
+    }
+
+    func end() async {
+        await pendingBegin?.value
+        guard state == .listening else { return }
+        let samples = mic.stop()
+        state = .transcribing
+        defer { state = .idle }
+        var text = ""
+        if let stt = models.stt, let raw = try? await stt.transcribe(samples) {
+            text = TranscriptCleanup.clean(raw)
+        }
+        guard !text.isEmpty else { note = Self.notHeard; return }
+        store.input = text
+        await chat.submit(origin: .voice)
+    }
+}
