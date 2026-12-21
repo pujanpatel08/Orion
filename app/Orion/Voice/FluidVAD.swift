@@ -17,13 +17,20 @@ final class FluidVAD: VoiceActivity {
 
     private let vad: VadManager
     private var state = VadStreamState.initial()
+    /// Bumped by `reset()`, so a `process` call still in flight cannot write back a stale state.
+    private var epoch = 0
 
     init(vad: VadManager) { self.vad = vad }
 
-    func reset() { state = VadStreamState.initial() }
+    func reset() {
+        state = VadStreamState.initial()
+        epoch += 1
+    }
 
     func process(_ chunk: [Float]) async throws -> VadEventKind? {
+        let started = epoch
         let result = try await vad.processStreamingChunk(chunk, state: state, config: Self.segmentation)
+        guard started == epoch else { return nil }
         state = result.state
         switch result.event?.kind {
         case .speechStart: return .speechStart
