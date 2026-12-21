@@ -39,6 +39,7 @@ final class MemoryWindows {
         NSApp.activate()
         if let w = existing {
             w.makeKeyAndOrderFront(nil)
+            DockPresence.shared.update()
             return w
         }
         let w = NSWindow(contentViewController: NSHostingController(rootView: content()))
@@ -47,6 +48,7 @@ final class MemoryWindows {
         w.isReleasedWhenClosed = false
         w.center()
         w.makeKeyAndOrderFront(nil)
+        DockPresence.shared.update()
         return w
     }
 }

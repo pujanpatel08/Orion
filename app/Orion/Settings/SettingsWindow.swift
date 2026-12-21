@@ -12,6 +12,7 @@ final class SettingsWindow {
         NSApp.activate()
         if let window {
             window.makeKeyAndOrderFront(nil)
+            DockPresence.shared.update()
             return
         }
         let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
@@ -21,6 +22,7 @@ final class SettingsWindow {
         w.center()
         w.makeKeyAndOrderFront(nil)
         window = w
+        DockPresence.shared.update()
     }
 
     func close() { window?.close() }

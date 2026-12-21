@@ -124,6 +124,7 @@ final class DebugProbe {
             "popupVisible": popup.isVisible,
             "popupFrame": [f.origin.x, f.origin.y, f.width, f.height],
             "chimeEnabled": ActivationSound.shared.isEnabled,
+            "inDock": NSApp.activationPolicy() == .regular,
             "status": status(),
             "turns": model.turns.map { ["role": "\($0.role)", "text": $0.text, "state": "\($0.state)"] },
             "importProgress": importer?.progress.map { "\($0.done)/\($0.total)" } ?? "",

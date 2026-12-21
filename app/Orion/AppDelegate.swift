@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         setUpPopup()
         setUpImports()
+        DockPresence.shared.start()
         Task { @MainActor in await controller.launch() }
     }
 
@@ -50,6 +51,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         debugProbe?.attachMemory(importer: importer, review: review, windows: windows, brain: client)
         debugProbe?.attachSettings(settingsWindow)
         #endif
+    }
+
+    /// Clicking Orion's pinned Dock icon while it runs: bring up a window, or the popup if none is open.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { popup?.show() }
+        return true
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
