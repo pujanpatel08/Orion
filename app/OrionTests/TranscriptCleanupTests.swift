@@ -9,6 +9,9 @@ struct TranscriptCleanupTests {
     @Test func okRyanKeepsGreeting() {
         #expect(TranscriptCleanup.clean("ok ryan set a timer") == "ok Orion set a timer")
     }
+    @Test func periodAfterGreeting() {
+        #expect(TranscriptCleanup.clean("Hey. Ryan, pause the music") == "Hey. Orion, pause the music")
+    }
     @Test func leadingRyan() {
         #expect(TranscriptCleanup.clean("Ryan, what's next") == "Orion, what's next")
     }
