@@ -385,6 +385,20 @@ struct VoiceControllerTests {
         #expect(sends(r) == [#"{"origin":"push_to_talk","text":"what time is it"}"#])
     }
 
+    @Test func aCardThatChangesDuringTheUtteranceIsNotConfirmed() async {
+        let r = await Rig()
+        let first = Task { await r.confirm.ask(card("c1"), origin: .pushToTalk) }
+        await settle { r.confirm.pending?.callId == "c1" }
+        r.stt.text = "yes"
+        await r.voice.begin()
+        let second = Task { await r.confirm.ask(card("c2"), origin: .pushToTalk) }
+        await settle { r.confirm.pending?.callId == "c2" }
+        await r.voice.end()
+        #expect(await first.value == .cancelled)
+        #expect(await second.value == .cancelled)   // "yes" went out as an ordinary message
+        #expect(sends(r) == [#"{"origin":"push_to_talk","text":"yes"}"#])
+    }
+
     @Test func wakeYesDoesNotConfirm() async {
         let r = await Rig()
         let ask = Task { await r.confirm.ask(card(), origin: .wake) }

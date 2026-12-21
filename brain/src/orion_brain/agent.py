@@ -99,6 +99,11 @@ def _nonempty(value: object) -> bool:
     return bool(value)
 
 
+# Error texts the app sends for its own refusals; anything else may carry outside text.
+FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "paused", "unavailable",
+                "failed", "nothing to undo"}
+
+
 async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool = True) -> dict:
     """Policy, then the app. Returns the content of the tool message."""
     d = decide(call.name, call.arguments, ctx.text, ctx.sessions.is_tainted(ctx.sid), ctx.local)
@@ -122,7 +127,15 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
                      request_id=ctx.rid)
     out: dict = {"ok": ok}
     if not ok:
-        out["error"] = err or "failed"
+        details = res.get("result")
+        if err in FIXED_ERRORS and not _nonempty(details):
+            out["error"] = err or "failed"
+            return out
+        # Failure text that is not one of ours (names the system listed, runner output) is outside
+        # text: the session is tainted and the model sees it only as untrusted data.
+        ctx.sessions.taint(ctx.sid)
+        out["error"] = "failed"
+        out["untrusted_data"] = {"error": err, "details": details}
         return out
     result = res.get("result")
     if result is not None:

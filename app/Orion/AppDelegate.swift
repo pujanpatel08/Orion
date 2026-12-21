@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var hands: Hands?
     private var confirmation: ConfirmationCenter?
     private var chatStore: ChatStore?
+    private var speaker: Speaker?
     private var systemPauses: SystemPauses?
     #if DEBUG
     private var debugProbe: DebugProbe?
@@ -42,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         if let wav = ProcessInfo.processInfo.environment["ORION_FAKE_MIC_WAV"] { mic = FileMic(url: URL(filePath: wav)) }
         #endif
+        self.speaker = speaker
         let wake = WakeListener(mic: mic, models: voiceModels, isSpeaking: { speaker.isSpeaking })
         self.wake = wake
         systemPauses = SystemPauses(listener: wake)
@@ -58,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                    }, confirm: confirm)
         wake.onWake = { await voice.handleWake($0, endedAt: $1) }
         controller.chatHandler = { chat.handle($0) }
-        controller.connectionLostHandlers.append { store.connectionLost(at: .now) }
+        controller.connectionLostHandlers.append { store.connectionLost(at: .now); confirm.cancelAll() }
         let window = ChatWindow(store: store, chat: chat, voice: voice)
         chatWindow = window
         popup = PopupPresenter(store: store, controller: chat, status: { [controller] in controller.statusLine },
@@ -84,13 +86,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return
         }
+        let timers = Timers()
+        timers.onDone = { [weak self] line in
+            _ = ActivationSound.shared.play()
+            self?.speaker?.enqueue(line)
+        }
+        let runners: [any ActionRunner] = [
+            AppActions(workspace: SystemWorkspace()), SpotlightFiles(search: SystemMetadataSearch()),
+            VolumeControl(audio: CoreAudioOutput()), timers, ClipboardActions(board: SystemPasteboard()),
+        ]
         let executor = Executor(
-            brain: client, runners: [], confirm: confirm, audit: audit, undo: undo,
+            brain: client, runners: runners, confirm: confirm, audit: audit, undo: undo,
             activeTurn: { [weak store] in
                 guard let store, let text = store.turns.last(where: { $0.role == .user })?.text else { return nil }
                 return (text, store.origin)
             },
-            paused: { UserDefaults.standard.bool(forKey: Hands.pausedKey) })
+            paused: { UserDefaults.standard.bool(forKey: Hands.pausedKey) },
+            isCurrent: { [weak store] req in store?.activeRequestId == req.requestId })
         hands = Hands(executor: executor, confirm: confirm, audit: audit, undo: undo)
         controller.actionHandler = { n in
             switch n {

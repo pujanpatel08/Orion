@@ -1,8 +1,21 @@
 import Foundation
 
+/// What kind of thing a file is, for deciding whether Orion may open it without asking.
+nonisolated enum FileKind: Equatable, Sendable {
+    /// A document or media type on the allowlist: opens without asking when the owner named it.
+    case allowed
+    /// A folder: opened by showing it in Finder.
+    case folder
+    /// Anything else: always asks.
+    case other
+    /// Programs, installers, scripts and internet shortcuts: never.
+    case blocked
+}
+
 nonisolated struct FileFacts: Equatable, Sendable {
     var resolvedPath: String?
     var isExecutable: Bool
+    var kind: FileKind = .allowed
 }
 
 /// The app's own copy of the brain's policy (brain/src/orion_brain/tools/policy.py). The cases
@@ -14,10 +27,14 @@ nonisolated enum ActionPolicy {
                        fileInfo: (String) -> FileFacts = realFileInfo) -> (ActionTier, String) {
         guard let spec = specs[tool] else { return (.never, "invalid") }
         guard Validator.validate(tool: tool, args: args, now: now) else { return (.never, "invalid") }
-        if let bad = neverReason(tool, args, fileInfo: fileInfo) { _ = bad; return (.never, "never") }
+        if neverReason(tool, args, fileInfo: fileInfo) != nil { return (.never, "never") }
         let sideEffect = spec.sideEffect && !(tool == "media" && args["action"]?.string == "now_playing")
         if !sideEffect { return (.auto, "ok") }
         if tainted { return (.confirm, "tainted") }
+        // A file type off the allowlist always asks, even when the owner named the file.
+        if tool == "open_file", let p = args["path"]?.string, fileInfo(normpath(expanduser(p))).kind == .other {
+            return (.confirm, "file_type")
+        }
         if named(spec, args, ownerText) { return (.auto, "named") }
         return (.confirm, "not_named")
     }
@@ -38,7 +55,8 @@ nonisolated enum ActionPolicy {
         let exec = exists && (isDir.boolValue
             ? resolved.lowercased().hasSuffix(".app") || Bundle(path: resolved)?.executableURL != nil
             : FileManager.default.isExecutableFile(atPath: resolved))
-        return FileFacts(resolvedPath: resolved, isExecutable: exec)
+        let kind: FileKind = exists ? FileTypes.kind(of: URL(filePath: resolved), isDirectory: isDir.boolValue) : .allowed
+        return FileFacts(resolvedPath: resolved, isExecutable: exec, kind: kind)
     }
 
     // MARK: - Table
@@ -78,7 +96,8 @@ nonisolated enum ActionPolicy {
 
     static let execSuffixes: Set<String> = [".app", ".command", ".sh", ".tool", ".pkg", ".dmg", ".workflow", ".scpt",
                                             ".terminal", ".webloc", ".jar", ".py", ".fileloc", ".inetloc", ".mpkg",
-                                            ".mobileconfig", ".prefpane"]
+                                            ".mobileconfig", ".prefpane",
+                                            ".ftploc", ".afploc", ".mailloc", ".vncloc", ".url"]
     static let protectedApps: Set<String> = ["orion", "finder", "loginwindow", "dock", "systemuiserver", "system ui server"]
     static let stopwords: Set<String> = ["a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", "and", "please",
                                          "can", "you", "could", "would", "i", "it", "that", "this", "some", "up", "app"]
@@ -93,29 +112,36 @@ nonisolated enum ActionPolicy {
         case "open_file", "reveal_file":
             let path = args["path"]?.string ?? ""
             if !underHome(path) { return "path outside the home folder" }
-            if tool == "open_file" {
-                let parts = normpath(expanduser(path)).split(separator: "/").map(String.init)
-                if parts.contains(where: { execSuffixes.contains(suffix($0)) }) { return "executable file" }
-            }
-            let expanded = normpath(expanduser(path))
-            let facts = fileInfo(expanded)
-            if let resolved = facts.resolvedPath {
-                let r = normpath(expanduser(resolved))
-                if r != expanded && !(underHome(r) || underResolvedHome(r)) { return "path outside the home folder" }
-            }
-            if tool == "open_file" {
-                // What a symlink points at counts too: notes.txt that resolves to x.app is an app.
-                if let resolved = facts.resolvedPath {
-                    let rparts = normpath(expanduser(resolved)).split(separator: "/").map(String.init)
-                    if rparts.contains(where: { execSuffixes.contains(suffix($0)) }) { return "executable file" }
-                }
-                if facts.isExecutable { return "executable file" }
-            }
+            return blockedReason(tool: tool, path: path, facts: fileInfo(normpath(expanduser(path))))
         case "quit_app":
             var n = normalize(args["name"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if n.hasSuffix(".app") { n = String(n.dropLast(4)) }
             if protectedApps.contains(n) { return "protected app" }
         default: break
+        }
+        return nil
+    }
+
+    /// Why a file may not be opened or revealed, given what the file system says about it. The
+    /// runners call this too, with the same facts they then open the resolved path from.
+    static func blockedReason(tool: String, path: String, facts: FileFacts) -> String? {
+        if !underHome(path) { return "path outside the home folder" }
+        let expanded = normpath(expanduser(path))
+        if tool == "open_file" {
+            let parts = expanded.split(separator: "/").map(String.init)
+            if parts.contains(where: { execSuffixes.contains(suffix($0)) }) { return "executable file" }
+        }
+        if let resolved = facts.resolvedPath {
+            let r = normpath(expanduser(resolved))
+            if r != expanded && !(underHome(r) || underResolvedHome(r)) { return "path outside the home folder" }
+        }
+        if tool == "open_file" {
+            // What a symlink points at counts too: notes.txt that resolves to x.app is an app.
+            if let resolved = facts.resolvedPath {
+                let rparts = normpath(expanduser(resolved)).split(separator: "/").map(String.init)
+                if rparts.contains(where: { execSuffixes.contains(suffix($0)) }) { return "executable file" }
+            }
+            if facts.isExecutable || facts.kind == .blocked { return "executable file" }
         }
         return nil
     }
@@ -139,7 +165,9 @@ nonisolated enum ActionPolicy {
         return true
     }
 
-    private static let suffixes = ["co.uk", "com", "org", "net", "io", "dev", "app", "edu", "gov"]
+    // The private suffixes (github.io and friends) make evil.github.io "evil", not "github".
+    private static let suffixes = ["co.uk", "com", "org", "net", "io", "dev", "app", "edu", "gov",
+                                   "github.io", "netlify.app", "vercel.app", "pages.dev", "herokuapp.com", "web.app"]
 
     private static func stripWWW(_ h: String) -> String { h.hasPrefix("www.") ? String(h.dropFirst(4)) : h }
 
@@ -178,9 +206,9 @@ nonisolated enum ActionPolicy {
 
     private static func mainLabel(_ host: String) -> String? {
         for suffix in suffixes.sorted(by: { $0.count > $1.count }) where host.hasSuffix("." + suffix) {
+            // Exactly one label left of the suffix: docs.github.com is not "github".
             let rest = String(host.dropLast(suffix.count + 1))
-            let label = rest.split(separator: ".", omittingEmptySubsequences: false).last.map(String.init) ?? ""
-            return label.isEmpty ? nil : label
+            return rest.isEmpty || rest.contains(".") ? nil : rest
         }
         return nil
     }

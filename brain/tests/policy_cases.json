@@ -972,5 +972,85 @@
   "tainted": false,
   "expect_tier": "CONFIRM",
   "expect_reason": "not_named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://evil.github.io/"
+  },
+  "owner_text": "open github",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://docs.github.com/"
+  },
+  "owner_text": "open github",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://www.github.com/"
+  },
+  "owner_text": "open github",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Documents/site.url"
+  },
+  "owner_text": "open site",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Documents/server.vncloc"
+  },
+  "owner_text": "open server",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Documents/share.afploc"
+  },
+  "owner_text": "open share",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Documents/ftp.ftploc"
+  },
+  "owner_text": "open ftp",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Documents/mail.mailloc"
+  },
+  "owner_text": "open mail",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
  }
 ]

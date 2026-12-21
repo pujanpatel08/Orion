@@ -12,7 +12,7 @@ import Darwin
 /// can't write into this user's Application Support can't drive it. Commands: `show`,
 /// `hide`, `ask <text>`, `stop`, `dump`, and for imports `import <kind> <path>`,
 /// `review show|save|close`, `review keep|drop <row>`, `review edit <row> <text>` (rows count
-/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`, `voice begin|end`, `wake on|off`, `wake feed [path]`, `confirm yes|no`, `voice say <text>`, `wake say <text>`, `actions pause|resume`. After each, the state is written to `state.json`.
+/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`, `voice begin|end`, `wake on|off`, `wake feed [path]`, `confirm yes|no`, `voice say <text>`, `wake say <text>`, `actions pause|resume`, `act <tool> <json args>` (run one action through the executor without the model). After each, the state is written to `state.json`.
 final class DebugProbe {
     static let name = Notification.Name("dev.pujanpatel08.orion.debug.command")
 
@@ -128,10 +128,19 @@ final class DebugProbe {
         case "confirm no": hands?.confirm.click(.no)
         case let c where c.hasPrefix("voice say "):
             let text = String(c.dropFirst(10))
-            Task { await voice?.submitTranscript(text); dump() }
+            Task { await voice?.submitTranscript(text, heldCard: hands?.confirm.pending?.callId); dump() }
         case let c where c.hasPrefix("wake say "):
             let text = String(c.dropFirst(9))
             Task { await voice?.handleWake(.command(text), endedAt: .now); dump() }
+        case let c where c.hasPrefix("act "):
+            // Runs one action through the executor without the model: act <tool> <json args>.
+            let parts = c.dropFirst(4).split(separator: " ", maxSplits: 1).map(String.init)
+            guard parts.count == 2, let data = parts[1].data(using: .utf8), let args = try? JSONDecoder().decode(JSONValue.self, from: data),
+                  let executor = hands?.executor else { lastProbeError = "act <tool> <json>"; break }
+            let req = ActionRequest(callId: UUID().uuidString, requestId: "probe", tool: parts[0], args: args, tier: .auto,
+                                    reason: "named", summary: "Probe: \(parts[0])", tainted: false)
+            store.attachRequest("probe")  // the executor only runs a confirmed action for the turn that is on screen
+            Task { await executor.handle(req); dump() }
         case "actions pause": UserDefaults.standard.set(true, forKey: Hands.pausedKey)
         case "actions resume": UserDefaults.standard.set(false, forKey: Hands.pausedKey)
         case "settings show": settings?.show()

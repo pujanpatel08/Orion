@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import UniformTypeIdentifiers
 @testable import Orion
 
 @Suite struct ActionPolicyTests {
@@ -108,5 +109,56 @@ import Foundation
         let folder = root.appending(path: "Notes", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         #expect(!ActionPolicy.realFileInfo(folder.path).isExecutable)
+    }
+
+    @Test func unknownFileTypeAsksEvenWhenNamed() {
+        let args: JSONValue = .object(["path": .string("~/Documents/budget.xyz")])
+        let (tier, reason) = ActionPolicy.decide(tool: "open_file", args: args, ownerText: "open budget", tainted: false, now: Self.now) {
+            FileFacts(resolvedPath: $0, isExecutable: false, kind: .other)
+        }
+        #expect(tier == .confirm && reason == "file_type")
+    }
+
+    @Test func blockedKindIsNeverEvenWithoutASuffix() {
+        let args: JSONValue = .object(["path": .string("~/Documents/shortcut")])
+        let (tier, reason) = ActionPolicy.decide(tool: "open_file", args: args, ownerText: "open shortcut", tainted: false, now: Self.now) {
+            FileFacts(resolvedPath: $0, isExecutable: false, kind: .blocked)
+        }
+        #expect(tier == .never && reason == "never")
+    }
+
+    @Test func fileTypeAllowlist() {
+        import_(.pdf, .allowed); import_(.png, .allowed); import_(.plainText, .allowed); import_(.mp3, .allowed)
+        import_(.mpeg4Movie, .allowed); import_(.rtf, .allowed); import_(.spreadsheet, .allowed)
+        import_(UTType("com.microsoft.word.doc"), .allowed)
+        import_(UTType("org.openxmlformats.wordprocessingml.document"), .allowed)
+        import_(UTType("com.apple.iwork.pages.sffpages"), .allowed)
+        import_(UTType("com.apple.internet-location"), .blocked)
+        import_(UTType("com.apple.web-internet-location"), .blocked)
+        import_(.shellScript, .blocked); import_(.unixExecutable, .blocked); import_(.application, .blocked)
+        import_(.diskImage, .blocked); import_(UTType("com.apple.installer-package-archive"), .blocked)
+        import_(.pythonScript, .blocked)
+        import_(.swiftSource, .other); import_(.zip, .other); import_(.json, .other)
+        import_(nil, .other)
+    }
+
+    private func import_(_ t: UTType?, _ want: FileKind, line: UInt = #line) {
+        #expect(FileTypes.classify(t, isDirectory: false) == want, "\(String(describing: t?.identifier))")
+    }
+
+    @Test func folderIsAFolder() {
+        #expect(FileTypes.classify(.folder, isDirectory: true) == .folder)
+    }
+
+    @Test func realFileInfoClassifiesAFileOnDisk() throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "orion-kind-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let txt = dir.appending(path: "a.txt"), loc = dir.appending(path: "b.ftploc")
+        try "x".write(to: txt, atomically: true, encoding: .utf8)
+        try "x".write(to: loc, atomically: true, encoding: .utf8)
+        #expect(ActionPolicy.realFileInfo(txt.path).kind == .allowed)
+        #expect(ActionPolicy.realFileInfo(dir.path).kind == .folder)
+        #expect(ActionPolicy.realFileInfo(loc.path).kind != .allowed)
     }
 }

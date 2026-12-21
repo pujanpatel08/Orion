@@ -16,15 +16,18 @@ from .registry import REGISTRY, Tier, ToolSpec
 Reason = Literal["ok", "named", "not_named", "tainted", "never", "invalid"]
 
 EXEC_SUFFIXES = {".app", ".command", ".sh", ".tool", ".pkg", ".dmg", ".workflow", ".scpt", ".terminal",
-                 ".webloc", ".jar", ".py", ".fileloc", ".inetloc", ".mpkg", ".mobileconfig", ".prefpane"}
+                 ".webloc", ".jar", ".py", ".fileloc", ".inetloc", ".mpkg", ".mobileconfig", ".prefpane",
+                 ".ftploc", ".afploc", ".mailloc", ".vncloc", ".url"}
 PROTECTED_APPS = {"orion", "finder", "loginwindow", "dock", "systemuiserver", "system ui server"}
 STOPWORDS = {"a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", "and", "please", "can", "you",
              "could", "would", "i", "it", "that", "this", "some", "up", "app"}
 
 
 HOST_TOKEN = re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+")
-# Enough of the public suffix list for "open github" style requests; anything else asks first.
-SUFFIXES = ("co.uk", "com", "org", "net", "io", "dev", "app", "edu", "gov")
+# Enough of the public suffix list for "open github" style requests; anything else asks first. The
+# private suffixes (github.io and friends) are here so that evil.github.io is "evil", not "github".
+SUFFIXES = ("co.uk", "com", "org", "net", "io", "dev", "app", "edu", "gov",
+            "github.io", "netlify.app", "vercel.app", "pages.dev", "herokuapp.com", "web.app")
 
 
 @dataclass(frozen=True)
@@ -86,11 +89,12 @@ def _strip_www(host: str) -> str:
 
 
 def _main_label(host: str) -> str | None:
-    """The label just left of a known public suffix: github for www.github.com."""
+    """The one label left of a known public suffix: github for github.com. Any further subdomain
+    (docs.github.com) gives None, so a bare name opens only the exact site."""
     for suffix in sorted(SUFFIXES, key=len, reverse=True):
         if host.endswith("." + suffix):
             rest = host[: -len(suffix) - 1]
-            return rest.rsplit(".", 1)[-1] or None
+            return rest if rest and "." not in rest else None
     return None
 
 

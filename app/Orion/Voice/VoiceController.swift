@@ -38,7 +38,12 @@ final class VoiceController {
         self.confirm = confirm
     }
 
+    /// The card that was showing when the owner started speaking: a spoken yes or no answers
+    /// that card and no other.
+    @ObservationIgnored private var heldCardId: String?
+
     func begin() async {
+        heldCardId = confirm?.pending?.callId
         let task = Task { await self.performBegin() }
         pendingBegin = task
         await task.value
@@ -86,13 +91,15 @@ final class VoiceController {
         }
         guard !text.isEmpty else { latency?.abandon(); note = Self.notHeard; return }
         latency?.transcriptReady(at: .now)
-        await submitTranscript(text)
+        let card = heldCardId
+        heldCardId = nil
+        await submitTranscript(text, heldCard: card)
     }
 
     /// A finished push-to-talk transcript. A held-key "yes" or "no" answers a waiting card from a
     /// push-to-talk turn instead of being sent as a message.
-    func submitTranscript(_ text: String) async {
-        if let confirm, confirm.pending != nil, let yn = YesNoRule.match(text), confirm.answer(yn) {
+    func submitTranscript(_ text: String, heldCard: String? = nil) async {
+        if let confirm, confirm.pending != nil, let yn = YesNoRule.match(text), confirm.answer(yn, callId: heldCard) {
             chat.unmuteActiveReply()
             return
         }

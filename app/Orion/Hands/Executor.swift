@@ -19,6 +19,8 @@ final class Executor {
     @ObservationIgnored private let paused: () -> Bool
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let fileInfo: (String) -> FileFacts
+    /// Is this request's turn still the one on screen? Asked again after a card is answered.
+    @ObservationIgnored private let isCurrent: (ActionRequest) -> Bool
 
     /// Turns (brain request ids) where a tainting read returned something.
     @ObservationIgnored private var taintedRequests: Set<String> = []
@@ -28,7 +30,8 @@ final class Executor {
 
     init(brain: any BrainRPC, runners: [any ActionRunner], confirm: ConfirmationCenter, audit: AuditLog, undo: UndoJournal,
          activeTurn: @escaping () -> (text: String, origin: ChatStore.TurnOrigin)?, paused: @escaping () -> Bool,
-         now: @escaping () -> Date = Date.init, fileInfo: @escaping (String) -> FileFacts = ActionPolicy.realFileInfo) {
+         now: @escaping () -> Date = Date.init, fileInfo: @escaping (String) -> FileFacts = ActionPolicy.realFileInfo,
+         isCurrent: @escaping (ActionRequest) -> Bool = { _ in true }) {
         self.brain = brain
         self.runners = runners
         self.confirm = confirm
@@ -38,6 +41,7 @@ final class Executor {
         self.paused = paused
         self.now = now
         self.fileInfo = fileInfo
+        self.isCurrent = isCurrent
     }
 
     func cancel(callId: String) {
@@ -69,7 +73,12 @@ final class Executor {
         }
         if tier == .confirm {
             switch await confirm.ask(req, origin: origin) {
-            case .confirmed: break
+            case .confirmed:
+                // The owner may have moved to another conversation while the card was up.
+                if !isCurrent(req) {
+                    await finish(req, ok: false, error: "cancelled", event: "declined", tier: tier, reason: reason)
+                    return
+                }
             case .declined: await finish(req, ok: false, error: "declined", event: "declined", tier: tier, reason: reason); return
             case .timedOut: await finish(req, ok: false, error: "no answer", event: "declined", tier: tier, reason: reason); return
             case .cancelled: await finish(req, ok: false, error: "cancelled", event: "declined", tier: tier, reason: reason); return
@@ -99,6 +108,10 @@ final class Executor {
             }
             await finish(req, ok: true, result: out.result, undoId: out.undo?.id, event: "ran", tier: tier, reason: reason)
         } catch let f as ActionFailure {
+            // Failure text can carry outside text (file names, app names the system listed).
+            if ActionPolicy.taints(tool: req.tool, args: req.args) || f.details?.hasContent == true {
+                taintedRequests.insert(req.requestId)
+            }
             await finish(req, ok: false, result: f.details, error: f.message, event: "failed", tier: tier, reason: reason)
         } catch {
             await finish(req, ok: false, error: "failed", event: "failed", tier: tier, reason: reason)

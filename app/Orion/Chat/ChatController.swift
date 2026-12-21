@@ -51,6 +51,7 @@ final class ChatController {
 
     func stop() async {
         silence()
+        confirm?.cancelAll()
         await cancelActive()
     }
 
@@ -103,6 +104,7 @@ final class ChatController {
 
     func open(_ id: String) async {
         silence()
+        confirm?.cancelAll()
         await cancelActive()
         do {
             let r = try await brain.call("chat.session.get", SessionGetParams(id: id), as: SessionGetResult.self)
@@ -117,6 +119,7 @@ final class ChatController {
 
     func newConversation() async {
         silence()
+        confirm?.cancelAll()
         await cancelActive()
         do {
             let r = try await brain.call("chat.session.new", EmptyParams(), as: SessionNewResult.self)

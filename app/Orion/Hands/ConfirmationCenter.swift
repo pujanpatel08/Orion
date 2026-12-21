@@ -24,12 +24,18 @@ final class ConfirmationCenter {
     @ObservationIgnored private let timeout: Duration
     @ObservationIgnored private let speak: (String) -> Void
     @ObservationIgnored private let sleep: (Duration) async throws -> Void
+    @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private var shownAt = Date.distantPast
+    /// A Run click this soon after the card appears is ignored (a stray key press or click).
+    static let runDelay: TimeInterval = 0.5
 
     init(speak: @escaping (String) -> Void = { _ in }, timeout: Duration = .seconds(60),
-         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
+         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+         now: @escaping () -> Date = Date.init) {
         self.speak = speak
         self.timeout = timeout
         self.sleep = sleep
+        self.now = now
     }
 
     func ask(_ r: ActionRequest, origin: ChatStore.TurnOrigin) async -> ConfirmOutcome {
@@ -37,6 +43,7 @@ final class ConfirmationCenter {
         notice = nil
         pending = r
         pendingOrigin = origin
+        shownAt = now()
         if origin == .pushToTalk { speak("Want me to \(r.summary.lowercasedFirst)? Hold the key and say yes or no.") }
         return await withCheckedContinuation { cont in
             waiter = cont
@@ -50,10 +57,19 @@ final class ConfirmationCenter {
 
     func click(_ yn: YesNo) { finish(yn == .yes ? .confirmed : .declined) }
 
-    /// A spoken answer. Returns whether it was taken: only for a waiting push-to-talk card.
+    /// The Run button. Ignored for half a second after the card appears.
     @discardableResult
-    func answer(_ yn: YesNo) -> Bool {
-        guard pending != nil, pendingOrigin == .pushToTalk else { return false }
+    func clickRun() -> Bool {
+        guard pending != nil, now().timeIntervalSince(shownAt) >= Self.runDelay else { return false }
+        finish(.confirmed)
+        return true
+    }
+
+    /// A spoken answer. Returns whether it was taken: only for the push-to-talk card the owner
+    /// saw when they started speaking (`callId`), and still showing.
+    @discardableResult
+    func answer(_ yn: YesNo, callId: String?) -> Bool {
+        guard let pending, pending.callId == callId, pendingOrigin == .pushToTalk else { return false }
         finish(yn == .yes ? .confirmed : .declined)
         return true
     }

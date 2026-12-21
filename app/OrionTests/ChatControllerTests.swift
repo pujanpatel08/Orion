@@ -85,4 +85,29 @@ import Foundation
         await ChatController(brain: brain, store: empty).refreshConversations()
         #expect(empty.sessionId == nil)
     }
+
+    private func card() -> ActionRequest {
+        ActionRequest(callId: "c1", requestId: "r1", tool: "quit_app", args: .object(["name": .string("Xcode")]),
+                      tier: .confirm, reason: "not_named", summary: "Quit Xcode", tainted: false)
+    }
+
+    @Test func turnChangesCancelAWaitingCard() async {
+        for change in ["open", "new", "stop"] {
+            let brain = FakeBrain()
+            brain.replies["chat.session.get"] = .success(#"{"id":"old","messages":[]}"#)
+            brain.replies["chat.session.new"] = .success(#"{"id":"s2"}"#)
+            brain.replies["chat.cancel"] = .success(#"{"ok":true}"#)
+            let confirm = ConfirmationCenter(timeout: .seconds(60))
+            let chat = ChatController(brain: brain, store: ChatStore(), confirm: confirm)
+            let ask = Task { await confirm.ask(card(), origin: .typed) }
+            for _ in 0..<200 where confirm.pending == nil { try? await Task.sleep(for: .milliseconds(5)) }
+            #expect(confirm.pending != nil)
+            switch change {
+            case "open": await chat.open("old")
+            case "new": await chat.newConversation()
+            default: await chat.stop()
+            }
+            #expect(await ask.value == .cancelled, "\(change)")
+        }
+    }
 }

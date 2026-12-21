@@ -35,15 +35,15 @@ struct ConfirmationCenterTests {
         let c = ConfirmationCenter(timeout: .seconds(60))
         let t = Task { await c.ask(Self.card(), origin: .wake) }
         await settle { c.pending != nil }
-        #expect(c.answer(.yes) == false)
+        #expect(c.answer(.yes, callId: "c1") == false)
         #expect(c.pending != nil)
         c.cancelAll()
         #expect(await t.value == .cancelled)
         let u = Task { await c.ask(Self.card("c2"), origin: .pushToTalk) }
         await settle { c.pending != nil }
-        #expect(c.answer(.yes) == true)
+        #expect(c.answer(.yes, callId: "c2") == true)
         #expect(await u.value == .confirmed)
-        #expect(c.answer(.yes) == false)   // nothing waiting
+        #expect(c.answer(.yes, callId: "c2") == false)   // nothing waiting
     }
 
     @Test func pushToTalkCardIsSpoken() async {
@@ -101,5 +101,26 @@ struct ConfirmationCenterTests {
     @Test func lowercasedFirstOnlyChangesTheFirstLetter() {
         #expect("Quit Xcode".lowercasedFirst == "quit Xcode")
         #expect("".lowercasedFirst == "")
+    }
+
+    @Test func spokenYesAnswersOnlyTheCardTheOwnerSaw() async {
+        let c = ConfirmationCenter(timeout: .seconds(60))
+        let t = Task { await c.ask(Self.card("c1"), origin: .pushToTalk) }
+        await settle { c.pending != nil }
+        #expect(c.answer(.yes, callId: "other") == false)
+        #expect(c.answer(.yes, callId: nil) == false)
+        #expect(c.pending?.callId == "c1")
+        c.cancelAll(); _ = await t.value
+    }
+
+    @Test func runIsIgnoredForHalfASecond() async {
+        var clock = Date(timeIntervalSince1970: 1000)
+        let c = ConfirmationCenter(timeout: .seconds(60), now: { clock })
+        let t = Task { await c.ask(Self.card(), origin: .typed) }
+        await settle { c.pending != nil }
+        #expect(c.clickRun() == false && c.pending != nil)
+        clock = clock.addingTimeInterval(0.6)
+        #expect(c.clickRun() == true)
+        #expect(await t.value == .confirmed)
     }
 }

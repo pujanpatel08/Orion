@@ -1,7 +1,7 @@
 import Foundation
 // Drives a running Debug build of Orion (see app/Orion/DebugProbe.swift).
 // usage: swift scripts/orion-probe.swift "<command>" [waitSeconds]
-// Commands: show, hide, ask <text>, stop, dump, wake on|off, wake feed [wavPath], actions pause|resume, confirm yes|no (click), voice say <text> (as a push-to-talk transcript), wake say <text> (as a wake command). Prints Orion's state after waiting.
+// Commands: show, hide, ask <text>, stop, dump, wake on|off, wake feed [wavPath], actions pause|resume, confirm yes|no (click), voice say <text> (as a push-to-talk transcript), wake say <text> (as a wake command), act <tool> <json args> (one action through the executor, no model). Prints Orion's state after waiting.
 let a = CommandLine.arguments
 let dir = FileManager.default.homeDirectoryForCurrentUser
     .appending(path: "Library/Application Support/Orion-Debug/debug", directoryHint: .isDirectory)

@@ -60,6 +60,7 @@ final class FloatingPanel: NSPanel {
         case ("x", false): action = #selector(NSText.cut(_:))
         case ("z", false): action = Selector(("undo:"))
         case ("z", true): action = Selector(("redo:"))
+        case ("\r", _): return super.performKeyEquivalent(with: event)  // Run on the action card
         case ("w", _), ("q", _), ("h", _): orderOut(nil); return true
         default: action = nil
         }
