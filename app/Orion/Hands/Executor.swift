@@ -121,7 +121,7 @@ final class Executor {
     private func log(_ req: ActionRequest, _ event: String, tier: ActionTier, reason: String? = nil, outcome: String) {
         let origin = activeTurn()?.origin ?? .typed
         try? audit.append(AuditEvent(callId: req.callId, event: event, tool: req.tool, args: req.args,
-                                     origin: origin == .typed ? "typed" : "voice", tier: tierName(tier),
+                                     origin: origin.rawValue, tier: tierName(tier),
                                      reason: reason ?? req.reason, outcome: outcome))
     }
 

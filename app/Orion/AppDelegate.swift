@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let voiceModels = VoiceModels(dir: OrionPaths.current.voiceDir, loader: FluidLoader())
     private var wake: WakeListener?
     private(set) var hands: Hands?
+    private var confirmation: ConfirmationCenter?
     private var chatStore: ChatStore?
     private var systemPauses: SystemPauses?
     #if DEBUG
@@ -45,14 +46,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.wake = wake
         systemPauses = SystemPauses(listener: wake)
         settingsWindow.configureVoice(speaker: speaker, models: voiceModels, wake: wake)
+        let confirm = ConfirmationCenter(speak: { speaker.enqueue($0) })
+        confirmation = confirm
         let chat = ChatController(brain: controller.client, store: store, speaker: speaker,
-                                  speakSetting: { SpeakReplies.current() })
+                                  speakSetting: { SpeakReplies.current() }, confirm: confirm)
         let voice = VoiceController(mic: mic, models: voiceModels, speaker: speaker, store: store, chat: chat,
                                    latency: latency, wake: wake, showPopup: { [weak self] in
                                        // A wake opens the popup with the chime; the listener ignores the chime itself.
                                        self?.popup?.showForWake()
                                        wake.deafen(for: WakeTuning.chimeDeafen)
-                                   })
+                                   }, confirm: confirm)
         wake.onWake = { await voice.handleWake($0, endedAt: $1) }
         controller.chatHandler = { chat.handle($0) }
         controller.connectionLostHandlers.append { store.connectionLost(at: .now) }
@@ -72,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let client = controller.client
         let paths = OrionPaths.current
         try? paths.ensureDirectories()
-        let confirm = ConfirmationCenter()
+        let confirm = confirmation ?? ConfirmationCenter()
         let undo = UndoJournal(file: paths.auditDir.appending(path: "undo.json"), limit: 20)
         guard let audit = try? AuditLog(dir: paths.auditDir, head: KeychainChainHead()) else {
             controller.actionHandler = { n in

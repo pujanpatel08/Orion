@@ -18,10 +18,21 @@ nonisolated struct EmptyParams: Codable, Equatable {}
 nonisolated struct ChatSendParams: Codable, Equatable {
     let text: String
     let sessionId: String?
-    init(text: String, sessionId: String? = nil) { self.text = text; self.sessionId = sessionId }
+    let origin: ChatStore.TurnOrigin
+    init(text: String, sessionId: String? = nil, origin: ChatStore.TurnOrigin = .typed) {
+        self.text = text; self.sessionId = sessionId; self.origin = origin
+    }
+    enum CodingKeys: String, CodingKey { case text, sessionId, origin }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        text = try c.decode(String.self, forKey: .text)
+        sessionId = try c.decodeIfPresent(String.self, forKey: .sessionId)
+        origin = try c.decodeIfPresent(ChatStore.TurnOrigin.self, forKey: .origin) ?? .typed
+    }
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(text, forKey: .text)
+        try c.encode(origin, forKey: .origin)
         try c.encodeIfPresent(sessionId, forKey: .sessionId)
     }
 }

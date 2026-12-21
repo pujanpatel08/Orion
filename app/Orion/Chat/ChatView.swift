@@ -13,6 +13,10 @@ struct ChatView: View {
         } detail: {
             VStack(spacing: 0) {
                 TranscriptView(store: store, status: nil)
+                if let confirm = chat.confirm, confirm.pending != nil || confirm.notice != nil {
+                    Divider()
+                    ConfirmCard(confirm: confirm).padding(12)
+                }
                 Divider()
                 ComposerBar(store: store, chat: chat, voice: voice, compact: false)
             }

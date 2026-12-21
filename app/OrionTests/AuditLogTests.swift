@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import Darwin
+import CryptoKit
 @testable import Orion
 
 @Suite struct AuditLogTests {
@@ -61,16 +62,32 @@ import Darwin
         #expect(o["seq"] as? Int == 0)
     }
 
+    static func broken(in dir: URL) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.lastPathComponent.hasPrefix("audit-broken-") && $0.pathExtension == "jsonl" }
+    }
+    static func sha(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
+
     @Test func headMismatchStartsNewSegment() throws {
         let dir = Self.tmp()
         let head = MemoryChainHead()
         let log = try AuditLog(dir: dir, head: head)
         for n in 0..<3 { try log.append(Self.event(n)) }
+        let before = try Data(contentsOf: log.fileURL)
         head.set("deadbeef")
         let reopened = try AuditLog(dir: dir, head: head)
         #expect(reopened.chainWarning == "Audit log changed outside Orion.")
-        let last = try String(contentsOf: reopened.fileURL, encoding: .utf8).split(separator: "\n").last.map(String.init) ?? ""
-        #expect(last.contains(#""event":"chain_reset""#))
+        // The broken file is kept, and the new log opens with a reset that names it and its digest.
+        let kept = Self.broken(in: dir)
+        #expect(kept.count == 1)
+        #expect(try Data(contentsOf: kept[0]) == before)
+        let lines = try String(contentsOf: reopened.fileURL, encoding: .utf8).split(separator: "\n").map(String.init)
+        #expect(lines.count == 1 && lines[0].contains(#""event":"chain_reset""#))
+        let o = try #require(try JSONSerialization.jsonObject(with: Data(lines[0].utf8)) as? [String: Any])
+        let args = try #require(o["args"] as? [String: Any])
+        #expect(args["file"] as? String == kept[0].lastPathComponent)
+        #expect(args["sha256"] as? String == Self.sha(before))
+        #expect(args["lines"] as? Int == 3)
         #expect(reopened.verify())
         try reopened.append(Self.event(9))
         #expect(reopened.verify())
@@ -86,7 +103,7 @@ import Darwin
         try again.append(Self.event(1))
         #expect(again.verify())
     }
-    @Test func editedLineWarnsOnceThenStaysSealed() throws {
+    @Test func editedLineWarnsOnceThenTheKeptFileStaysChecked() throws {
         let dir = Self.tmp()
         let head = MemoryChainHead()
         let log = try AuditLog(dir: dir, head: head)
@@ -100,11 +117,37 @@ import Darwin
         let second = try AuditLog(dir: dir, head: head)
         #expect(second.chainWarning == nil)
         #expect(second.count == first.count)
-        // A later edit above the reset line still shows.
-        var again = try String(contentsOf: log.fileURL, encoding: .utf8)
-        again = again.replacingOccurrences(of: "Notes", with: "Maps", options: [], range: again.range(of: "Notes"))
-        try again.write(to: log.fileURL, atomically: false, encoding: .utf8)
+        // Editing the kept file afterwards shows.
+        let kept = try #require(Self.broken(in: dir).first)
+        var again = try String(contentsOf: kept, encoding: .utf8)
+        again = again.replacingOccurrences(of: "Mail", with: "Maps", options: [], range: again.range(of: "Mail"))
+        try again.write(to: kept, atomically: false, encoding: .utf8)
         #expect(!second.verify())
+    }
+
+    @Test func resetAnywhereButTheFirstLineFailsVerify() throws {
+        let dir = Self.tmp()
+        let log = try AuditLog(dir: dir, head: MemoryChainHead())
+        try log.append(Self.event(0))
+        try log.append(AuditEvent(callId: "", event: "chain_reset", tool: "", args: .object(["file": .string(""), "sha256": .string(""), "lines": .number(0)]),
+                                  origin: "", tier: "", reason: "forged", outcome: ""))
+        try log.append(Self.event(2))
+        #expect(!log.verify())
+    }
+
+    @Test func editingAnEarlierLineAfterAResetFailsVerify() throws {
+        let dir = Self.tmp()
+        let head = MemoryChainHead()
+        let first = try AuditLog(dir: dir, head: head)
+        try first.append(Self.event(0))
+        head.set("deadbeef")
+        let log = try AuditLog(dir: dir, head: head)
+        for n in 1..<4 { try log.append(Self.event(n)) }
+        #expect(log.verify())
+        var text = try String(contentsOf: log.fileURL, encoding: .utf8)
+        text = text.replacingOccurrences(of: "Notes", with: "Mail", options: [], range: text.range(of: "Notes"))
+        try text.write(to: log.fileURL, atomically: false, encoding: .utf8)
+        #expect(!log.verify())
     }
 
     @Test func cutShortLineIsSealedNotGlued() throws {

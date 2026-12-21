@@ -103,7 +103,14 @@ nonisolated enum ActionPolicy {
                 let r = normpath(expanduser(resolved))
                 if r != expanded && !(underHome(r) || underResolvedHome(r)) { return "path outside the home folder" }
             }
-            if tool == "open_file" && facts.isExecutable { return "executable file" }
+            if tool == "open_file" {
+                // What a symlink points at counts too: notes.txt that resolves to x.app is an app.
+                if let resolved = facts.resolvedPath {
+                    let rparts = normpath(expanduser(resolved)).split(separator: "/").map(String.init)
+                    if rparts.contains(where: { execSuffixes.contains(suffix($0)) }) { return "executable file" }
+                }
+                if facts.isExecutable { return "executable file" }
+            }
         case "quit_app":
             var n = normalize(args["name"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if n.hasSuffix(".app") { n = String(n.dropLast(4)) }
@@ -121,18 +128,72 @@ nonisolated enum ActionPolicy {
         for field in spec.named {
             guard var value = args[field]?.string, !value.isEmpty else { continue }
             if field == "url" {
-                var host = URLBits.parse(value.trimmingCharacters(in: .whitespacesAndNewlines)).host ?? ""
-                if host.hasPrefix("www.") { host = String(host.dropFirst(4)) }
-                let label = host.split(separator: ".", omittingEmptySubsequences: false).first.map(String.init) ?? ""
-                let ot = normalize(ownerText).lowercased()
-                if host.isEmpty || !(ot.contains(host) || (!label.isEmpty && owner.contains(label))) { return false }
+                let host = URLBits.parse(value.trimmingCharacters(in: .whitespacesAndNewlines)).host ?? ""
+                if !urlNamed(host: host, ownerText: ownerText) { return false }
                 continue
             }
             if field == "path" { value = stem(of: value) }
             let need = words(value).filter { !stopwords.contains($0) }
-            if !need.allSatisfy({ owner.contains($0) }) { return false }
+            if need.isEmpty || !need.allSatisfy({ owner.contains($0) }) { return false }
         }
         return true
+    }
+
+    private static let suffixes = ["co.uk", "com", "org", "net", "io", "dev", "app", "edu", "gov"]
+
+    private static func stripWWW(_ h: String) -> String { h.hasPrefix("www.") ? String(h.dropFirst(4)) : h }
+
+    /// Host-like words: letters, digits and hyphens joined by dots, at least one dot (ASCII, like the brain).
+    private static func hostTokens(_ text: String) -> (tokens: [String], rest: String) {
+        func isHostChar(_ u: Unicode.Scalar) -> Bool {
+            (u.value >= 97 && u.value <= 122) || (u.value >= 48 && u.value <= 57) || u == "-"
+        }
+        let scalars = Array(text.unicodeScalars)
+        var tokens: [String] = []
+        var rest = String.UnicodeScalarView()
+        var i = 0
+        while i < scalars.count {
+            guard isHostChar(scalars[i]) else { rest.append(scalars[i]); i += 1; continue }
+            // Greedy match like [a-z0-9-]+(?:\.[a-z0-9-]+)+ : take label, then as many .label as follow.
+            var j = i
+            while j < scalars.count, isHostChar(scalars[j]) { j += 1 }
+            var end = j
+            var dots = 0
+            while end < scalars.count, scalars[end] == ".", end + 1 < scalars.count, isHostChar(scalars[end + 1]) {
+                var k = end + 1
+                while k < scalars.count, isHostChar(scalars[k]) { k += 1 }
+                end = k; dots += 1
+            }
+            if dots > 0 {
+                tokens.append(String(String.UnicodeScalarView(scalars[i..<end])))
+                rest.append(" ")
+                i = end
+            } else {
+                for u in scalars[i..<j] { rest.append(u) }
+                i = j
+            }
+        }
+        return (tokens, String(rest))
+    }
+
+    private static func mainLabel(_ host: String) -> String? {
+        for suffix in suffixes.sorted(by: { $0.count > $1.count }) where host.hasSuffix("." + suffix) {
+            let rest = String(host.dropLast(suffix.count + 1))
+            let label = rest.split(separator: ".", omittingEmptySubsequences: false).last.map(String.init) ?? ""
+            return label.isEmpty ? nil : label
+        }
+        return nil
+    }
+
+    /// A host-like word in the owner's text must be the host or a dot-bounded parent domain of it; a
+    /// bare word counts only when it is the registrable domain's main label.
+    static func urlNamed(host rawHost: String, ownerText: String) -> Bool {
+        let host = stripWWW(rawHost.lowercased())
+        if host.isEmpty { return false }
+        let (tokens, rest) = hostTokens(normalize(ownerText).lowercased())
+        if tokens.map(stripWWW).contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return true }
+        guard let label = mainLabel(host) else { return false }
+        return Set(words(rest)).contains(fold(label))
     }
 
     // MARK: - Text helpers (ports of persona.checks.normalize and the brain's word folding)
@@ -159,12 +220,21 @@ nonisolated enum ActionPolicy {
         w.unicodeScalars.count > 3 && w.hasSuffix("s") && !w.hasSuffix("ss") ? String(w.dropLast()) : w
     }
 
+    /// Unicode letters and digits (Python's `[^\W_]`).
+    private static func isWordScalar(_ u: Unicode.Scalar) -> Bool {
+        switch u.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+             .decimalNumber, .letterNumber, .otherNumber: return true
+        default: return false
+        }
+    }
+
     static func words(_ text: String) -> [String] {
         let s = normalize(text).lowercased().replacingOccurrences(of: "'s", with: "").replacingOccurrences(of: "'", with: "")
         var out: [String] = []
         var cur = ""
         for u in s.unicodeScalars {
-            if (u.value >= 97 && u.value <= 122) || (u.value >= 48 && u.value <= 57) {
+            if isWordScalar(u) {
                 cur.unicodeScalars.append(u)
             } else if !cur.isEmpty {
                 out.append(fold(cur)); cur = ""

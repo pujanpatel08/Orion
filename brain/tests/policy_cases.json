@@ -852,5 +852,125 @@
   "tainted": false,
   "expect_tier": "NEVER",
   "expect_reason": "never"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://apple.evil.com/"
+  },
+  "owner_text": "open apple",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://www.apple.com/"
+  },
+  "owner_text": "open apple.com",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://www.apple.com/"
+  },
+  "owner_text": "open apple",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://github.io/x"
+  },
+  "owner_text": "open github",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://apple.evil.com/"
+  },
+  "owner_text": "open evil.com please.",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://evil.com/"
+  },
+  "owner_text": "open apple.evil.com",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://notapple.com/"
+  },
+  "owner_text": "open apple.com",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://bank.example.xyz/"
+  },
+  "owner_text": "open example",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "the"
+  },
+  "owner_text": "remind me to call the dentist",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "\u306e"
+  },
+  "owner_text": "remind me to call the dentist",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "\u306e"
+  },
+  "owner_text": "remind me \u306e",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "please"
+  },
+  "owner_text": "remind me please",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
  }
 ]

@@ -12,7 +12,7 @@ import Darwin
 /// can't write into this user's Application Support can't drive it. Commands: `show`,
 /// `hide`, `ask <text>`, `stop`, `dump`, and for imports `import <kind> <path>`,
 /// `review show|save|close`, `review keep|drop <row>`, `review edit <row> <text>` (rows count
-/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`, `voice begin|end`, `wake on|off`, `wake feed [path]`, `actions pause|resume`. After each, the state is written to `state.json`.
+/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`, `voice begin|end`, `wake on|off`, `wake feed [path]`, `confirm yes|no`, `voice say <text>`, `wake say <text>`, `actions pause|resume`. After each, the state is written to `state.json`.
 final class DebugProbe {
     static let name = Notification.Name("dev.pujanpatel08.orion.debug.command")
 
@@ -124,6 +124,14 @@ final class DebugProbe {
         case let c where c.hasPrefix("wake feed"):
             let path = c.dropFirst(9).trimmingCharacters(in: .whitespaces)
             (mic as? FileMic)?.feed(path.isEmpty ? nil : URL(filePath: path))
+        case "confirm yes": hands?.confirm.click(.yes)
+        case "confirm no": hands?.confirm.click(.no)
+        case let c where c.hasPrefix("voice say "):
+            let text = String(c.dropFirst(10))
+            Task { await voice?.submitTranscript(text); dump() }
+        case let c where c.hasPrefix("wake say "):
+            let text = String(c.dropFirst(9))
+            Task { await voice?.handleWake(.command(text), endedAt: .now); dump() }
         case "actions pause": UserDefaults.standard.set(true, forKey: Hands.pausedKey)
         case "actions resume": UserDefaults.standard.set(false, forKey: Hands.pausedKey)
         case "settings show": settings?.show()
@@ -174,6 +182,8 @@ final class DebugProbe {
             "auditCount": hands?.audit.count ?? 0,
             "auditOK": hands?.audit.verify() ?? false,
             "pendingConfirm": hands?.confirm.pending?.summary ?? "",
+            "pendingConfirmOrigin": hands?.confirm.pendingOrigin?.rawValue ?? "",
+            "confirmNotice": hands?.confirm.notice ?? "",
             "actionsPaused": UserDefaults.standard.bool(forKey: Hands.pausedKey),
             "probeError": lastProbeError ?? "",
             "chatOpen": chatWindow.isOpen,

@@ -65,6 +65,16 @@ import Foundation
         #expect(t2 == .never)
     }
 
+    @Test func symlinkNamedLikeATextFileButPointingAtAnAppIsNever() {
+        let args: JSONValue = .object(["path": .string("~/Documents/notes.txt")])
+        let home = ActionPolicy.home
+        for target in [home + "/Tools/x.app", home + "/run/x.command", home + "/Tools/x.app/Contents/Info.plist"] {
+            let (tier, reason) = ActionPolicy.decide(tool: "open_file", args: args, ownerText: "open notes", tainted: false,
+                                                     now: Self.now) { _ in FileFacts(resolvedPath: target, isExecutable: false) }
+            #expect(tier == .never && reason == "never", "\(target)")
+        }
+    }
+
     @Test func effectiveTierOnlyRaises() {
         func req(_ t: ActionTier) -> ActionRequest {
             ActionRequest(callId: "c", requestId: "r", tool: "quit_app", args: .object([:]), tier: t, reason: "", summary: "", tainted: false)

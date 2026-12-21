@@ -46,28 +46,52 @@ final class AuditLog {
         reload()
         if !verify() {
             chainWarning = Self.warning
-            // The reset line seals what is in the file now, so the break is reported once and any
-            // later edit before this line still shows up.
-            try append(AuditEvent(callId: "", event: "chain_reset", tool: "", args: .object(["prefix": .string(Self.digest(lines()))]),
-                                  origin: "", tier: "", reason: "head or chain mismatch", outcome: ""))
+            try startNewSegment()
         }
     }
 
-    /// SHA-256 of the given lines as they sit in the file, one per line.
-    private static func digest<S: Sequence>(_ lines: S) -> String where S.Element == String {
-        var h = SHA256()
-        for line in lines { h.update(data: Data((line + "\n").utf8)) }
-        return h.finalize().map { String(format: "%02x", $0) }.joined()
+    /// The log no longer matches its head. Keep the old file under a new name and start a fresh
+    /// log whose first line records the kept file's name, SHA-256 and line count, so the break is
+    /// reported once and the kept file can still be checked later.
+    private func startNewSegment() throws {
+        let fm = FileManager.default
+        var keptName = ""
+        var keptDigest = ""
+        var keptLines = 0
+        if fm.fileExists(atPath: fileURL.path) {
+            let stamp = ISO8601DateFormatter().string(from: now()).replacingOccurrences(of: ":", with: "")
+            let dir = fileURL.deletingLastPathComponent()
+            var name = "audit-broken-\(stamp).jsonl"
+            var n = 1
+            while fm.fileExists(atPath: dir.appending(path: name).path) { name = "audit-broken-\(stamp)-\(n).jsonl"; n += 1 }
+            let dest = dir.appending(path: name)
+            try fm.moveItem(at: fileURL, to: dest)
+            keptName = name
+            keptDigest = Self.fileDigest(dest) ?? ""
+            keptLines = lines(of: dest).count
+        }
+        count = 0
+        lastHash = Self.genesis
+        try append(AuditEvent(callId: "", event: "chain_reset", tool: "",
+                              args: .object(["file": .string(keptName), "sha256": .string(keptDigest), "lines": .number(Double(keptLines))]),
+                              origin: "", tier: "", reason: "head or chain mismatch", outcome: ""))
+    }
+
+    private static func fileDigest(_ url: URL) -> String? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func lines(of url: URL) -> [String] {
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return text.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
     }
 
     private static func hash(_ line: String) -> String {
         SHA256.hash(data: Data(line.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    private func lines() -> [String] {
-        guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else { return [] }
-        return text.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
-    }
+    private func lines() -> [String] { lines(of: fileURL) }
 
     private func reload() {
         let all = lines()
@@ -101,28 +125,27 @@ final class AuditLog {
         head.set(lastHash)
     }
 
-    /// Re-hashes the whole file. A `chain_reset` line starts a new segment: it carries the digest of
-    /// every line before it, so a break it already reported does not fail every later check, while
-    /// an edit made before it after the fact still does.
+    /// Re-hashes the whole file. A `chain_reset` line is allowed only as the first line. It names
+    /// the broken file it replaced; when that file is still there its SHA-256 must match.
     func verify() -> Bool {
         let all = lines()
         guard let last = all.last else { return head.get() == nil }
         var prevHash = Self.genesis
-        var broken = false
-        var running = SHA256()
-        for line in all {
+        for (i, line) in all.enumerated() {
             let obj = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
-            let prev = obj?["prev"] as? String
+            guard (obj?["prev"] as? String) == prevHash else { return false }
             if (obj?["event"] as? String) == "chain_reset" {
-                let sealed = running.finalize().map { String(format: "%02x", $0) }.joined()
-                if let prefix = (obj?["args"] as? [String: Any])?["prefix"] as? String, prefix == sealed { broken = false }
-                else if prev != prevHash { broken = true }
-            } else if prev != prevHash {
-                broken = true
+                guard i == 0 else { return false }
+                let args = obj?["args"] as? [String: Any]
+                if let name = args?["file"] as? String, !name.isEmpty {
+                    // A name from the log is never a path: keep it inside the log's own folder.
+                    guard name == (name as NSString).lastPathComponent, name.hasPrefix("audit-broken-") else { return false }
+                    let kept = fileURL.deletingLastPathComponent().appending(path: name)
+                    if FileManager.default.fileExists(atPath: kept.path), Self.fileDigest(kept) != (args?["sha256"] as? String) { return false }
+                }
             }
             prevHash = Self.hash(line)
-            running.update(data: Data((line + "\n").utf8))
         }
-        return !broken && head.get() == Self.hash(last)
+        return head.get() == Self.hash(last)
     }
 }

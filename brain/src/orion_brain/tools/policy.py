@@ -22,6 +22,11 @@ STOPWORDS = {"a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", 
              "could", "would", "i", "it", "that", "this", "some", "up", "app"}
 
 
+HOST_TOKEN = re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+")
+# Enough of the public suffix list for "open github" style requests; anything else asks first.
+SUFFIXES = ("co.uk", "com", "org", "net", "io", "dev", "app", "edu", "gov")
+
+
 @dataclass(frozen=True)
 class Decision:
     tier: Tier
@@ -38,7 +43,7 @@ def _fold(word: str) -> str:
 
 def _words(text: str) -> list[str]:
     s = normalize(text).lower().replace("'s", "").replace("'", "")
-    return [_fold(w) for w in re.findall(r"[a-z0-9]+", s)]
+    return [_fold(w) for w in re.findall(r"[^\W_]+", s)]  # Unicode letters and digits
 
 
 def _home() -> str:
@@ -76,6 +81,33 @@ def _never(tool: str, args: BaseModel) -> str | None:
     return None
 
 
+def _strip_www(host: str) -> str:
+    return host[4:] if host.startswith("www.") else host
+
+
+def _main_label(host: str) -> str | None:
+    """The label just left of a known public suffix: github for www.github.com."""
+    for suffix in sorted(SUFFIXES, key=len, reverse=True):
+        if host.endswith("." + suffix):
+            rest = host[: -len(suffix) - 1]
+            return rest.rsplit(".", 1)[-1] or None
+    return None
+
+
+def url_named(host: str, owner_text: str) -> bool:
+    """Did the owner name this host? A host-like word must be the host or a dot-bounded parent
+    domain of it. A bare word counts only when it is the registrable domain's main label."""
+    host = _strip_www((host or "").lower())
+    if not host:
+        return False
+    ot = normalize(owner_text).lower()
+    tokens = [_strip_www(t) for t in HOST_TOKEN.findall(ot)]
+    if any(host == t or host.endswith("." + t) for t in tokens):
+        return True
+    label = _main_label(host)
+    return bool(label) and _fold(label) in set(_words(HOST_TOKEN.sub(" ", ot)))
+
+
 def named(spec: ToolSpec, args: BaseModel, owner_text: str) -> bool:
     owner = set(_words(owner_text))
     if spec.verbs and not any(_fold(v) in owner for v in spec.verbs):
@@ -85,17 +117,13 @@ def named(spec: ToolSpec, args: BaseModel, owner_text: str) -> bool:
         if not value:
             continue
         if field == "url":
-            host = (urlparse(value.strip()).hostname or "").lower()
-            host = host[4:] if host.startswith("www.") else host
-            label = host.split(".")[0] if host else ""
-            ot = normalize(owner_text).lower()
-            if not host or not (host in ot or (label and label in owner)):
+            if not url_named(urlparse(value.strip()).hostname or "", owner_text):
                 return False
             continue
         if field == "path":
             value = PurePosixPath(value).stem
         need = [w for w in _words(value) if w not in STOPWORDS]
-        if not all(w in owner for w in need):
+        if not need or not all(w in owner for w in need):
             return False
     return True
 

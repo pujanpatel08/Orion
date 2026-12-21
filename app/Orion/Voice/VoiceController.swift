@@ -17,6 +17,7 @@ final class VoiceController {
     @ObservationIgnored private let latency: VoiceLatency?
     @ObservationIgnored private let wake: WakeListener?
     @ObservationIgnored private let showPopup: () -> Void
+    @ObservationIgnored private let confirm: ConfirmationCenter?
     @ObservationIgnored private var pendingBegin: Task<Void, Never>?
 
     static let notHeard = "Didn't catch that."
@@ -24,7 +25,8 @@ final class VoiceController {
     static let micFailed = "Orion can't use the microphone right now."
 
     init(mic: any AudioInput, models: VoiceModels, speaker: Speaker, store: ChatStore, chat: ChatController,
-         latency: VoiceLatency? = nil, wake: WakeListener? = nil, showPopup: @escaping () -> Void = {}) {
+         latency: VoiceLatency? = nil, wake: WakeListener? = nil, showPopup: @escaping () -> Void = {},
+         confirm: ConfirmationCenter? = nil) {
         self.mic = mic
         self.models = models
         self.speaker = speaker
@@ -33,6 +35,7 @@ final class VoiceController {
         self.latency = latency
         self.wake = wake
         self.showPopup = showPopup
+        self.confirm = confirm
     }
 
     func begin() async {
@@ -83,8 +86,15 @@ final class VoiceController {
         }
         guard !text.isEmpty else { latency?.abandon(); note = Self.notHeard; return }
         latency?.transcriptReady(at: .now)
+        await submitTranscript(text)
+    }
+
+    /// A finished push-to-talk transcript. A held-key "yes" or "no" answers a waiting card from a
+    /// push-to-talk turn instead of being sent as a message.
+    func submitTranscript(_ text: String) async {
+        if let confirm, confirm.pending != nil, let yn = YesNoRule.match(text), confirm.answer(yn) { return }
         store.input = text
-        await chat.submit(origin: .voice)
+        await chat.submit(origin: .pushToTalk)
     }
 
     /// A wake from the listener: "Hey Orion" with a command, a bare wake, or the question after one.
@@ -101,7 +111,7 @@ final class VoiceController {
             latency?.transcriptReady(at: .now)
             showPopup()
             store.input = t
-            await chat.submit(origin: .voice)
+            await chat.submit(origin: .wake)
             if state == .wakeListening { state = .idle }
         case .questionTimedOut:
             if state == .wakeListening { state = .idle }

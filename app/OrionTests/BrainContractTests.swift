@@ -43,6 +43,27 @@ import Foundation
         }
         client.disconnect(); await sup.stop()
     }
+    @Test(.enabled(if: available)) func chatSendAcceptsEveryOrigin() async throws {
+        let paths = OrionPaths(home: try makeTempHome(), debug: true); try paths.ensureDirectories()
+        let sup = BrainSupervisor(paths: paths, python: Self.python, timeZone: { "America/New_York" })
+        let (port, token) = try await sup.start(ollamaURL: URL(string: "http://127.0.0.1:9")!)
+        let client = BrainClient(); var got: [BrainNotification] = []
+        client.onNotification = { got.append($0) }
+        try await client.connect(port: port, token: token)
+        for origin in [ChatStore.TurnOrigin.typed, .pushToTalk, .wake] {
+            let r = try await client.call("chat.send", ChatSendParams(text: "what time is it in tokyo", origin: origin), as: ChatSendResult.self)
+            try await waitUntil(5) { got.contains(.chatDone(requestId: r.requestId, droppedSentences: 0)) }
+        }
+        client.disconnect(); await sup.stop()
+    }
+    @Test func chatSendCarriesTheWireOrigin() throws {
+        func json(_ o: ChatStore.TurnOrigin) throws -> String {
+            String(decoding: try RPCCoding.encoder.encode(ChatSendParams(text: "hi", origin: o)), as: UTF8.self)
+        }
+        #expect(try json(.typed) == #"{"origin":"typed","text":"hi"}"#)
+        #expect(try json(.pushToTalk) == #"{"origin":"push_to_talk","text":"hi"}"#)
+        #expect(try json(.wake) == #"{"origin":"wake","text":"hi"}"#)
+    }
     @Test(.enabled(if: available)) func wrongTokenIsRejected() async throws {
         let paths = OrionPaths(home: try makeTempHome(), debug: true); try paths.ensureDirectories()
         let sup = BrainSupervisor(paths: paths, python: Self.python)

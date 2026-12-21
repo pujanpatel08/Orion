@@ -16,7 +16,7 @@ enum SpeechPolicy {
         switch setting {
         case .always: true
         case .never: false
-        case .voiceTurns: origin == .voice
+        case .voiceTurns: origin != .typed
         }
     }
 }

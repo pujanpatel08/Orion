@@ -9,7 +9,7 @@ import Foundation
         let c = ChatController(brain: b, store: m); m.input = "  second  "
         await c.submit()
         #expect(b.calls.map(\.method) == ["chat.cancel", "chat.send"])
-        #expect(b.calls[1].params == #"{"text":"second"}"# && m.activeRequestId == "r2" && m.input.isEmpty)
+        #expect(b.calls[1].params == #"{"origin":"typed","text":"second"}"# && m.activeRequestId == "r2" && m.input.isEmpty)
     }
     @Test func emptyInputDoesNothing() async {
         let b = FakeBrain(); let m = ChatStore(); m.input = "   "
@@ -26,7 +26,7 @@ import Foundation
         let brain = FakeBrain(); brain.replies["chat.send"] = .success(#"{"request_id":"r1"}"#)
         let store = ChatStore(); store.startNew(id: "s9"); store.input = "hi"
         await ChatController(brain: brain, store: store).submit()
-        #expect(brain.calls.last?.params == #"{"session_id":"s9","text":"hi"}"#)
+        #expect(brain.calls.last?.params == #"{"origin":"typed","session_id":"s9","text":"hi"}"#)
     }
     @Test func openingAnotherConversationCancelsTheRunningReply() async {
         let brain = FakeBrain()
@@ -49,7 +49,7 @@ import Foundation
         #expect(store.sessionId == nil && store.turns.last?.state == .error)
         brain.replies["chat.send"] = .success(#"{"request_id":"r2"}"#); store.input = "again"
         await chat.submit()
-        #expect(brain.calls.last?.params == #"{"text":"again"}"#)
+        #expect(brain.calls.last?.params == #"{"origin":"typed","text":"again"}"#)
     }
     @Test func openingAGoneConversationKeepsTheOpenOne() async {
         let brain = FakeBrain(); brain.replies["chat.session.get"] = .failure(.rpc(code: -32602, message: "That conversation is gone."))

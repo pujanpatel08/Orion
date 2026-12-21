@@ -16,25 +16,30 @@ final class ChatController {
     @ObservationIgnored private var sentences = SentenceBuffer()
     /// A reply the owner talked over: its remaining sentences are not spoken.
     @ObservationIgnored private var mutedRequestId: String?
+    /// Any new turn drops a waiting action card (a spoken yes or no never gets here).
+    let confirm: ConfirmationCenter?
 
     init(brain: any BrainRPC, store: ChatStore, now: @escaping () -> Date = Date.init,
-         speaker: Speaker? = nil, speakSetting: @escaping () -> SpeakReplies = { .voiceTurns }) {
+         speaker: Speaker? = nil, speakSetting: @escaping () -> SpeakReplies = { .voiceTurns },
+         confirm: ConfirmationCenter? = nil) {
         self.brain = brain
         self.store = store
         self.now = now
         self.speaker = speaker
         self.speakSetting = speakSetting
+        self.confirm = confirm
     }
 
     func submit(origin: ChatStore.TurnOrigin = .typed) async {
         let text = store.input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         silence()
+        confirm?.cancelAll()
         await cancelActive()
         store.beginUserTurn(text, at: now(), origin: origin)
         store.input = ""
         do {
-            let r = try await brain.call("chat.send", ChatSendParams(text: text, sessionId: store.sessionId), as: ChatSendResult.self)
+            let r = try await brain.call("chat.send", ChatSendParams(text: text, sessionId: store.sessionId, origin: origin), as: ChatSendResult.self)
             store.attachRequest(r.requestId)
         } catch BrainClientError.rpc(_, let message) {
             if message == Self.goneMessage { store.forgetSession() }

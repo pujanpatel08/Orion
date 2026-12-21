@@ -1,0 +1,105 @@
+import Testing
+import Foundation
+@testable import Orion
+
+@MainActor
+struct ConfirmationCenterTests {
+    final class Said { var lines: [String] = [] }
+
+    static func card(_ id: String = "c1", summary: String = "Quit Xcode") -> ActionRequest {
+        ActionRequest(callId: id, requestId: "r1", tool: "quit_app", args: .object(["name": .string("Xcode")]),
+                      tier: .confirm, reason: "not_named", summary: summary, tainted: false)
+    }
+    func settle(_ until: () -> Bool) async {
+        for _ in 0..<200 { if until() { return }; try? await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    @Test func clickRunConfirms() async {
+        let c = ConfirmationCenter(timeout: .seconds(60))
+        let t = Task { await c.ask(Self.card(), origin: .typed) }
+        await settle { c.pending != nil }
+        c.click(.yes)
+        #expect(await t.value == .confirmed)
+        #expect(c.pending == nil)
+    }
+
+    @Test func clickCancelDeclines() async {
+        let c = ConfirmationCenter(timeout: .seconds(60))
+        let t = Task { await c.ask(Self.card(), origin: .wake) }
+        await settle { c.pending != nil }
+        c.click(.no)
+        #expect(await t.value == .declined)
+    }
+
+    @Test func spokenAnswerOnlyAppliesToPushToTalkCards() async {
+        let c = ConfirmationCenter(timeout: .seconds(60))
+        let t = Task { await c.ask(Self.card(), origin: .wake) }
+        await settle { c.pending != nil }
+        #expect(c.answer(.yes) == false)
+        #expect(c.pending != nil)
+        c.cancelAll()
+        #expect(await t.value == .cancelled)
+        let u = Task { await c.ask(Self.card("c2"), origin: .pushToTalk) }
+        await settle { c.pending != nil }
+        #expect(c.answer(.yes) == true)
+        #expect(await u.value == .confirmed)
+        #expect(c.answer(.yes) == false)   // nothing waiting
+    }
+
+    @Test func pushToTalkCardIsSpoken() async {
+        let said = Said()
+        let c = ConfirmationCenter(speak: { said.lines.append($0) }, timeout: .seconds(60))
+        let t = Task { await c.ask(Self.card(summary: "Quit Xcode"), origin: .pushToTalk) }
+        await settle { c.pending != nil }
+        #expect(said.lines == ["Want me to quit Xcode? Hold the key and say yes or no."])
+        c.click(.no); _ = await t.value
+        let t2 = Task { await c.ask(Self.card("c2"), origin: .typed) }
+        await settle { c.pending != nil }
+        #expect(said.lines.count == 1)   // typed and wake cards are not read out
+        c.cancelAll(); _ = await t2.value
+    }
+
+    @Test func timeoutSaysLeftIt() async {
+        let said = Said()
+        let c = ConfirmationCenter(speak: { said.lines.append($0) }, timeout: .seconds(60), sleep: { _ in })
+        let out = await c.ask(Self.card(), origin: .pushToTalk)
+        #expect(out == .timedOut)
+        #expect(c.notice == "Left it.")
+        #expect(said.lines.last == "Left it.")
+        #expect(c.pending == nil)
+    }
+
+    @Test func timeoutOfATypedCardShowsButDoesNotSpeak() async {
+        let said = Said()
+        let c = ConfirmationCenter(speak: { said.lines.append($0) }, timeout: .seconds(60), sleep: { _ in })
+        _ = await c.ask(Self.card(), origin: .typed)
+        #expect(c.notice == "Left it.")
+        #expect(said.lines.isEmpty)
+    }
+
+    @Test func newAskCancelsOld() async {
+        let c = ConfirmationCenter(timeout: .seconds(60))
+        let first = Task { await c.ask(Self.card("c1"), origin: .typed) }
+        await settle { c.pending?.callId == "c1" }
+        let second = Task { await c.ask(Self.card("c2"), origin: .typed) }
+        #expect(await first.value == .cancelled)
+        await settle { c.pending?.callId == "c2" }
+        c.click(.yes)
+        #expect(await second.value == .confirmed)
+    }
+
+    @Test func cancelForACallIdOnlyDropsThatCard() async {
+        let c = ConfirmationCenter(timeout: .seconds(60))
+        let t = Task { await c.ask(Self.card("c1"), origin: .typed) }
+        await settle { c.pending != nil }
+        c.cancel(callId: "other")
+        #expect(c.pending != nil)
+        c.cancel(callId: "c1")
+        #expect(await t.value == .cancelled)
+    }
+
+    @Test func lowercasedFirstOnlyChangesTheFirstLetter() {
+        #expect("Quit Xcode".lowercasedFirst == "quit Xcode")
+        #expect("".lowercasedFirst == "")
+    }
+}
