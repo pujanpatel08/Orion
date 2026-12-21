@@ -27,7 +27,15 @@ Wake ("Hey Orion, what time is it in Tokyo", segment cut by VAD):
 | 5 | 585 | 969 |
 | median | 585 | 980 |
 
-Verdict against 1.0 s (end of speech to first audio): push-to-talk PASS (median 589 ms; 1 of 5 runs, 1041 ms, was over). Wake goal met on median (980 ms) but only just: runs 1 and 2 were over 1.0 s. Wake transcript time (about 0.6 s) includes the VAD's 0.5 s silence hold before the segment is cut; the first-audio gap after the transcript is about 0.4 s for both kinds (brain, Qwen first sentence, Phonon). No tuning done in this task.
+Verdict against 1.0 s (end of speech to first audio): push-to-talk PASS (median 589 ms; 1 of 5 runs, 1041 ms, was over). Wake goal met on median (980 ms) but only just: runs 1 and 2 were over 1.0 s, and the review re-check below measured a warm median of about 1.3 s, so treat the wake goal as missed. Wake transcript time (about 0.6 s) includes the VAD's 0.5 s silence hold before the segment is cut; the first-audio gap after the transcript is about 0.4 s for both kinds (brain, Qwen first sentence, Phonon). No tuning done in this task.
+
+### Review re-check (same day, same machine, battery, Debug build of `1ef9dac`)
+
+Push-to-talk reproduced: 806 (first after wake runs), 501, 475 ms first audio; transcript 274, 89, 79 ms.
+
+Wake did not reproduce the numbers above. Seven runs: 1703 (cold, first after launch), 1431, 1301, 1224, 1306, 1305, 1296 ms first audio; transcript 640 to 784 ms. Warm median about 1300 ms, so the wake goal (1.0 s) is **not** reliably met. Two more runs with `show` sent first gave 1282 and 1195 ms (the popup did not stay open, so this does not settle the cause).
+
+Where the extra time goes: the wake transcript is about 0.1 s slower than above, and the gap from transcript to first audio is about 0.55 to 0.65 s for wake against about 0.4 s for push-to-talk on the same phrase. One difference on that path: a wake turn opens the popup (`showForWake`) between the transcript and `chat.submit`, while push-to-talk does not. That is a guess to check during tuning, not a finding. No tuning done here.
 
 ## Behaviour checks
 
@@ -44,7 +52,7 @@ Verdict against 1.0 s (end of speech to first audio): push-to-talk PASS (median 
 | wake on, idle | 0.94 | 1.7 |
 | wake off | 0.00 | 0.0 |
 
-Difference about 0.9% of one core, under the 3% target. This uses the fake mic, so real AVAudioEngine tap cost is not included; the installed-build number is taken in Task 9.
+Difference about 0.9% of one core, under the 3% target (re-check: wake on, idle, 8 samples, mean 0.79, max 1.4). This uses the fake mic, so real AVAudioEngine tap cost is not included; the installed-build number is taken in Task 9.
 
 ## Sleep assertions
 
