@@ -16,7 +16,10 @@ _UNIT = r"(seconds?|secs?|minutes?|mins?|hours?|hrs?)"
 _WAKE = re.compile(r"^(?:hey|ok|okay|hi|hello|yo)\s+orion\s*[,.!]?\s*", re.I)
 _PLEASE_LEAD = re.compile(r"^please[,\s]+", re.I)
 _PLEASE_TAIL = re.compile(r"[,\s]+please$", re.I)
-_BAD_APP_WORDS = {"file", "files", "folder", "folders", "document", "documents", "and", "then", "my"}
+_BAD_APP_WORDS = {"file", "files", "folder", "folders", "document", "documents", "and", "then", "my",
+                  # not app names: the app's prefix match would turn "close it" into iTerm
+                  "it", "this", "that", "these", "those", "them", "all", "everything",
+                  "window", "windows", "tab", "tabs"}
 
 
 @dataclass(frozen=True)
@@ -110,7 +113,7 @@ def route(text: str) -> Fast | None:
         name = re.sub(r"\s+app$", "", name, flags=re.I) if " " in name else name
         words = name.split()
         if (1 <= len(words) <= 4 and not any(w.lower().strip(",") in _BAD_APP_WORDS for w in words)
-                and not re.search(r"[/:.\\@]", name)):
+                and not re.search(r"[/:.\\@,&]", name)):
             if verb == "quit" or verb == "close":
                 return Fast("quit_app", {"name": name}, f"Quit {name}.", f"I couldn't quit {name}.")
             return Fast("open_app", {"name": name}, f"Opening {name}.", f"I couldn't open {name}.")
