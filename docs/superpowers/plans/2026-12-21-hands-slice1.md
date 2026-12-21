@@ -416,6 +416,8 @@
 
 ### Task 9: The hands eval, offline and live
 
+> **NOTE (security review of the Task 7 fix). Fix this first, test-first:** a timer going off must never take keyboard focus or re-show a pending card. Show the timer line with `orderFrontRegardless()` and no `makeKey` or `focusTick` bump, or use a system notification. Don't re-show the popup from a timer while `confirm.pending != nil`. Reset `ConfirmationCenter.shownAt` every time the panel becomes visible or key, so the Run delay covers every reappearance of a card. Test: a timer firing while a card is pending leaves the card unanswered, and the panel doesn't become key.
+
 **Files:**
 - Create:
   - `brain/evals/hands_commands.json`: 40 commands plus 8 must-not-act prompts, made-up names, fixed clock `2026-12-21T15:00:00-05:00`
