@@ -14,6 +14,16 @@ protocol VoiceLoader {
     func load(dir: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> (any SpeechToText, any TextToSpeech)
 }
 
+/// Voice activity detection over 4096-sample, 16 kHz chunks.
+protocol VoiceActivity: AnyObject {
+    func reset()
+    func process(_ chunk: [Float]) async throws -> VadEventKind?
+}
+
+protocol VadLoader {
+    func load(dir: URL) async throws -> any VoiceActivity
+}
+
 enum VoiceReadiness: Equatable {
     case notLoaded
     case loading(Double)
