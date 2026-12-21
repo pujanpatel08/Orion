@@ -14,6 +14,8 @@ final class ChatController {
     @ObservationIgnored private let speaker: Speaker?
     @ObservationIgnored private let speakSetting: () -> SpeakReplies
     @ObservationIgnored private var sentences = SentenceBuffer()
+    /// A reply the owner talked over: its remaining sentences are not spoken.
+    @ObservationIgnored private var mutedRequestId: String?
 
     init(brain: any BrainRPC, store: ChatStore, now: @escaping () -> Date = Date.init,
          speaker: Speaker? = nil, speakSetting: @escaping () -> SpeakReplies = { .voiceTurns }) {
@@ -54,12 +56,20 @@ final class ChatController {
 
     private func silence() {
         sentences = SentenceBuffer()
+        mutedRequestId = nil
         speaker?.stop()
+    }
+
+    /// Stops feeding the running reply to the speaker (the owner started talking over it).
+    func muteActiveReply() {
+        sentences = SentenceBuffer()
+        mutedRequestId = store.activeRequestId
     }
 
     /// Feeds the active reply's text to the speaker, a sentence at a time.
     private func speak(_ n: BrainNotification) {
-        guard let speaker, SpeechPolicy.shouldSpeak(origin: store.origin, setting: speakSetting()) else { return }
+        guard let speaker, store.activeRequestId != mutedRequestId,
+              SpeechPolicy.shouldSpeak(origin: store.origin, setting: speakSetting()) else { return }
         switch n {
         case .chatDelta(let rid, let text) where rid == store.activeRequestId:
             sentences.add(text).forEach { speaker.enqueue($0) }
@@ -79,6 +89,7 @@ final class ChatController {
     }
 
     func open(_ id: String) async {
+        silence()
         await cancelActive()
         do {
             let r = try await brain.call("chat.session.get", SessionGetParams(id: id), as: SessionGetResult.self)
@@ -92,6 +103,7 @@ final class ChatController {
     }
 
     func newConversation() async {
+        silence()
         await cancelActive()
         do {
             let r = try await brain.call("chat.session.new", EmptyParams(), as: SessionNewResult.self)

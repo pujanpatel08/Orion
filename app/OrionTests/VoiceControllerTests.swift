@@ -139,6 +139,26 @@ struct VoiceControllerTests {
         #expect(r.tts.sentences == ["Hello there."])
     }
 
+    @Test func eachSentenceIsSpokenAsItArrives() async {
+        let r = await Rig()
+        r.store.input = "hi"; await r.chat.submit(origin: .voice)
+        r.chat.handle(.chatDelta(requestId: "r1", text: "One."))
+        await settle { !r.tts.sentences.isEmpty }
+        #expect(r.tts.sentences == ["One."])
+    }
+
+    @Test func talkingOverAReplyMutesItsRemainingSentences() async {
+        let r = await Rig()
+        r.store.input = "hi"; await r.chat.submit(origin: .voice)
+        r.chat.handle(.chatDelta(requestId: "r1", text: "One."))
+        await settle { r.out.log.contains("play") }
+        await r.voice.begin()
+        r.chat.handle(.chatDelta(requestId: "r1", text: " Two."))
+        r.chat.handle(.chatDone(requestId: "r1", droppedSentences: 0))
+        try? await Task.sleep(for: .milliseconds(30))
+        #expect(r.tts.sentences == ["One."])
+    }
+
     @Test func alwaysSpeaksTypedTurns() async {
         let r = await Rig(setting: .always)
         r.store.input = "hi"; await r.chat.submit()

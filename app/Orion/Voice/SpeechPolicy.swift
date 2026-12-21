@@ -42,6 +42,13 @@ struct SentenceBuffer {
             i = next
         }
         pending = String(pending[start...])
+        // The brain sends whole sentences, so a delta ending a sentence is spoken now,
+        // not held until the next one arrives.
+        let tail = pending.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let last = tail.trimmingCharacters(in: CharacterSet(charactersIn: "\"'”’)")).last, ".!?".contains(last) {
+            out.append(tail)
+            pending = ""
+        }
         return out
     }
 

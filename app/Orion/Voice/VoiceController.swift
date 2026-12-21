@@ -38,6 +38,7 @@ final class VoiceController {
         guard state == .idle || state == .unavailable else { return }
         note = nil
         speaker.stop()
+        chat.muteActiveReply()
         switch models.readiness {
         case .ready: break
         case .loading(let p): note = "Getting the voice ready… \(Int((p * 100).rounded()))%"; state = .idle; return
