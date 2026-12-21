@@ -297,6 +297,11 @@
 
 ### Task 7: Actions with no new permission: apps, URLs, files, Spotlight, volume, timers, clipboard
 
+> **NOTE (security review of Task 5, added 2026-12-21): do these first, test-first, in this task.**
+> 1. **Open files by allowlist, not denylist.** The suffix denylist keeps missing types (.ftploc, .afploc, .mailloc, .vncloc, .url and others). Have `open_file` check the resolved file's `UTType` and auto-open only an allowlist of document and media types: plain text, PDF, images, audio, video, rich text, Office/iWork documents, and folders (folders are revealed in Finder). Anything else is CONFIRM. Executables, app bundles, installers, scripts, and internet-location or shortcut types (`com.apple.internet-location` and its descendants) stay NEVER. Keep the suffix list as a second check, adding .ftploc .afploc .mailloc .vncloc .url, and mirror it in the brain's `EXEC_SUFFIXES` plus `policy_cases.json`, copied byte-identical to the app fixture.
+> 2. **Symlinks (if Task 6 has not done it):** run every check on the resolved path's components as well as the given path, and open exactly the resolved path that was checked. Test: a `notes.txt` symlink to a `.fileloc` or `.command` file gives NEVER.
+> 3. **Taint on failures.** A failed action whose error or details carry outside text (file names, runner output, app names from the system) must still taint the session. In `Executor`'s `ActionFailure` branch, add the request to `taintedRequests` when the tool taints or `f.details` is non-empty. In the brain's `_run_call`, taint the session when a failed result carries details or a non-fixed error text, and pass that text as `untrusted_data`. Keep error `message` strings fixed where possible. Test: a failed `find_files` that returns file names in its details makes the next side effect CONFIRM.
+
 **Files:**
 - Create in `app/Orion/Hands/`:
   - `AppActions.swift`: `open_app`, `quit_app`, `open_url`, `open_file`, `reveal_file`
