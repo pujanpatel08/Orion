@@ -3,9 +3,9 @@ import Foundation
 /// Fixes known speech-to-text slips and prepares audio for the recogniser.
 nonisolated enum TranscriptCleanup {
     private static let greeting = try! NSRegularExpression(
-        pattern: #"^(\s*)((?:hey|okay|ok)[\s,.!]+)?ryan\b"#, options: [.caseInsensitive])
+        pattern: #"^(\s*)((?:hey|hi|hello|yo|okay|ok)(?:\s+there)?[\s,.!]+)?ryan\b"#, options: [.caseInsensitive])
 
-    /// Trims; at the start only, "Ryan" (optionally after hey/okay/ok) becomes "Orion".
+    /// Trims; at the start only, "Ryan" (optionally after a greeting such as hey, hi or okay) becomes "Orion".
     /// Returns "" when nothing readable was said.
     static func clean(_ s: String) -> String {
         let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
