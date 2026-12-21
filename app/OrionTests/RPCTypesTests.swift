@@ -17,4 +17,11 @@ import Foundation
         #expect(f.defaultKeep && f.validFrom == nil)
         #expect(try BrainNotification.decode(method: "import.error", params: Data(#"{"job_id":"j","message":"m"}"#.utf8)) == .importError(jobId: "j", message: "m"))
     }
+    @Test func chatSendOmitsNilSessionId() throws {
+        #expect(String(decoding: try RPCCoding.encoder.encode(ChatSendParams(text: "hi")), as: UTF8.self) == #"{"text":"hi"}"#)
+    }
+    @Test func sessionsListDecodes() throws {
+        let r = try RPCCoding.decoder.decode(SessionsListResult.self, from: Data(#"{"sessions":[{"id":"a","started_at":"s","last_activity_at":"l","title":"t"}]}"#.utf8))
+        #expect(r.sessions.first?.lastActivityAt == "l")
+    }
 }

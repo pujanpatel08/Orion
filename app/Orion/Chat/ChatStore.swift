@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 
-/// The popup's transcript and input. Pure state: no I/O, so it is unit-tested directly.
+/// The open conversation, shared by the popup and the chat window. The transcript and input. Pure state: no I/O, so it is unit-tested directly.
 @Observable
-final class PopupModel {
+final class ChatStore {
     enum Role { case user, assistant }
     enum TurnState: Equatable { case streaming, done, error, cancelled }
     struct Turn: Identifiable, Equatable {
@@ -16,17 +16,38 @@ final class PopupModel {
     static let sessionIdle: TimeInterval = 900
     static let lostMessage = "Lost the brain mid-reply. Ask again in a few seconds."
 
+    enum TurnOrigin { case typed, voice }
+
     var input = ""
+    /// nil means "the brain's current conversation".
+    private(set) var sessionId: String?
+    var conversations: [ConversationSummary] = []
+    private(set) var origin: TurnOrigin = .typed
     /// Bumped on every show so the view re-focuses its text field.
     var focusTick = 0
     private(set) var turns: [Turn] = []
     private(set) var activeRequestId: String?
     private(set) var lastActivity: Date?
 
-    func beginUserTurn(_ text: String, at: Date) {
+    func beginUserTurn(_ text: String, at: Date, origin: TurnOrigin = .typed) {
+        self.origin = origin
         turns.append(Turn(id: UUID(), role: .user, text: text, state: .done))
         lastActivity = at
     }
+
+    func load(_ id: String, messages: [StoredMessage]) {
+        turns = messages.map { Turn(id: UUID(), role: $0.role == "user" ? .user : .assistant, text: $0.content, state: .done) }
+        sessionId = id
+        activeRequestId = nil
+    }
+
+    func startNew(id: String) {
+        turns.removeAll()
+        sessionId = id
+        activeRequestId = nil
+    }
+
+    func forgetSession() { sessionId = nil }
 
     func attachRequest(_ id: String) { activeRequestId = id }
 
@@ -68,6 +89,7 @@ final class PopupModel {
     func prepareForShow(now: Date) {
         if activeRequestId == nil, let last = lastActivity, now.timeIntervalSince(last) >= Self.sessionIdle {
             turns.removeAll()
+            sessionId = nil
             lastActivity = nil
         }
         focusTick += 1

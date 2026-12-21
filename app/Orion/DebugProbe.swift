@@ -18,7 +18,7 @@ final class DebugProbe {
 
     private let dir: URL
     private let popup: PopupPresenter
-    private let model: PopupModel
+    private let store: ChatStore
     private let chat: ChatController
     private let status: () -> String
     private var observer: NSObjectProtocol?
@@ -37,11 +37,11 @@ final class DebugProbe {
         self.brain = brain
     }
 
-    init?(popup: PopupPresenter, model: PopupModel, chat: ChatController, status: @escaping () -> String,
+    init?(popup: PopupPresenter, store: ChatStore, chat: ChatController, status: @escaping () -> String,
           dir: URL = OrionPaths.current.dataDir.appending(path: "debug", directoryHint: .isDirectory)) {
         self.dir = dir
         self.popup = popup
-        self.model = model
+        self.store = store
         self.chat = chat
         self.status = status
         let fm = FileManager.default
@@ -78,7 +78,7 @@ final class DebugProbe {
         case "hide": popup.hide()
         case "stop": Task { await chat.stop(); dump() }
         case let c where c.hasPrefix("ask "):
-            model.input = String(c.dropFirst(4))
+            store.input = String(c.dropFirst(4))
             Task { await chat.submit(); dump() }
         case let c where c.hasPrefix("import "):
             let parts = c.split(separator: " ", maxSplits: 2).map(String.init)
@@ -126,7 +126,7 @@ final class DebugProbe {
             "chimeEnabled": ActivationSound.shared.isEnabled,
             "inDock": NSApp.activationPolicy() == .regular,
             "status": status(),
-            "turns": model.turns.map { ["role": "\($0.role)", "text": $0.text, "state": "\($0.state)"] },
+            "turns": store.turns.map { ["role": "\($0.role)", "text": $0.text, "state": "\($0.state)"] },
             "importProgress": importer?.progress.map { "\($0.done)/\($0.total)" } ?? "",
             "importError": importer?.lastError ?? "",
             "reviewOpen": windows?.reviewIsOpen ?? false,

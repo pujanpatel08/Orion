@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PopupView: View {
-    let model: PopupModel
+    let store: ChatStore
     let chat: ChatController
     let status: () -> String
     @FocusState private var focused: Bool
@@ -11,17 +11,17 @@ struct PopupView: View {
     private static let inputHeight: CGFloat = 64
 
     var body: some View {
-        @Bindable var model = model
+        @Bindable var store = store
         let statusText = status()
         let showStatus = !statusText.hasPrefix("Qwen ready")
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                TextField("Ask Orion", text: $model.input)
+                TextField("Ask Orion", text: $store.input)
                     .textFieldStyle(.plain)
                     .font(.system(size: 22))
                     .focused($focused)
                     .onSubmit { Task { await chat.submit() } }
-                if model.activeRequestId != nil {
+                if store.activeRequestId != nil {
                     Button("Stop") { Task { await chat.stop() } }
                         .controlSize(.small)
                 }
@@ -29,14 +29,14 @@ struct PopupView: View {
             .padding(.horizontal, 20)
             .frame(height: Self.inputHeight)
 
-            if showStatus || !model.turns.isEmpty {
+            if showStatus || !store.turns.isEmpty {
                 Divider()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         if showStatus {
                             Text(statusText).font(.callout).foregroundStyle(.secondary)
                         }
-                        ForEach(model.turns) { turn in
+                        ForEach(store.turns) { turn in
                             TurnRow(turn: turn)
                         }
                     }
@@ -52,12 +52,12 @@ struct PopupView: View {
         .frame(width: 560)
         .background(.thickMaterial)   // the panel itself is clear; never show the window behind
         .onAppear { focused = true }
-        .onChange(of: model.focusTick) { focused = true }
+        .onChange(of: store.focusTick) { focused = true }
     }
 }
 
 private struct TurnRow: View {
-    let turn: PopupModel.Turn
+    let turn: ChatStore.Turn
 
     var body: some View {
         switch turn.role {

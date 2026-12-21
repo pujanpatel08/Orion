@@ -10,12 +10,12 @@ extension KeyboardShortcuts.Name {
 
 /// Owns the popup panel and the global hotkey that shows and hides it.
 final class PopupPresenter {
-    private let model: PopupModel
+    private let store: ChatStore
     private let panel: FloatingPanel
 
-    init(model: PopupModel, controller: ChatController, status: @escaping () -> String) {
-        self.model = model
-        panel = FloatingPanel { PopupView(model: model, chat: controller, status: status) }
+    init(store: ChatStore, controller: ChatController, status: @escaping () -> String) {
+        self.store = store
+        panel = FloatingPanel { PopupView(store: store, chat: controller, status: status) }
         KeyboardShortcuts.onKeyUp(for: .togglePopup) { [weak self] in self?.toggle() }
     }
 
@@ -25,7 +25,7 @@ final class PopupPresenter {
 
     /// `chime: false` when the caller already chimed (the menu bar menu does on open).
     func show(chime: Bool = true) {
-        model.prepareForShow(now: .now)
+        store.prepareForShow(now: .now)
         position()
         panel.makeKeyAndOrderFront(nil)
         if chime { ActivationSound.shared.play() }

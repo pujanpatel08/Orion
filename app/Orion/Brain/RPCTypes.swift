@@ -15,9 +15,27 @@ nonisolated enum RPCCoding {
 }
 
 nonisolated struct EmptyParams: Codable, Equatable {}
-nonisolated struct ChatSendParams: Codable, Equatable { let text: String }
+nonisolated struct ChatSendParams: Codable, Equatable {
+    let text: String
+    let sessionId: String?
+    init(text: String, sessionId: String? = nil) { self.text = text; self.sessionId = sessionId }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(text, forKey: .text)
+        try c.encodeIfPresent(sessionId, forKey: .sessionId)
+    }
+}
 nonisolated struct ChatSendResult: Codable, Equatable { let requestId: String }
 nonisolated struct ChatCancelParams: Codable, Equatable { let requestId: String }
+nonisolated struct SessionsListParams: Codable, Equatable { let limit: Int }
+nonisolated struct ConversationSummary: Codable, Equatable, Identifiable {
+    let id, startedAt, lastActivityAt, title: String
+}
+nonisolated struct SessionsListResult: Codable, Equatable { let sessions: [ConversationSummary] }
+nonisolated struct SessionGetParams: Codable, Equatable { let id: String }
+nonisolated struct StoredMessage: Codable, Equatable { let role, content, createdAt: String }
+nonisolated struct SessionGetResult: Codable, Equatable { let id: String; let messages: [StoredMessage] }
+nonisolated struct SessionNewResult: Codable, Equatable { let id: String }
 nonisolated struct OkResult: Codable, Equatable { let ok: Bool }
 nonisolated struct StatusResult: Codable, Equatable {
     let ollama: String

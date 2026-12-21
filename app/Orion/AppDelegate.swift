@@ -24,13 +24,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func setUpPopup() {
-        let model = PopupModel()
-        let chat = ChatController(brain: controller.client, model: model)
+        let store = ChatStore()
+        let chat = ChatController(brain: controller.client, store: store)
         controller.chatHandler = { chat.handle($0) }
-        controller.connectionLostHandlers.append { model.connectionLost(at: .now) }
-        popup = PopupPresenter(model: model, controller: chat) { [controller] in controller.statusLine }
+        controller.connectionLostHandlers.append { store.connectionLost(at: .now) }
+        popup = PopupPresenter(store: store, controller: chat) { [controller] in controller.statusLine }
         #if DEBUG
-        if let popup { debugProbe = DebugProbe(popup: popup, model: model, chat: chat) { [controller] in controller.statusLine } }
+        if let popup { debugProbe = DebugProbe(popup: popup, store: store, chat: chat) { [controller] in controller.statusLine } }
         #endif
     }
 
