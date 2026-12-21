@@ -32,6 +32,13 @@ final class WakeListener {
     @ObservationIgnored private var timerToken = 0
     @ObservationIgnored private var lastSpokeAt: ContinuousClock.Instant?
     @ObservationIgnored private var deafUntil: ContinuousClock.Instant?
+    @ObservationIgnored private var warming = false
+    /// Finished segments whose transcript has not been handled yet.
+    @ObservationIgnored private var pendingSegments = 0
+    /// The last segment's transcription; the next one waits for it.
+    @ObservationIgnored private var lastTranscription: Task<Void, Never>?
+
+    static let notReady = "Orion couldn't load wake listening. Turn it off and on to try again."
 
     init(mic: any StreamingAudioInput, models: VoiceModels,
          isSpeaking: @escaping () -> Bool,
@@ -60,9 +67,17 @@ final class WakeListener {
             if note == VoiceController.denied { note = nil }
         }
         guard enabled else { apply(); return }
-        state = .starting
+        // Already listening (a second "on"): leave the state alone, or it would stick at .starting.
+        if !mic.isStreaming { state = .starting }
+        warming = true
         await models.warm()
         await models.warmVad()
+        warming = false
+        if models.stt == nil || models.vad == nil {
+            note = Self.notReady
+        } else if note == Self.notReady {
+            note = nil
+        }
         apply()
     }
 
@@ -118,7 +133,7 @@ final class WakeListener {
             models.vad?.reset()
             generation += 1
             timerToken += 1
-            if enabled, state == .starting, pauses.isEmpty { return }
+            if enabled, warming, state == .starting, pauses.isEmpty { return }
             state = enabled ? .paused : .off
         }
     }
@@ -148,35 +163,44 @@ final class WakeListener {
     private func transcribe(_ segment: [Float], endOfSpeech: ContinuousClock.Instant) {
         guard let stt = models.stt else { return }
         let gen = generation
-        Task { [weak self] in
+        // One segment at a time, in order: a question must not overtake the "Hey Orion" before it.
+        // Only a Void task is kept; the text stays a local and is never stored.
+        let previous = lastTranscription
+        pendingSegments += 1
+        lastTranscription = Task { [weak self] in
+            await previous?.value
             let text = try? await stt.transcribe(segment)
-            guard let self, gen == self.generation, let text else { return }
-            await self.handle(text, endOfSpeech: endOfSpeech)
+            guard let self else { return }
+            self.pendingSegments -= 1
+            guard gen == self.generation, let text, let event = self.handle(text) else { return }
+            // Not awaited here, so a slow reply never holds up the next segment.
+            Task { await self.onWake?(event, endOfSpeech) }
         }
     }
 
-    private func handle(_ text: String, endOfSpeech t0: ContinuousClock.Instant) async {
+    private func handle(_ text: String) -> WakeEvent? {
         switch state {
         case .listening:
             switch WakeRule.match(text) {
             case .none:
                 discardedSegments += 1
+                return nil
             case .bare:
                 wakeCount += 1
                 state = .awaitingQuestion
                 startQuestionTimer()
-                await onWake?(.bare, t0)
+                return .bare
             case .command(let c):
                 wakeCount += 1
-                await onWake?(.command(c), t0)
+                return .command(c)
             }
         case .awaitingQuestion:
             timerToken += 1
             let c = TranscriptCleanup.clean(text)
             state = .listening
-            await onWake?(c.isEmpty ? .questionTimedOut : .question(c), t0)
+            return c.isEmpty ? .questionTimedOut : .question(c)
         default:
-            break
+            return nil
         }
     }
 
@@ -186,7 +210,12 @@ final class WakeListener {
         Task { [weak self] in
             guard let self else { return }
             await self.sleep(WakeTuning.questionWindow)
-            guard token == self.timerToken, self.state == .awaitingQuestion, !self.collector.inSegment else { return }
+            // A segment that started in time is waited for, through its transcription.
+            while token == self.timerToken, self.state == .awaitingQuestion,
+                  self.collector.inSegment || self.pendingSegments > 0 {
+                await self.sleep(.milliseconds(100))
+            }
+            guard token == self.timerToken, self.state == .awaitingQuestion else { return }
             self.state = .listening
             await self.onWake?(.questionTimedOut, self.now())
         }

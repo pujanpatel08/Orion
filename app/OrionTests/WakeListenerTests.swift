@@ -64,6 +64,11 @@ private struct WLVadLoader: VadLoader {
     func load(dir: URL) async throws -> any VoiceActivity { vad }
 }
 
+private struct WLFailingVadLoader: VadLoader {
+    struct Offline: Error {}
+    func load(dir: URL) async throws -> any VoiceActivity { throw Offline() }
+}
+
 @MainActor
 private final class WLRig {
     let mic = WLMic(), stt = WLSTT(), vad = WLVAD()
@@ -74,8 +79,9 @@ private final class WLRig {
     var events: [WakeEvent] = []
     var listener: WakeListener!
 
-    init() {
-        models = VoiceModels(dir: URL(filePath: "/tmp/orion-wake-test"), loader: WLLoader(stt: stt), vadLoader: WLVadLoader(vad: vad))
+    init(vadLoader: (any VadLoader)? = nil) {
+        models = VoiceModels(dir: URL(filePath: "/tmp/orion-wake-test"), loader: WLLoader(stt: stt),
+                             vadLoader: vadLoader ?? WLVadLoader(vad: vad))
         listener = WakeListener(mic: mic, models: models, isSpeaking: { [unowned self] in speaking },
                                 now: { [unowned self] in t },
                                 sleep: { [unowned self] _ in await withCheckedContinuation { sleeper = $0 } })
@@ -198,5 +204,32 @@ struct WakeListenerTests {
         r.stt.release()
         await r.settle()
         #expect(r.events.isEmpty)
+    }
+
+    @Test func questionStillTranscribingWhenTheWindowEndsIsKept() async {
+        let r = WLRig()
+        await r.on()
+        await r.say("Hey Orion")
+        r.stt.hold = true
+        await r.say("what time is it in tokyo")
+        await r.fireSleeper()
+        #expect(r.events == [.bare] && r.listener.state == .awaitingQuestion)
+        r.stt.release()
+        await r.settle()
+        #expect(r.events == [.bare, .question("what time is it in tokyo")] && r.listener.state == .listening)
+    }
+
+    @Test func secondOnKeepsListening() async {
+        let r = WLRig()
+        await r.on()
+        await r.on()
+        #expect(r.listener.state == .listening && r.mic.starts == 1)
+    }
+
+    @Test func failedLoadSaysSoAndNeverStreams() async {
+        let r = WLRig(vadLoader: WLFailingVadLoader())
+        await r.on()
+        #expect(r.listener.state == .paused && r.listener.note == WakeListener.notReady)
+        #expect(r.mic.starts == 0)
     }
 }
