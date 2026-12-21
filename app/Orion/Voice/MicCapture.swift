@@ -44,23 +44,8 @@ final class MicCapture: AudioInput {
         let input = engine.inputNode
         try? input.setVoiceProcessingEnabled(true)
         let format = input.outputFormat(forBus: 0)
-        let rate = format.sampleRate
-        let box = self.box
-        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
-            guard let ch = buffer.floatChannelData, buffer.frameLength > 0 else { return }
-            let n = Int(buffer.frameLength)
-            let channels = Int(buffer.format.channelCount)
-            var mono = [Float](repeating: 0, count: n)
-            for c in 0..<channels {
-                let p = ch[c]
-                for i in 0..<n { mono[i] += p[i] }
-            }
-            if channels > 1 {
-                let k = 1 / Float(channels)
-                for i in 0..<n { mono[i] *= k }
-            }
-            box.append(TranscriptCleanup.resampleTo16k(mono, from: rate))
-        }
+        input.installTap(onBus: 0, bufferSize: 4096, format: format,
+                         block: Self.makeTap(box: box, rate: format.sampleRate))
         engine.prepare()
         do {
             try engine.start()
@@ -70,6 +55,17 @@ final class MicCapture: AudioInput {
             throw error
         }
         running = true
+    }
+
+    /// Built outside the main actor: the tap runs on an audio thread, and a closure
+    /// formed in a MainActor method would trap on Swift 6's isolation check.
+    /// Takes channel 0 only: with voice processing on, that is the processed signal.
+    private nonisolated static func makeTap(box: SampleBox, rate: Double) -> AVAudioNodeTapBlock {
+        { buffer, _ in
+            guard let ch = buffer.floatChannelData, buffer.frameLength > 0 else { return }
+            let mono = Array(UnsafeBufferPointer(start: ch[0], count: Int(buffer.frameLength)))
+            box.append(TranscriptCleanup.resampleTo16k(mono, from: rate))
+        }
     }
 
     func stop() -> [Float] {
