@@ -1,0 +1,222 @@
+from __future__ import annotations
+
+import functools
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from enum import IntEnum
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+class Tier(IntEnum):
+    AUTO = 0
+    CONFIRM = 1
+    NEVER = 2
+
+
+class _Args(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    def check_time(self, now: datetime) -> str | None:
+        """Extra checks that need the current time. Returns an error text or None."""
+        return None
+
+
+def _aware(v: datetime | None) -> datetime | None:
+    if v is not None and v.tzinfo is None:
+        raise ValueError("datetime needs a UTC offset")
+    return v
+
+
+def _in_window(v: datetime | None, now: datetime) -> bool:
+    return v is None or now - timedelta(days=1) <= v <= now + timedelta(days=730)
+
+
+class OpenApp(_Args):
+    name: str = Field(min_length=1, max_length=60)
+
+
+class QuitApp(_Args):
+    name: str = Field(min_length=1, max_length=60)
+
+
+class OpenUrl(_Args):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+class FindFiles(_Args):
+    query: str = Field(min_length=1, max_length=200)
+    kind: Literal["any", "pdf", "image", "document", "folder", "app"] = "any"
+    modified_within_days: int | None = Field(default=None, ge=1, le=3650)
+
+
+class PathArg(_Args):
+    path: str = Field(min_length=1, max_length=1024)
+
+
+class SetVolume(_Args):
+    level: int | None = Field(default=None, ge=0, le=100)
+    mute: bool | None = None
+    delta: int | None = Field(default=None, ge=-100, le=100)
+
+    @model_validator(mode="after")
+    def _one(self) -> "SetVolume":
+        if sum(v is not None for v in (self.level, self.mute, self.delta)) != 1:
+            raise ValueError("set exactly one of level, mute, delta")
+        return self
+
+
+class Media(_Args):
+    action: Literal["play", "pause", "next", "previous", "now_playing"]
+
+
+class SetTimer(_Args):
+    seconds: int = Field(ge=1, le=86400)
+    label: str = Field(default="", max_length=60)
+
+
+class CancelTimer(_Args):
+    id: str | None = Field(default=None, max_length=64)
+
+
+class ListTimers(_Args):
+    pass
+
+
+class ClipboardRead(_Args):
+    pass
+
+
+class ClipboardWrite(_Args):
+    text: str = Field(max_length=10000)
+
+
+class ListReminders(_Args):
+    list: str | None = Field(default=None, max_length=100)
+    due_before: datetime | None = None
+
+    _tz = field_validator("due_before")(lambda cls, v: _aware(v))
+
+
+class CreateReminder(_Args):
+    title: str = Field(min_length=1, max_length=200)
+    due: datetime | None = None
+    list: str | None = Field(default=None, max_length=100)
+
+    _tz = field_validator("due")(lambda cls, v: _aware(v))
+
+    def check_time(self, now: datetime) -> str | None:
+        return None if _in_window(self.due, now) else "due is out of range"
+
+
+class ListEvents(_Args):
+    start: datetime
+    end: datetime
+
+    _tz = field_validator("start", "end")(lambda cls, v: _aware(v))
+
+    @model_validator(mode="after")
+    def _range(self) -> "ListEvents":
+        if self.end <= self.start:
+            raise ValueError("end must be after start")
+        if self.end - self.start > timedelta(days=31):
+            raise ValueError("range is at most 31 days")
+        return self
+
+
+class CreateEvent(_Args):
+    title: str = Field(min_length=1, max_length=200)
+    start: datetime
+    end: datetime | None = None
+    duration_minutes: int | None = Field(default=None, ge=5, le=1440)
+    calendar: str | None = Field(default=None, max_length=100)
+    location: str | None = Field(default=None, max_length=200)
+
+    _tz = field_validator("start", "end")(lambda cls, v: _aware(v))
+
+    @model_validator(mode="after")
+    def _end(self) -> "CreateEvent":
+        if self.end is not None and self.end <= self.start:
+            raise ValueError("end must be after start")
+        return self
+
+    def check_time(self, now: datetime) -> str | None:
+        if not _in_window(self.start, now) or not _in_window(self.end, now):
+            return "time is out of range"
+        return None
+
+
+class UndoLast(_Args):
+    pass
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    name: str
+    description: str
+    args: type[BaseModel]
+    tier: Tier
+    side_effect: bool
+    taints: bool
+    named_args: tuple[str, ...]
+    verbs: tuple[str, ...]
+    undoable: bool
+
+
+def _t(name, description, args, side_effect, *, taints=False, named=(), verbs=(), undoable=False,
+       tier=Tier.AUTO) -> ToolSpec:
+    return ToolSpec(name, description, args, tier, side_effect, taints, named, verbs, undoable)
+
+
+_SPECS = [
+    _t("open_app", "Open an app or bring a running app to the front.", OpenApp, True,
+       named=("name",), verbs=("open", "launch", "start", "switch", "go")),
+    _t("quit_app", "Quit an app politely (it may ask to save).", QuitApp, True,
+       named=("name",), verbs=("quit", "close", "exit")),
+    _t("open_url", "Open an http or https URL in the default browser.", OpenUrl, True,
+       named=("url",), verbs=("open", "go", "visit", "show", "pull", "launch", "load")),
+    _t("find_files", "Search for files by name, kind and age with Spotlight (top 10).", FindFiles, False,
+       taints=True),
+    _t("open_file", "Open a file under the home folder in its default app.", PathArg, True,
+       named=("path",), verbs=("open", "show", "launch", "pull", "load")),
+    _t("reveal_file", "Show a file in Finder.", PathArg, True,
+       named=("path",), verbs=("reveal", "show", "find", "open")),
+    _t("set_volume", "Set the output volume (0-100), change it by a delta, or mute/unmute.", SetVolume, True,
+       verbs=("volume", "louder", "quieter", "mute", "unmute", "up", "down", "turn", "lower", "raise"),
+       undoable=True),
+    _t("media", "Control Spotify or Music: play, pause, next, previous, now_playing.", Media, True,
+       verbs=("play", "pause", "next", "skip", "previous", "resume", "playing", "song", "track", "music")),
+    _t("set_timer", "Start a timer for a number of seconds, with an optional label.", SetTimer, True,
+       verbs=("timer", "countdown"), undoable=True),
+    _t("list_timers", "List the running timers.", ListTimers, False),
+    _t("cancel_timer", "Cancel a timer (the newest one if no id).", CancelTimer, True,
+       verbs=("cancel", "stop", "clear", "kill", "delete")),
+    _t("clipboard_read", "Read the clipboard as text.", ClipboardRead, False, taints=True),
+    _t("clipboard_write", "Put text on the clipboard.", ClipboardWrite, True,
+       verbs=("copy", "clipboard"), undoable=True),
+    _t("list_reminders", "List open reminders, optionally one list or due before a time.", ListReminders, False,
+       taints=True),
+    _t("create_reminder", "Add a reminder with an optional due time and list.", CreateReminder, True,
+       named=("title",), verbs=("remind", "reminder", "add", "create", "put", "set"), undoable=True),
+    _t("list_events", "List calendar events in a date range (at most 31 days).", ListEvents, False, taints=True),
+    _t("create_event", "Add a calendar event (no invitees).", CreateEvent, True,
+       named=("title",), verbs=("add", "create", "schedule", "put", "book", "event", "meeting", "calendar"),
+       undoable=True),
+    _t("undo_last", "Undo the newest undoable action of this session.", UndoLast, True,
+       verbs=("undo",)),
+]
+
+REGISTRY: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
+
+
+@functools.cache
+def ollama_tools() -> list[dict]:
+    out = []
+    for name in sorted(REGISTRY):
+        s = REGISTRY[name]
+        schema = s.args.model_json_schema()
+        schema.pop("title", None)
+        out.append({"type": "function",
+                    "function": {"name": name, "description": s.description, "parameters": schema}})
+    return out
