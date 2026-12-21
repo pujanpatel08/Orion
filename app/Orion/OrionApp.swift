@@ -8,6 +8,7 @@ struct OrionApp: App {
         MenuBarExtra("Orion", image: "MenuBarOrion") {
             MenuContent(controller: delegate.controller,
                         askOrion: { delegate.popup?.show(chime: false) },
+                        openChat: { delegate.chatWindow?.show() },
                         windows: { delegate.memoryWindows },
                         openSettings: { delegate.settingsWindow.show() })
         }

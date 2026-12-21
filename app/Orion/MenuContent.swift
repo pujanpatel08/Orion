@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct MenuContent: View {
     let controller: AppController
     let askOrion: () -> Void
+    let openChat: () -> Void
     let windows: () -> MemoryWindows?
     let openSettings: () -> Void
 
@@ -13,6 +14,7 @@ struct MenuContent: View {
         ForEach(controller.warnings, id: \.self) { Text($0) }
         Divider()
         Button("Ask Orion…", action: askOrion)
+        Button("Open Chat", action: openChat)
         Divider()
         Menu("Import memories") {
             Button("Claude memory export…") { pick([.zip, markdown], kind: .claudeExport) }

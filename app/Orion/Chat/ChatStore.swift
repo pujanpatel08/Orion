@@ -51,6 +51,9 @@ final class ChatStore {
 
     func forgetSession() { sessionId = nil }
 
+    /// Marks the brain's current conversation as the open one without touching the turns.
+    func adopt(_ id: String) { sessionId = id }
+
     func attachRequest(_ id: String) { activeRequestId = id }
 
     func apply(_ n: BrainNotification, at: Date) {

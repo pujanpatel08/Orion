@@ -3,6 +3,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let controller = AppController()
     private(set) var popup: PopupPresenter?
+    private(set) var chatWindow: ChatWindow?
     private(set) var memoryWindows: MemoryWindows?
     let settingsWindow = SettingsWindow()
     #if DEBUG
@@ -28,9 +29,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let chat = ChatController(brain: controller.client, store: store)
         controller.chatHandler = { chat.handle($0) }
         controller.connectionLostHandlers.append { store.connectionLost(at: .now) }
-        popup = PopupPresenter(store: store, controller: chat) { [controller] in controller.statusLine }
+        let window = ChatWindow(store: store, chat: chat)
+        chatWindow = window
+        popup = PopupPresenter(store: store, controller: chat, status: { [controller] in controller.statusLine },
+                               openWindow: { window.show() })
         #if DEBUG
-        if let popup { debugProbe = DebugProbe(popup: popup, store: store, chat: chat) { [controller] in controller.statusLine } }
+        if let popup { debugProbe = DebugProbe(popup: popup, store: store, chat: chat, chatWindow: window) { [controller] in controller.statusLine } }
         #endif
     }
 
@@ -55,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Clicking Orion's pinned Dock icon while it runs: bring up a window, or the popup if none is open.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { popup?.show() }
+        if !flag { if let chatWindow { chatWindow.show() } else { popup?.show() } }
         return true
     }
 

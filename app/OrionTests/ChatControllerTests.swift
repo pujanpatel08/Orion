@@ -73,3 +73,16 @@ import Foundation
         #expect(store.conversations.map(\.id) == ["a"])
     }
 }
+
+@Suite struct ChatSessionAdoptionTests {
+    @Test func refreshAdoptsTheCurrentConversation() async {
+        let brain = FakeBrain()
+        brain.replies["chat.sessions.list"] = .success(#"{"sessions":[{"id":"cur","started_at":"2026-12-16T19:30:00.000+00:00","last_activity_at":"2026-12-16T19:31:00.000+00:00","title":"hi"}]}"#)
+        let store = ChatStore(); store.beginUserTurn("hi", at: .now)
+        await ChatController(brain: brain, store: store).refreshConversations()
+        #expect(store.sessionId == "cur")
+        let empty = ChatStore()
+        await ChatController(brain: brain, store: empty).refreshConversations()
+        #expect(empty.sessionId == nil)
+    }
+}

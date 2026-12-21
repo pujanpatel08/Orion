@@ -41,6 +41,7 @@ final class ChatController {
     func refreshConversations() async {
         if let r = try? await brain.call("chat.sessions.list", SessionsListParams(limit: 50), as: SessionsListResult.self) {
             store.conversations = r.sessions
+            if store.sessionId == nil, !store.turns.isEmpty, let first = r.sessions.first { store.adopt(first.id) }
         }
     }
 

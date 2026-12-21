@@ -12,7 +12,7 @@ import Darwin
 /// can't write into this user's Application Support can't drive it. Commands: `show`,
 /// `hide`, `ask <text>`, `stop`, `dump`, and for imports `import <kind> <path>`,
 /// `review show|save|close`, `review keep|drop <row>`, `review edit <row> <text>` (rows count
-/// from 0), `settings show|close`. After each, the state is written to `state.json`.
+/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`. After each, the state is written to `state.json`.
 final class DebugProbe {
     static let name = Notification.Name("dev.pujanpatel08.orion.debug.command")
 
@@ -20,6 +20,7 @@ final class DebugProbe {
     private let popup: PopupPresenter
     private let store: ChatStore
     private let chat: ChatController
+    private let chatWindow: ChatWindow
     private let status: () -> String
     private var observer: NSObjectProtocol?
     private var importer: ImportController?
@@ -37,12 +38,13 @@ final class DebugProbe {
         self.brain = brain
     }
 
-    init?(popup: PopupPresenter, store: ChatStore, chat: ChatController, status: @escaping () -> String,
+    init?(popup: PopupPresenter, store: ChatStore, chat: ChatController, chatWindow: ChatWindow, status: @escaping () -> String,
           dir: URL = OrionPaths.current.dataDir.appending(path: "debug", directoryHint: .isDirectory)) {
         self.dir = dir
         self.popup = popup
         self.store = store
         self.chat = chat
+        self.chatWindow = chatWindow
         self.status = status
         let fm = FileManager.default
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -76,6 +78,14 @@ final class DebugProbe {
         switch command {
         case "show": popup.show()
         case "hide": popup.hide()
+        case "chat show": chatWindow.show()
+        case "chat close": chatWindow.close()
+        case "chat new": Task { await chat.newConversation(); dump() }
+        case let c where c.hasPrefix("chat open "):
+            if let i = Int(c.dropFirst(10)), store.conversations.indices.contains(i) {
+                let id = store.conversations[i].id
+                Task { await chat.open(id); dump() }
+            }
         case "stop": Task { await chat.stop(); dump() }
         case let c where c.hasPrefix("ask "):
             store.input = String(c.dropFirst(4))
@@ -133,6 +143,9 @@ final class DebugProbe {
             "review": (review?.rows ?? []).map { ["category": $0.fact.category, "text": $0.text, "keep": $0.keep,
                                                   "warning": $0.fact.warning ?? ""] as [String: Any] },
             "probeError": lastProbeError ?? "",
+            "chatOpen": chatWindow.isOpen,
+            "sessionId": store.sessionId ?? "",
+            "conversations": store.conversations.map(\.title),
             "settingsOpen": settings?.isOpen ?? false,
             "loginItemAllowed": LoginItem.canRegister(bundleURL: Bundle.main.bundleURL),
             "loginItemEnabled": LoginItem.isEnabled,
