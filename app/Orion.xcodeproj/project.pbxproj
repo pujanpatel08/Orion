@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0A0000000000000000000401 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 0A0000000000000000000402 /* KeyboardShortcuts */; };
+		0A0000000000000000000411 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = 0A0000000000000000000412 /* FluidAudio */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -33,7 +34,7 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		0A0000000000000000000201 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (0A0000000000000000000401 /* KeyboardShortcuts in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
+		0A0000000000000000000201 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (0A0000000000000000000401 /* KeyboardShortcuts in Frameworks */,0A0000000000000000000411 /* FluidAudio in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
 		0A0000000000000000000211 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
@@ -87,6 +88,7 @@
 			name = Orion;
 			packageProductDependencies = (
 				0A0000000000000000000402 /* KeyboardShortcuts */,
+				0A0000000000000000000412 /* FluidAudio */,
 			);
 			productName = Orion;
 			productReference = 0A0000000000000000000011 /* Orion.app */;
@@ -144,6 +146,7 @@
 			mainGroup = 0A0000000000000000000031;
 			packageReferences = (
 				0A0000000000000000000403 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
+				0A0000000000000000000413 /* XCRemoteSwiftPackageReference "FluidAudio" */,
 			);
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
@@ -266,6 +269,14 @@
 				minimumVersion = 3.1.0;
 			};
 		};
+		0A0000000000000000000413 /* XCRemoteSwiftPackageReference "FluidAudio" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/FluidInference/FluidAudio";
+			requirement = {
+				kind = exactVersion;
+				version = 0.18.7;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -273,6 +284,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 0A0000000000000000000403 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
 			productName = KeyboardShortcuts;
+		};
+		0A0000000000000000000412 /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0A0000000000000000000413 /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

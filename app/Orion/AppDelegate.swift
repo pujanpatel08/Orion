@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var chatWindow: ChatWindow?
     private(set) var memoryWindows: MemoryWindows?
     let settingsWindow = SettingsWindow()
+    let voiceModels = VoiceModels(dir: OrionPaths.current.voiceDir, loader: FluidLoader())
     #if DEBUG
     private var debugProbe: DebugProbe?
     #endif
@@ -44,7 +45,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         memoryWindows = windows
         controller.importHandler = { importer.handle($0) }
         controller.connectionLostHandlers.append { importer.connectionLost() }
-        controller.onConnected = { Task { @MainActor in try? await review.refresh(using: client) } }
+        controller.onConnected = { [voiceModels] in
+            Task { @MainActor in try? await review.refresh(using: client) }
+            // Warm the voice models after the brain is up so the first typed reply is not delayed.
+            Task(priority: .utility) { @MainActor in await voiceModels.warm() }
+        }
         importer.onDone = { pending in
             Task { @MainActor in
                 try? await review.refresh(using: client)
