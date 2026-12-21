@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Orion's settings: the popup hotkey, opening at login and voice.
 struct SettingsView: View {
-    var voice: (speaker: Speaker, models: VoiceModels)?
+    var voice: (speaker: Speaker, models: VoiceModels, wake: WakeListener)?
     private let canRegister = LoginItem.canRegister(bundleURL: Bundle.main.bundleURL)
     // The window is reused, so onAppear runs once: re-read macOS's state whenever Orion or this
     // window comes forward (the owner may have approved or removed Orion in System Settings).
@@ -26,7 +26,7 @@ struct SettingsView: View {
                 }
                 if let error { Text(error).font(.caption).foregroundStyle(.red) }
             }
-            if let voice { VoiceSettingsSection(speaker: voice.speaker, models: voice.models) }
+            if let voice { VoiceSettingsSection(speaker: voice.speaker, models: voice.models, wake: voice.wake) }
         }
         .formStyle(.grouped)
         .frame(width: 420)

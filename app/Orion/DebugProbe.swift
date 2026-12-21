@@ -12,7 +12,7 @@ import Darwin
 /// can't write into this user's Application Support can't drive it. Commands: `show`,
 /// `hide`, `ask <text>`, `stop`, `dump`, and for imports `import <kind> <path>`,
 /// `review show|save|close`, `review keep|drop <row>`, `review edit <row> <text>` (rows count
-/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`, `voice begin|end`. After each, the state is written to `state.json`.
+/// from 0), `settings show|close`, `chat show|close|new`, `chat open <index>`, `voice begin|end`, `wake on|off`, `wake feed [path]`. After each, the state is written to `state.json`.
 final class DebugProbe {
     static let name = Notification.Name("dev.pujanpatel08.orion.debug.command")
 
@@ -34,7 +34,12 @@ final class DebugProbe {
     private var voice: VoiceController?
     private var speaker: Speaker?
     private var latency: VoiceLatency?
-    func attachVoice(_ models: VoiceModels, controller: VoiceController, speaker: Speaker, latency: VoiceLatency? = nil) {
+    private var wake: WakeListener?
+    private var mic: (any StreamingAudioInput)?
+    func attachVoice(_ models: VoiceModels, controller: VoiceController, speaker: Speaker, latency: VoiceLatency? = nil,
+                     wake: WakeListener? = nil, mic: (any StreamingAudioInput)? = nil) {
+        self.wake = wake
+        self.mic = mic
         self.latency = latency
         voiceModels = models
         voice = controller
@@ -110,6 +115,13 @@ final class DebugProbe {
             }
         case "voice begin": Task { await voice?.begin(); dump() }
         case "voice end": Task { await voice?.end(); dump() }
+        case "wake on", "wake off":
+            let on = command == "wake on"
+            UserDefaults.standard.set(on, forKey: WakeSetting.key)
+            Task { await wake?.setEnabled(on); dump() }
+        case let c where c.hasPrefix("wake feed"):
+            let path = c.dropFirst(9).trimmingCharacters(in: .whitespaces)
+            (mic as? FileMic)?.feed(path.isEmpty ? nil : URL(filePath: path))
         case "settings show": settings?.show()
         case "settings close": settings?.close()
         case let c where c.hasPrefix("review "):
@@ -165,6 +177,12 @@ final class DebugProbe {
             "voiceState": voice.map { "\($0.state)" } ?? "",
             "voiceNote": voice?.note ?? "",
             "speaking": speaker?.isSpeaking ?? false,
+            "wakeState": wake.map { "\($0.state)" } ?? "",
+            "wakePauses": (wake?.pauses.map(\.rawValue) ?? []).sorted(),
+            "wakeNote": wake?.note ?? "",
+            "wakeCount": wake?.wakeCount ?? 0,
+            "wakeDiscarded": wake?.discardedSegments ?? 0,
+            "micStreaming": mic?.isStreaming ?? false,
             "lastLatency": latency?.last.map {
                 ["kind": $0.kind.rawValue, "transcriptMs": $0.transcriptMs, "firstAudioMs": $0.firstAudioMs ?? -1] as [String: Any]
             } ?? [String: Any](),

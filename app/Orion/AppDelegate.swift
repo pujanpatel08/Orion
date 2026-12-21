@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var memoryWindows: MemoryWindows?
     let settingsWindow = SettingsWindow()
     let voiceModels = VoiceModels(dir: OrionPaths.current.voiceDir, loader: FluidLoader())
+    private var wake: WakeListener?
+    private var systemPauses: SystemPauses?
     #if DEBUG
     private var debugProbe: DebugProbe?
     #endif
@@ -31,15 +33,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let player = AudioPlayer()
         player.onPlayStart = { [latency] in latency.firstAudio(at: .now) }
         let speaker = Speaker(tts: DeferredTTS(models: voiceModels), output: player, voice: VoiceChoice.current())
-        settingsWindow.configureVoice(speaker: speaker, models: voiceModels)
-        let chat = ChatController(brain: controller.client, store: store, speaker: speaker,
-                                  speakSetting: { SpeakReplies.current() })
-        var mic: any AudioInput = MicCapture()
+        var mic: any StreamingAudioInput = MicCapture()
         #if DEBUG
         if let wav = ProcessInfo.processInfo.environment["ORION_FAKE_MIC_WAV"] { mic = FileMic(url: URL(filePath: wav)) }
         #endif
+        let wake = WakeListener(mic: mic, models: voiceModels, isSpeaking: { speaker.isSpeaking })
+        self.wake = wake
+        systemPauses = SystemPauses(listener: wake)
+        settingsWindow.configureVoice(speaker: speaker, models: voiceModels, wake: wake)
+        let chat = ChatController(brain: controller.client, store: store, speaker: speaker,
+                                  speakSetting: { SpeakReplies.current() })
         let voice = VoiceController(mic: mic, models: voiceModels, speaker: speaker, store: store, chat: chat,
-                                   latency: latency)
+                                   latency: latency, wake: wake, showPopup: { [weak self] in self?.popup?.show() })
+        wake.onWake = { await voice.handleWake($0, endedAt: $1) }
         controller.chatHandler = { chat.handle($0) }
         controller.connectionLostHandlers.append { store.connectionLost(at: .now) }
         let window = ChatWindow(store: store, chat: chat, voice: voice)
@@ -48,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                voice: voice, openWindow: { window.show() })
         #if DEBUG
         if let popup { debugProbe = DebugProbe(popup: popup, store: store, chat: chat, chatWindow: window) { [controller] in controller.statusLine } }
-        debugProbe?.attachVoice(voiceModels, controller: voice, speaker: speaker, latency: latency)
+        debugProbe?.attachVoice(voiceModels, controller: voice, speaker: speaker, latency: latency, wake: wake, mic: mic)
         #endif
     }
 
@@ -58,10 +64,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         memoryWindows = windows
         controller.importHandler = { importer.handle($0) }
         controller.connectionLostHandlers.append { importer.connectionLost() }
-        controller.onConnected = { [voiceModels] in
+        controller.onConnected = { [voiceModels, weak self] in
             Task { @MainActor in try? await review.refresh(using: client) }
             // Warm the voice models after the brain is up so the first typed reply is not delayed.
-            Task(priority: .utility) { @MainActor in await voiceModels.warm() }
+            Task(priority: .utility) { @MainActor in
+                await voiceModels.warm()
+                if WakeSetting.isOn() { await self?.wake?.setEnabled(true) }
+            }
         }
         importer.onDone = { pending in
             Task { @MainActor in
