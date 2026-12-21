@@ -71,6 +71,14 @@ final class ChatController {
         mutedRequestId = store.activeRequestId
     }
 
+    /// Speaks the active reply again after a held-key yes or no: that was an answer to a card, not
+    /// the owner talking over the reply.
+    func unmuteActiveReply() {
+        guard mutedRequestId != nil, mutedRequestId == store.activeRequestId else { return }
+        sentences = SentenceBuffer()
+        mutedRequestId = nil
+    }
+
     /// Feeds the active reply's text to the speaker, a sentence at a time.
     private func speak(_ n: BrainNotification) {
         guard let speaker, store.activeRequestId != mutedRequestId,

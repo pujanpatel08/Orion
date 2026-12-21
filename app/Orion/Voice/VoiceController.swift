@@ -92,7 +92,10 @@ final class VoiceController {
     /// A finished push-to-talk transcript. A held-key "yes" or "no" answers a waiting card from a
     /// push-to-talk turn instead of being sent as a message.
     func submitTranscript(_ text: String) async {
-        if let confirm, confirm.pending != nil, let yn = YesNoRule.match(text), confirm.answer(yn) { return }
+        if let confirm, confirm.pending != nil, let yn = YesNoRule.match(text), confirm.answer(yn) {
+            chat.unmuteActiveReply()
+            return
+        }
         store.input = text
         await chat.submit(origin: .pushToTalk)
     }

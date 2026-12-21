@@ -351,6 +351,20 @@ struct VoiceControllerTests {
         #expect(sends(r).isEmpty)
     }
 
+    @Test func replyAfterASpokenYesIsStillSpoken() async {
+        // Holding the key mutes the running reply; a held-key yes is an answer, not talking over it.
+        let r = await Rig()
+        r.stt.text = "quit xcode"
+        await r.voice.begin(); await r.voice.end()
+        let ask = Task { await r.confirm.ask(card(), origin: .pushToTalk) }
+        await settle { r.confirm.pending != nil }
+        r.stt.text = "yes"
+        await r.voice.begin(); await r.voice.end()
+        #expect(await ask.value == .confirmed)
+        await reply(r, "Done.")
+        #expect(r.tts.sentences.contains("Done."))
+    }
+
     @Test func pttNoDeclines() async {
         let r = await Rig()
         let ask = Task { await r.confirm.ask(card(), origin: .pushToTalk) }
