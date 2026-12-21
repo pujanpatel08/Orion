@@ -9,13 +9,24 @@ extension KeyboardShortcuts.Name {
 }
 
 /// Owns the popup panel and the global hotkey that shows and hides it.
+/// Lets the panel's own content hide the panel it lives in.
+private final class Hider { var hide: (() -> Void)? }
+
 final class PopupPresenter {
     private let store: ChatStore
     private let panel: FloatingPanel
 
-    init(store: ChatStore, controller: ChatController, status: @escaping () -> String) {
+    init(store: ChatStore, controller: ChatController, status: @escaping () -> String,
+         openWindow: @escaping () -> Void = {}) {
         self.store = store
-        panel = FloatingPanel { PopupView(store: store, chat: controller, status: status) }
+        let hider = Hider()
+        panel = FloatingPanel {
+            PopupView(store: store, chat: controller, status: status, voice: nil, openWindow: {
+                hider.hide?()
+                openWindow()
+            })
+        }
+        hider.hide = { [weak panel] in panel?.orderOut(nil) }
         KeyboardShortcuts.onKeyUp(for: .togglePopup) { [weak self] in self?.toggle() }
     }
 
