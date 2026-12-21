@@ -16,7 +16,7 @@ from .registry import REGISTRY, Tier, ToolSpec
 Reason = Literal["ok", "named", "not_named", "tainted", "never", "invalid"]
 
 EXEC_SUFFIXES = {".app", ".command", ".sh", ".tool", ".pkg", ".dmg", ".workflow", ".scpt", ".terminal",
-                 ".webloc", ".jar", ".py"}
+                 ".webloc", ".jar", ".py", ".fileloc", ".inetloc", ".mpkg", ".mobileconfig", ".prefpane"}
 PROTECTED_APPS = {"orion", "finder", "loginwindow", "dock", "systemuiserver", "system ui server"}
 STOPWORDS = {"a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", "and", "please", "can", "you",
              "could", "would", "i", "it", "that", "this", "some", "up", "app"}

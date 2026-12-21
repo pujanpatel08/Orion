@@ -36,7 +36,7 @@ nonisolated enum ActionPolicy {
         var isDir: ObjCBool = false
         let exists = FileManager.default.fileExists(atPath: resolved, isDirectory: &isDir)
         let exec = exists && (isDir.boolValue
-            ? resolved.lowercased().hasSuffix(".app")
+            ? resolved.lowercased().hasSuffix(".app") || Bundle(path: resolved)?.executableURL != nil
             : FileManager.default.isExecutableFile(atPath: resolved))
         return FileFacts(resolvedPath: resolved, isExecutable: exec)
     }
@@ -77,7 +77,8 @@ nonisolated enum ActionPolicy {
     ]
 
     static let execSuffixes: Set<String> = [".app", ".command", ".sh", ".tool", ".pkg", ".dmg", ".workflow", ".scpt",
-                                            ".terminal", ".webloc", ".jar", ".py"]
+                                            ".terminal", ".webloc", ".jar", ".py", ".fileloc", ".inetloc", ".mpkg",
+                                            ".mobileconfig", ".prefpane"]
     static let protectedApps: Set<String> = ["orion", "finder", "loginwindow", "dock", "systemuiserver", "system ui server"]
     static let stopwords: Set<String> = ["a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", "and", "please",
                                          "can", "you", "could", "would", "i", "it", "that", "this", "some", "up", "app"]

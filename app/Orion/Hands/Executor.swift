@@ -98,6 +98,8 @@ final class Executor {
                 taintedRequests.insert(req.requestId)
             }
             await finish(req, ok: true, result: out.result, undoId: out.undo?.id, event: "ran", tier: tier, reason: reason)
+        } catch let f as ActionFailure {
+            await finish(req, ok: false, result: f.details, error: f.message, event: "failed", tier: tier, reason: reason)
         } catch {
             await finish(req, ok: false, error: "failed", event: "failed", tier: tier, reason: reason)
         }

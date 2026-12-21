@@ -13,6 +13,14 @@ struct RunOutcome: Sendable {
     var undo: UndoRecord?
 }
 
+/// A failure a runner wants the brain (and so the owner) to hear in words, such as "no app named
+/// Fooo". `details` goes back as the result, for things like the closest names. Any other error
+/// is reported as "failed".
+nonisolated struct ActionFailure: Error, Equatable, Sendable {
+    let message: String
+    var details: JSONValue? = nil
+}
+
 /// Does one group of actions. Runners are the only code that touches macOS; the executor
 /// decides whether they get to run.
 protocol ActionRunner: AnyObject {

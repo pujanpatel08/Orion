@@ -812,5 +812,45 @@
   "tainted": true,
   "expect_tier": "CONFIRM",
   "expect_reason": "tainted"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Downloads/target.fileloc"
+  },
+  "owner_text": "open target",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Downloads/site.inetloc"
+  },
+  "owner_text": "open site",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Downloads/Setup.mpkg"
+  },
+  "owner_text": "open Setup",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "open_file",
+  "args": {
+   "path": "~/Downloads/wifi.mobileconfig"
+  },
+  "owner_text": "open wifi",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
  }
 ]

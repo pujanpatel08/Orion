@@ -34,12 +34,30 @@ final class AuditLog {
         try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
         fileURL = dir.appending(path: "audit.jsonl")
+        // A write cut short (a crash mid-line) must not glue the next line onto it.
+        if let fh = try? FileHandle(forReadingFrom: fileURL), let end = try? fh.seekToEnd(), end > 0 {
+            try? fh.seek(toOffset: end - 1)
+            let lastByte = try? fh.read(upToCount: 1)
+            try? fh.close()
+            if lastByte != Data("\n".utf8), let w = try? FileHandle(forWritingTo: fileURL) {
+                _ = try? w.seekToEnd(); try? w.write(contentsOf: Data("\n".utf8)); try? w.close()
+            }
+        }
         reload()
         if !verify() {
             chainWarning = Self.warning
-            try append(AuditEvent(callId: "", event: "chain_reset", tool: "", args: .null, origin: "", tier: "",
-                                  reason: "head or chain mismatch", outcome: ""))
+            // The reset line seals what is in the file now, so the break is reported once and any
+            // later edit before this line still shows up.
+            try append(AuditEvent(callId: "", event: "chain_reset", tool: "", args: .object(["prefix": .string(Self.digest(lines()))]),
+                                  origin: "", tier: "", reason: "head or chain mismatch", outcome: ""))
         }
+    }
+
+    /// SHA-256 of the given lines as they sit in the file, one per line.
+    private static func digest<S: Sequence>(_ lines: S) -> String where S.Element == String {
+        var h = SHA256()
+        for line in lines { h.update(data: Data((line + "\n").utf8)) }
+        return h.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     private static func hash(_ line: String) -> String {
@@ -83,19 +101,28 @@ final class AuditLog {
         head.set(lastHash)
     }
 
-    /// Re-hashes the whole file. A `chain_reset` line starts a new segment, so one flagged break
-    /// does not fail every later check.
+    /// Re-hashes the whole file. A `chain_reset` line starts a new segment: it carries the digest of
+    /// every line before it, so a break it already reported does not fail every later check, while
+    /// an edit made before it after the fact still does.
     func verify() -> Bool {
         let all = lines()
         guard let last = all.last else { return head.get() == nil }
-        var prevHash: String?
+        var prevHash = Self.genesis
+        var broken = false
+        var running = SHA256()
         for line in all {
-            guard let obj = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
-                  let prev = obj["prev"] as? String else { return false }
-            if (obj["event"] as? String) != "chain_reset", let p = prevHash, prev != p { return false }
-            if prevHash == nil && prev != Self.genesis && (obj["event"] as? String) != "chain_reset" { return false }
+            let obj = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+            let prev = obj?["prev"] as? String
+            if (obj?["event"] as? String) == "chain_reset" {
+                let sealed = running.finalize().map { String(format: "%02x", $0) }.joined()
+                if let prefix = (obj?["args"] as? [String: Any])?["prefix"] as? String, prefix == sealed { broken = false }
+                else if prev != prevHash { broken = true }
+            } else if prev != prevHash {
+                broken = true
+            }
             prevHash = Self.hash(line)
+            running.update(data: Data((line + "\n").utf8))
         }
-        return head.get() == Self.hash(last)
+        return !broken && head.get() == Self.hash(last)
     }
 }

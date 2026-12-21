@@ -83,4 +83,20 @@ import Foundation
         #expect(n == .actionRun(r))
         #expect(try BrainNotification.decode(method: "action.cancel", params: Data(#"{"call_id":"c1"}"#.utf8)) == .actionCancel(callId: "c1"))
     }
+
+    @Test func bundleWithCodeIsExecutableAndPlainFolderIsNot() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "orion-bundle-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let bundle = root.appending(path: "Thing.plugin", directoryHint: .isDirectory)
+        let contents = bundle.appending(path: "Contents", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: contents.appending(path: "MacOS"), withIntermediateDirectories: true)
+        let plist: [String: Any] = ["CFBundleExecutable": "Thing", "CFBundleIdentifier": "test.orion.thing.\(UUID().uuidString)"]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            .write(to: contents.appending(path: "Info.plist"))
+        FileManager.default.createFile(atPath: contents.appending(path: "MacOS/Thing").path, contents: Data("x".utf8),
+                                       attributes: [.posixPermissions: 0o755])
+        #expect(ActionPolicy.realFileInfo(bundle.path).isExecutable)
+        let folder = root.appending(path: "Notes", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #expect(!ActionPolicy.realFileInfo(folder.path).isExecutable)
+    }
 }

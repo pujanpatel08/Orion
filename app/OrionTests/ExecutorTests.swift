@@ -6,12 +6,17 @@ final class FakeRunner: ActionRunner {
     let tools: Set<String>
     var ran: [ActionRequest] = []
     var outcome: RunOutcome
+    var failure: Error?
     var inverted: [UndoRecord] = []
     init(tools: Set<String>, outcome: RunOutcome = RunOutcome(result: .object(["done": .bool(true)]), undo: nil)) {
         self.tools = tools
         self.outcome = outcome
     }
-    func run(_ req: ActionRequest) async throws -> RunOutcome { ran.append(req); return outcome }
+    func run(_ req: ActionRequest) async throws -> RunOutcome {
+        ran.append(req)
+        if let failure { throw failure }
+        return outcome
+    }
     var undoKinds: Set<UndoRecord.Kind> { [.restoreVolume, .cancelTimer] }
     func invert(_ record: UndoRecord) async throws { inverted.append(record) }
 }
@@ -175,5 +180,15 @@ final class ExecRig {
         rig.turn = ("set a timer for 5 minutes", .typed)
         await rig.executor.handle(rig.req("clipboard_read", [:]))
         #expect(rig.results.first?["ok"] as? Bool == false)
+    }
+
+    @Test func runnerFailureTextReachesTheBrain() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("open Fooo", .typed)
+        rig.runner.failure = ActionFailure(message: "no app named Fooo", details: .object(["closest": .array([.string("Fotos")])]))
+        await rig.executor.handle(rig.req("open_app", ["name": .string("Fooo")]))
+        #expect(rig.results.first?["ok"] as? Bool == false)
+        #expect(rig.results.first?["error"] as? String == "no app named Fooo")
+        #expect(rig.auditEvents() == ["requested", "failed"])
     }
 }

@@ -86,4 +86,38 @@ import Darwin
         try again.append(Self.event(1))
         #expect(again.verify())
     }
+    @Test func editedLineWarnsOnceThenStaysSealed() throws {
+        let dir = Self.tmp()
+        let head = MemoryChainHead()
+        let log = try AuditLog(dir: dir, head: head)
+        for n in 0..<3 { try log.append(Self.event(n)) }
+        var text = try String(contentsOf: log.fileURL, encoding: .utf8)
+        text = text.replacingOccurrences(of: "Notes", with: "Mail", options: [], range: text.range(of: "Notes"))
+        try text.write(to: log.fileURL, atomically: false, encoding: .utf8)
+        let first = try AuditLog(dir: dir, head: head)
+        #expect(first.chainWarning == AuditLog.warning)
+        #expect(first.verify())
+        let second = try AuditLog(dir: dir, head: head)
+        #expect(second.chainWarning == nil)
+        #expect(second.count == first.count)
+        // A later edit above the reset line still shows.
+        var again = try String(contentsOf: log.fileURL, encoding: .utf8)
+        again = again.replacingOccurrences(of: "Notes", with: "Maps", options: [], range: again.range(of: "Notes"))
+        try again.write(to: log.fileURL, atomically: false, encoding: .utf8)
+        #expect(!second.verify())
+    }
+
+    @Test func cutShortLineIsSealedNotGlued() throws {
+        let dir = Self.tmp()
+        let head = MemoryChainHead()
+        let log = try AuditLog(dir: dir, head: head)
+        try log.append(Self.event(0))
+        let fh = try FileHandle(forWritingTo: log.fileURL)
+        _ = try fh.seekToEnd(); try fh.write(contentsOf: Data(#"{"ts":"2026-12"#.utf8)); try fh.close()
+        let reopened = try AuditLog(dir: dir, head: head)
+        #expect(reopened.chainWarning == AuditLog.warning)
+        try reopened.append(Self.event(1))
+        #expect(reopened.verify())
+        #expect(try AuditLog(dir: dir, head: head).chainWarning == nil)
+    }
 }
