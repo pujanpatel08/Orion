@@ -61,3 +61,45 @@ def test_raw_messages_are_stored_verbatim(store):
     a = store.current()
     store.add(a, "user", "line one\n  line two ✓")
     assert store.history(a) == [Msg("user", "line one\n  line two ✓")]
+
+
+def test_list_newest_first_with_titles(store, clock):
+    long = "  plan the trip to Lisbon in March " + "x" * 80
+    a = store.current(); store.add(a, "user", long)
+    clock[0] = T0 + timedelta(seconds=901)
+    b = store.current(); store.add(b, "user", "is 91 prime"); store.add(b, "assistant", "No.")
+    out = store.list(10)
+    assert [s.id for s in out] == [b, a]
+    assert out[0].title == "is 91 prime"
+    assert out[1].title == long.strip()[:60] and len(out[1].title) == 60
+
+
+def test_list_skips_empty_and_respects_limit(store, clock):
+    store.new()
+    for i in range(3):
+        clock[0] = T0 + timedelta(seconds=1000 * (i + 1))
+        store.add(store.current(), "user", f"q{i}")
+    assert [s.title for s in store.list(2)] == ["q2", "q1"]
+
+
+def test_get_returns_messages_or_none(store):
+    sid = store.current(); store.add(sid, "user", "hi"); store.add(sid, "assistant", "Hey.")
+    msgs = store.get(sid)
+    assert [(m.role, m.content) for m in msgs] == [("user", "hi"), ("assistant", "Hey.")]
+    assert msgs[0].created_at == "2026-12-16T19:30:00.000+00:00"
+    assert store.get("nope") is None
+
+
+def test_new_becomes_current(store):
+    old = store.current(); store.add(old, "user", "hi")
+    fresh = store.new()
+    assert fresh != old and store.current() == fresh
+
+
+def test_touch_makes_an_old_session_current(store, clock):
+    a = store.current(); store.add(a, "user", "first")
+    clock[0] = T0 + timedelta(seconds=60)
+    b = store.new(); store.add(b, "user", "second")
+    clock[0] = T0 + timedelta(seconds=120)
+    store.touch(a)
+    assert store.current() == a and store.exists(a) and not store.exists("nope")

@@ -13,12 +13,28 @@ from orion_brain.db import iso
 
 IDLE_SECONDS = 900
 HISTORY_CHAR_BUDGET = 60_000
+TITLE_CHARS = 60
 
 
 @dataclass(frozen=True)
 class Msg:
     role: Literal["user", "assistant"]
     content: str
+
+
+@dataclass(frozen=True)
+class SessionInfo:
+    id: str
+    started_at: str
+    last_activity_at: str
+    title: str
+
+
+@dataclass(frozen=True)
+class StoredMsg:
+    role: str
+    content: str
+    created_at: str
 
 
 class SessionStore:
@@ -35,12 +51,46 @@ class SessionStore:
             last = datetime.fromisoformat(row["last_activity_at"])
             if now - last < timedelta(seconds=IDLE_SECONDS):
                 return row["id"]
+        return self.new()
+
+    def new(self) -> str:
         sid = uuid.uuid4().hex
-        stamp = iso(now)
+        stamp = iso(self._now())
         self._conn.execute(
             "INSERT INTO sessions(id, started_at, last_activity_at) VALUES (?,?,?)", (sid, stamp, stamp)
         )
         return sid
+
+    def exists(self, session_id: str) -> bool:
+        row = self._conn.execute("SELECT 1 FROM sessions WHERE id = ?", (session_id,)).fetchone()
+        return row is not None
+
+    def touch(self, session_id: str) -> None:
+        self._conn.execute(
+            "UPDATE sessions SET last_activity_at = ? WHERE id = ?", (iso(self._now()), session_id)
+        )
+
+    def list(self, limit: int) -> list[SessionInfo]:
+        rows = self._conn.execute(
+            "SELECT s.id, s.started_at, s.last_activity_at, "
+            "(SELECT content FROM messages m WHERE m.session_id = s.id AND m.role = 'user' "
+            " ORDER BY m.id LIMIT 1) AS first_user "
+            "FROM sessions s WHERE first_user IS NOT NULL "
+            "ORDER BY s.last_activity_at DESC, s.rowid DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [
+            SessionInfo(r["id"], r["started_at"], r["last_activity_at"], r["first_user"].strip()[:TITLE_CHARS])
+            for r in rows
+        ]
+
+    def get(self, session_id: str) -> list[StoredMsg] | None:
+        if not self.exists(session_id):
+            return None
+        rows = self._conn.execute(
+            "SELECT role, content, created_at FROM messages WHERE session_id = ? ORDER BY id", (session_id,)
+        ).fetchall()
+        return [StoredMsg(r["role"], r["content"], r["created_at"]) for r in rows]
 
     def add(
         self,
