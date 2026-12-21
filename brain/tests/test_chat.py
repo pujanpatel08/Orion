@@ -1,6 +1,6 @@
 import asyncio
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -45,8 +45,9 @@ def svc(tmp_path):
     return make
 
 
-async def run(service, text):
-    d = await service.send({"text": text})
+async def run(service, text, session_id=None):
+    params = {"text": text, **({"session_id": session_id} if session_id is not None else {})}
+    d = await service.send(params)
     d.after()
     await service.wait_idle()
     return d.result["request_id"]
@@ -179,3 +180,23 @@ async def test_unexpected_failure_still_ends_the_turn(svc, monkeypatch):
     monkeypatch.setattr(s._client, "stream_chat", boom)
     rid = await run(s, "is 91 prime")
     assert rec.calls == [("chat.error", {"request_id": rid, "message": MODEL_DOWN_MESSAGE})]
+
+
+async def test_send_continues_the_given_session(svc):
+    service, rec, conn = svc(FakeOllama(replies=[["March is mild."]]))
+    store = service._sessions
+    old = store.current(); store.add(old, "user", "plan Lisbon"); store.add(old, "assistant", "Sure.")
+    other = store.new()
+    ticks = iter(range(1, 100))
+    store._now = lambda: NOW + timedelta(seconds=next(ticks))  # a later touch must beat the newer session
+    await run(service, "what about weather", session_id=old)
+    rows = conn.execute("select session_id, role from messages order by id").fetchall()
+    assert [(r[0], r[1]) for r in rows[-2:]] == [(old, "user"), (old, "assistant")]
+    assert store.current() == old and other != old
+
+
+async def test_send_to_unknown_session_is_rejected(svc):
+    service, rec, conn = svc(FakeOllama(replies=[["x"]]))
+    with pytest.raises(RpcError) as e:
+        await service.send({"text": "hi", "session_id": "gone"})
+    assert e.value.code == INVALID_PARAMS and "That conversation is gone." in str(e.value.args)

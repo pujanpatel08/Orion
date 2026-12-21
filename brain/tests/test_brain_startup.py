@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 import pytest
 from fakes import FakeOllama
@@ -79,3 +80,24 @@ async def test_exits_on_parent_exit_while_ollama_hangs(tmp_path, monkeypatch, ca
     brain = Brain(hs, transport=httpx.MockTransport(hang))
     await asyncio.wait_for(entry._run(brain, 0), 5)  # the first /api/ps never answers
     assert '"port":' in capsys.readouterr().out
+
+
+@pytest.mark.anyio
+async def test_session_rpcs_round_trip(tmp_path):
+    brain = make_brain(tmp_path, FakeOllama(down=True))
+
+    async def rpc(i, method, params=None):
+        msg = {"jsonrpc": "2.0", "id": i, "method": method, **({"params": params} if params is not None else {})}
+        r, _ = await brain.dispatcher.handle(json.dumps(msg))
+        return json.loads(r)
+
+    sid = (await rpc(1, "chat.session.new"))["result"]["id"]
+    brain.sessions.add(sid, "user", "is 91 prime")
+    top = (await rpc(2, "chat.sessions.list", {"limit": 5}))["result"]["sessions"][0]
+    assert top["id"] == sid and top["title"] == "is 91 prime" and set(top) == {"id", "started_at", "last_activity_at", "title"}
+    got = (await rpc(3, "chat.session.get", {"id": sid}))["result"]
+    assert got["id"] == sid and got["messages"][0]["content"] == "is 91 prime"
+    gone = await rpc(4, "chat.session.get", {"id": "nope"})
+    assert gone["error"] == {"code": -32602, "message": "That conversation is gone."}
+    assert (await rpc(5, "chat.sessions.list", {"limit": 0}))["error"]["code"] == -32602
+    await brain.shutdown()

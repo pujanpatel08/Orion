@@ -25,6 +25,7 @@ FIRST_TOKEN_TIMEOUT_S = 30.0
 MODEL_DOWN_MESSAGE = "My model isn't responding yet. Give it a few seconds and try again."
 TOO_LONG_MESSAGE = "That's too long for one message. Keep it under 20,000 characters."
 EMPTY_MESSAGE = "Say something first."
+GONE_MESSAGE = "That conversation is gone."
 FALLBACK_REPLY = "I lost my train of thought there. Try me again?"
 
 
@@ -61,12 +62,17 @@ class ChatService:
             raise RpcError(INVALID_PARAMS, EMPTY_MESSAGE)
         if len(text) > MAX_INPUT_CHARS:
             raise RpcError(INVALID_PARAMS, TOO_LONG_MESSAGE)
+        session_id = params.get("session_id")
+        if session_id is not None and not isinstance(session_id, str):
+            raise RpcError(INVALID_PARAMS, "Invalid params")
+        if session_id is not None and not self._sessions.exists(session_id):
+            raise RpcError(INVALID_PARAMS, GONE_MESSAGE)
         await self._cancel_running()
         rid = uuid.uuid4().hex
         self._rid = rid
 
         def start() -> None:
-            self._task = asyncio.get_running_loop().create_task(self._run(rid, text))
+            self._task = asyncio.get_running_loop().create_task(self._run(rid, text, session_id))
 
         return Deferred({"request_id": rid}, after=start)
 
@@ -120,12 +126,14 @@ class ChatService:
         finally:
             await stream.aclose()
 
-    async def _run(self, rid: str, text: str) -> None:
+    async def _run(self, rid: str, text: str, session_id: str | None = None) -> None:
         emitted: list[str] = []
         sid: str | None = None
         try:
             local = self._now().astimezone(ZoneInfo(self._tz))
-            sid = self._sessions.current()
+            sid = session_id or self._sessions.current()
+            if session_id:
+                self._sessions.touch(sid)
             history = self._sessions.history(sid)
             self._sessions.add(sid, "user", text, request_id=rid)
             clock = answer_clock(text, local)

@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Any, Literal
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
-from .chat import ChatService
+from .chat import GONE_MESSAGE, ChatService
 from .db import connect
 from .gate import ModelGate
 from .handshake import Handshake
@@ -37,6 +38,14 @@ class _Resolve(BaseModel):
     decisions: list[_Decision]
 
 
+class _ListParams(BaseModel):
+    limit: int = Field(50, ge=1, le=200)
+
+
+class _GetParams(BaseModel):
+    id: str
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -61,6 +70,9 @@ class Brain:
         self.dispatcher = Dispatcher({
             "chat.send": self.chat.send,
             "chat.cancel": self.chat.cancel,
+            "chat.sessions.list": self._sessions_list,
+            "chat.session.get": self._session_get,
+            "chat.session.new": self._session_new,
             "status.get": self._status,
             "import.start": self.importer.start,
             "memory.pending.list": self._pending_list,
@@ -74,6 +86,26 @@ class Brain:
 
     async def _status(self, params: dict[str, Any]) -> dict[str, Any]:
         return self.watchdog.status()
+
+    async def _sessions_list(self, params: dict[str, Any]) -> dict[str, Any]:
+        try:
+            req = _ListParams.model_validate(params)
+        except ValidationError as e:
+            raise RpcError(INVALID_PARAMS, "Invalid params") from e
+        return {"sessions": [asdict(s) for s in self.sessions.list(req.limit)]}
+
+    async def _session_get(self, params: dict[str, Any]) -> dict[str, Any]:
+        try:
+            req = _GetParams.model_validate(params)
+        except ValidationError as e:
+            raise RpcError(INVALID_PARAMS, "Invalid params") from e
+        msgs = self.sessions.get(req.id)
+        if msgs is None:
+            raise RpcError(INVALID_PARAMS, GONE_MESSAGE)
+        return {"id": req.id, "messages": [asdict(m) for m in msgs]}
+
+    async def _session_new(self, params: dict[str, Any]) -> dict[str, Any]:
+        return {"id": self.sessions.new()}
 
     async def _pending_list(self, params: dict[str, Any]) -> dict[str, Any]:
         return {"facts": self.facts.pending()}
