@@ -155,6 +155,26 @@
  {
   "tool": "quit_app",
   "args": {
+   "name": "Ｆinder"
+  },
+  "owner_text": "quit Finder",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
+   "name": " Finder.app "
+  },
+  "owner_text": "quit Finder",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "quit_app",
+  "args": {
    "name": "Safari"
   },
   "owner_text": "close Safari",

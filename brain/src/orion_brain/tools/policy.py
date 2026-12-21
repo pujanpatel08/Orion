@@ -69,7 +69,7 @@ def _never(tool: str, args: BaseModel) -> str | None:
             if any(PurePosixPath(x).suffix.lower() in EXEC_SUFFIXES for x in parts):
                 return "executable file"
     elif tool == "quit_app":
-        n = args.name.strip().lower()  # type: ignore[attr-defined]
+        n = normalize(args.name).strip().lower()  # type: ignore[attr-defined]
         n = n[:-4] if n.endswith(".app") else n
         if n in PROTECTED_APPS:
             return "protected app"
@@ -101,6 +101,8 @@ def named(spec: ToolSpec, args: BaseModel, owner_text: str) -> bool:
 
 
 def decide(tool: str, raw_args: dict, owner_text: str, tainted: bool, now: datetime) -> Decision:
+    if now.tzinfo is None:
+        now = now.astimezone()  # a naive clock is local time; comparing it with aware args would raise
     spec = REGISTRY.get(tool)
     if spec is None:
         return Decision(Tier.NEVER, "invalid", None, "unknown tool")

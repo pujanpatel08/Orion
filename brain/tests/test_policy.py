@@ -38,3 +38,9 @@ def test_never_cases_have_no_bypass():
 def test_tier_ordering():
     assert max(Tier.AUTO, Tier.CONFIRM) == Tier.CONFIRM
     assert max(Tier.CONFIRM, Tier.NEVER) == Tier.NEVER
+
+
+def test_naive_now_is_local_time_not_a_crash():
+    args = {"title": "call the dentist", "due": "2026-12-22T10:00:00+00:00"}
+    d = decide("create_reminder", args, "remind me to call the dentist", False, datetime(2026, 12, 21, 12))
+    assert (d.tier, d.reason) == (Tier.AUTO, "named")
