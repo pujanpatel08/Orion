@@ -153,6 +153,10 @@
 
 ### Task 4: T0 fast path and undo
 
+> **NOTE (security review of Task 3, added 2026-12-21): fix these two first, test-first, in this task.**
+> 1. **Taint must survive a brain restart (fail closed).** `SessionStore._tainted` is an in-memory set, so a restart forgets that a session read outside text, and later side effects in that session would run without asking. Persist it: add a `tainted` column to `sessions` with a migration (or a `tainted_sessions` table), write it before the tool result is used, and read it in `is_tainted()`. Test: taint a session, build a new `SessionStore` on the same database, and `is_tainted()` is still true. Also: a session that has stored messages but no taint record from before the migration counts as tainted.
+> 2. **`media` `now_playing` taints.** Track and artist names are text someone else wrote, so a non-empty `now_playing` result must taint the session like a clipboard or calendar read. Make the taint decision per call (for example `spec.taints or (call.name == "media" and args.action == "now_playing")`) or split `now_playing` into its own read tool with `taints=True`. Add the case to `brain/tests/policy_cases.json`, and add a test that a side effect after a `now_playing` read gets CONFIRM.
+
 **Files:**
 - Create: `brain/src/orion_brain/router.py`
 - Modify: `brain/src/orion_brain/agent.py`
@@ -188,6 +192,8 @@
 ## Part B: App core
 
 ### Task 5: RPC types, ActionPolicy, Executor, audit log, undo journal, kill switch
+
+> **NOTE (security review, added 2026-12-21):** the app's own taint tracking must match Task 4's fixes. A non-empty `media` `now_playing` result taints the turn's session, and the app's taint state must not reset to "clean" on an app restart for a session the brain still reports as tainted (take the max of the brain's `tainted` flag and the app's own).
 
 **Files:**
 - Create in `app/Orion/Hands/`:
