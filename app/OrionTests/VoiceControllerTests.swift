@@ -311,6 +311,23 @@ struct VoiceControllerTests {
         #expect(r.voice.state == .wakeListening && r.wake?.state == .awaitingQuestion)
     }
 
+    @Test func aTimerLineAfterAQuestionDoesNotOpenTheMic() async {
+        let r = await Rig(withWake: true)
+        await r.voice.handleWake(.command("Hey Orion, play something"), endedAt: .now)
+        r.chat.handle(.chatDelta(requestId: "r1", text: "Jazz or rock?"))
+        r.chat.handle(.chatDone(requestId: "r1", droppedSentences: 0))
+        await settle { r.out.log.contains("play") }
+        r.out.release()
+        await settle { r.voice.state == .wakeListening }
+        await r.voice.handleWake(.questionTimedOut, endedAt: .now)
+        r.wake?.cancelQuestion()
+        r.speaker.enqueue("Your timer is done.")
+        await settle { r.out.log.filter { $0 == "play" }.count == 2 }
+        r.out.release()
+        await settle { !r.speaker.isSpeaking }
+        #expect(r.voice.state == .idle && r.wake?.state == .listening)
+    }
+
     @Test func aPlainReplyDoesNotKeepListening() async {
         let r = await Rig(withWake: true)
         await r.voice.handleWake(.command("Hey Orion, pause"), endedAt: .now)

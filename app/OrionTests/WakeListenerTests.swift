@@ -330,4 +330,17 @@ struct WakeListenerTests {
         await r.settle()
         #expect(r.events.isEmpty)
     }
+
+    @Test func joinedSpeechStaysUnderTheCap() async {
+        let r = WLRig()
+        await r.on()
+        r.stt.text = "Hey Orion, open Chrome and"
+        for _ in 0..<4 {  // 15 chunks each, always resuming after one quiet chunk
+            r.vad.script = [.speechStart] + [VadEventKind?](repeating: nil, count: 13) + [.speechEnd, nil]
+            for _ in 0..<16 { r.mic.yield() }
+            await r.settle()
+        }
+        #expect((r.stt.lengths.max() ?? 0) <= WakeTuning.maxSegmentSamples)
+        #expect(!r.events.isEmpty)  // what was held is sent, not lost
+    }
 }

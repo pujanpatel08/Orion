@@ -206,7 +206,11 @@ final class WakeListener {
         let end = now() - .seconds(WakeTuning.minSilence)
         var audio = segment
         var startedAt = end - .seconds(Double(segment.count) / 16_000)
-        if let h = held {
+        if let h = held, h.audio.count + h.gap.count * WakeTuning.chunk + segment.count > WakeTuning.maxSegmentSamples {
+            // Too long to join: act on what was said so far, and take the rest as new speech.
+            held?.quiet = WakeTuning.unfinishedHold
+            commitIfReady()
+        } else if let h = held {
             // The new segment already carries the last quiet chunk as its pre-roll.
             audio = h.audio + h.gap.dropLast(WakeTuning.preRollChunks).flatMap { $0 } + segment
             startedAt = h.startedAt

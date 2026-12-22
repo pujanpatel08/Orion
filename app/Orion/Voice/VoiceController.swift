@@ -112,7 +112,8 @@ final class VoiceController {
 
     /// Orion finished talking. If a wake reply ended by asking something, listen for the answer.
     func replySpoken() {
-        guard state == .idle, store.origin == .wake, store.activeRequestId == nil, confirm?.pending == nil,
+        // Taken once, so a timer line or voice preview spoken later never opens the mic.
+        guard chat.takeReplyBeingSpoken(), state == .idle, store.origin == .wake, store.activeRequestId == nil, confirm?.pending == nil,
               let last = store.turns.last, last.role == .assistant, last.state == .done,
               last.text.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?"),
               wake?.listenForAnswer() == true else { return }
