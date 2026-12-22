@@ -31,9 +31,19 @@ final class UndoJournal {
         save()
         do {
             try await runner.invert(rec)
-            return rec.summary
+            return Self.spokenSummary(rec)
         } catch {
             return nil
+        }
+    }
+
+    /// Event and reminder titles are outside text, so what goes back to the model is fixed by kind,
+    /// even for records saved by an older build that put the title in the summary.
+    static func spokenSummary(_ rec: UndoRecord) -> String {
+        switch rec.kind {
+        case .deleteEvent: "Removed the event"
+        case .deleteReminder: "Removed the reminder"
+        default: rec.summary
         }
     }
 
