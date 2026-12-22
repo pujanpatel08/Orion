@@ -328,6 +328,20 @@ struct VoiceControllerTests {
         #expect(r.voice.state == .idle && r.wake?.state == .listening)
     }
 
+    @Test func aVoicePreviewThatCutsOffAQuestionDoesNotOpenTheMic() async {
+        let r = await Rig(withWake: true)
+        await r.voice.handleWake(.command("Hey Orion, play something"), endedAt: .now)
+        r.chat.handle(.chatDelta(requestId: "r1", text: "Jazz or rock?"))
+        r.chat.handle(.chatDone(requestId: "r1", droppedSentences: 0))
+        await settle { r.out.log.contains("play") }
+        r.speaker.stop()
+        r.speaker.enqueue("This is how I sound.")
+        await settle { r.out.log.filter { $0 == "play" }.count == 2 }
+        r.out.release()
+        await settle { !r.speaker.isSpeaking }
+        #expect(r.voice.state == .idle && r.wake?.state == .listening)
+    }
+
     @Test func aPlainReplyDoesNotKeepListening() async {
         let r = await Rig(withWake: true)
         await r.voice.handleWake(.command("Hey Orion, pause"), endedAt: .now)

@@ -17,7 +17,8 @@ final class ChatController {
     /// A reply the owner talked over: its remaining sentences are not spoken.
     @ObservationIgnored private var mutedRequestId: String?
     /// The finished reply is still being read out; the next end of speech is its end.
-    @ObservationIgnored private var replyBeingSpoken = false
+    /// Holds the speaker's generation, so anything that stops the speaker also ends this.
+    @ObservationIgnored private var replyBeingSpoken: Int?
     /// Any new turn drops a waiting action card (a spoken yes or no never gets here).
     let confirm: ConfirmationCenter?
 
@@ -63,12 +64,12 @@ final class ChatController {
     }
 
     func takeReplyBeingSpoken() -> Bool {
-        defer { replyBeingSpoken = false }
-        return replyBeingSpoken
+        defer { replyBeingSpoken = nil }
+        return replyBeingSpoken != nil && replyBeingSpoken == speaker?.generation
     }
 
     private func silence() {
-        replyBeingSpoken = false
+        replyBeingSpoken = nil
         sentences = SentenceBuffer()
         mutedRequestId = nil
         speaker?.stop()
@@ -76,7 +77,7 @@ final class ChatController {
 
     /// Stops feeding the running reply to the speaker (the owner started talking over it).
     func muteActiveReply() {
-        replyBeingSpoken = false
+        replyBeingSpoken = nil
         sentences = SentenceBuffer()
         mutedRequestId = store.activeRequestId
     }
@@ -98,7 +99,7 @@ final class ChatController {
             sentences.add(text).forEach { speaker.enqueue($0) }
         case .chatDone(let rid, _) where rid == store.activeRequestId:
             if let rest = sentences.flush() { speaker.enqueue(rest) }
-            replyBeingSpoken = speaker.isSpeaking
+            replyBeingSpoken = speaker.isSpeaking ? speaker.generation : nil
         case .chatError(let rid, _) where rid == store.activeRequestId:
             _ = sentences.flush()
         default: break

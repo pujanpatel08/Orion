@@ -19,7 +19,7 @@ final class Speaker {
     @ObservationIgnored private let tts: any TextToSpeech
     @ObservationIgnored private let output: any AudioOutput
     /// Bumped by `stop()`; work from an older generation is discarded.
-    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private(set) var generation = 0
     @ObservationIgnored private var queue: [Task<[Float]?, Never>] = []
     @ObservationIgnored private var lastSynthesis: Task<[Float]?, Never>?
     @ObservationIgnored private var runner: Task<Void, Never>?
