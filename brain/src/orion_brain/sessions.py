@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 import uuid
 from collections.abc import Callable
@@ -14,6 +15,7 @@ from orion_brain.db import iso
 IDLE_SECONDS = 900
 HISTORY_CHAR_BUDGET = 60_000
 TITLE_CHARS = 60
+_ON_IT = re.compile(r"^(?:On it\. )+")
 
 
 @dataclass(frozen=True)
@@ -129,7 +131,8 @@ class SessionStore:
             "SELECT role, content FROM messages WHERE session_id = ? "
             "AND NOT (role = 'assistant' AND content LIKE '[action] %') ORDER BY id", (session_id,)
         ).fetchall()
-        msgs = [Msg(r["role"], r["content"]) for r in rows]
+        # The app says "On it." itself while a tool runs; left in, the model copies it into its own replies.
+        msgs = [Msg(r["role"], _ON_IT.sub("", r["content"]) if r["role"] == "assistant" else r["content"]) for r in rows]
         total = sum(len(m.content) for m in msgs)
         start = 0
         while total > HISTORY_CHAR_BUDGET and start < len(msgs):

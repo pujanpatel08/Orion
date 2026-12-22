@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import PurePosixPath
+from urllib.parse import urlparse
 
 from pydantic import BaseModel
 
@@ -56,3 +58,27 @@ def summary(tool: str, a: BaseModel) -> str:
             return f"Add event “{g('title')}” at {_when(g('start'))}"
         case "undo_last": return "Undo the last action"
     return tool
+
+
+def done_reply(tool: str, a: BaseModel) -> str | None:
+    """What Orion says after an action that worked. None: the model must answer (reads, lists)."""
+    g = lambda k: getattr(a, k, None)  # noqa: E731
+    match tool:
+        case "open_app": return f"Opened {g('name')}."
+        case "quit_app": return f"Quit {g('name')}."
+        case "open_url": return f"Opened {(urlparse(g('url').strip()).hostname or 'the page').removeprefix('www.')}."
+        case "open_file": return f"Opened {PurePosixPath(g('path')).name}."
+        case "reveal_file": return "It's showing in Finder."
+        case "set_volume":
+            if g("mute") is not None:
+                return "Muted." if g("mute") else "Unmuted."
+            return f"Volume {g('level')}." if g("level") is not None else "Volume changed."
+        case "media":
+            return {"play": "Playing.", "pause": "Paused.", "next": "Next.", "previous": "Previous."}.get(g("action"))
+        case "set_timer": return f"Timer set for {_dur(g('seconds'))}."
+        case "cancel_timer": return "Timer cancelled."
+        case "clipboard_write": return "Copied."
+        case "create_reminder":
+            return f"Reminder added: {g('title')}" + (f", {_when(g('due'))}." if g("due") else ".")
+        case "create_event": return f"Event added: {g('title')}, {_when(g('start'))}."
+    return None

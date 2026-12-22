@@ -69,7 +69,16 @@ final class SystemWorkspace: Workspace {
     }
 
     func openApp(_ url: URL) async throws {
+        // A running app only has to come forward. Waiting for it to answer took almost 3 s with a busy Chrome.
+        if let id = Bundle(url: url)?.bundleIdentifier, !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty {
+            bringForward(url)
+            return
+        }
         _ = try await NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    private func bringForward(_ url: URL) {
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
     }
 
     func open(_ url: URL) -> Bool { NSWorkspace.shared.open(url) }

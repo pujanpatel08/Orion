@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -12,13 +13,13 @@ from .gate import ModelGate
 from .ollama import Delta, OllamaClient, OllamaError, ToolCall, ToolCalls
 from .persona.stream_filter import SentenceFilter
 from .prompt import CORRECTIVE_NOTE, PrefixHolder, build_messages
-from .router import Fast, route
+from .router import Fast, confirmed, route
 from .rpc import Notify
 from .sessions import SessionStore
 from .tools.bridge import ActionBridge
 from .tools.policy import decide
 from .tools.registry import REGISTRY, Tier
-from .tools.summaries import summary
+from .tools.summaries import done_reply, summary
 
 log = logging.getLogger("orion_brain.agent")
 
@@ -27,6 +28,8 @@ CHAT_NUM_PREDICT = 400
 MAX_ROUNDS = 4
 MAX_CALLS = 6
 ON_IT = "On it."
+# More than one thing asked: the model gets another round after the first action.
+_COMPOUND = re.compile(r"\b(?:and|then|also|plus|after)\b|[,;&]", re.I)
 LIMIT_REPLY = "I stopped after six steps."
 FALLBACK_REPLY = "I lost my train of thought there. Try me again?"
 
@@ -111,9 +114,11 @@ FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "
                 "clipboard is private", "range is at most 31 days", *PERMISSION_HINTS}
 
 
-async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool = True) -> dict:
-    """Policy, then the app. Returns the content of the tool message."""
-    d = decide(call.name, call.arguments, ctx.text, ctx.sessions.is_tainted(ctx.sid), ctx.local)
+async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool = True,
+                    owner: str | None = None) -> dict:
+    """Policy, then the app. Returns the content of the tool message. `owner` is the owner's own earlier
+    request when this turn is only a "yes" to it."""
+    d = decide(call.name, call.arguments, owner or ctx.text, ctx.sessions.is_tainted(ctx.sid), ctx.local)
     if d.tier >= Tier.NEVER or d.args is None:
         log.info("tool call refused: %s", call.name if call.name in REGISTRY else "unknown")
         return {"ok": False, "error": "not allowed"}
@@ -177,6 +182,8 @@ def _fast_reply(fast: Fast, ok: bool, result: object) -> str:
     if not ok:
         return fast.reply_fail
     res = result if isinstance(result, dict) else {}
+    if fast.tool == "quit_app" and res.get("message"):
+        return f"I asked {fast.args['name']} to quit, but it may be waiting for you to save."
     if fast.tool == "undo_last":
         return f"Undone: {res['undone']}." if res.get("undone") else "Nothing to undo."
     if fast.tool == "media" and fast.args.get("action") == "now_playing":
@@ -197,25 +204,46 @@ def _fast_reply(fast: Fast, ok: bool, result: object) -> str:
 
 async def _try_fast(ctx: TurnCtx) -> bool:
     """T0: a rule-matched command skips the model. Same policy, same bridge, a fixed reply."""
-    fast = route(ctx.text)
+    fast, owner = route(ctx.text), ctx.text
     if fast is None:
-        return False
+        yes = confirmed(ctx.text, ctx.history)
+        if yes is None:
+            return False
+        fast, owner = yes
     st = _State()
-    d = decide(fast.tool, fast.args, ctx.text, ctx.sessions.is_tainted(ctx.sid), ctx.local)
-    if d.tier >= Tier.NEVER or d.args is None:
-        log.info("T0 command refused: %s", fast.tool)
-        name = fast.args.get("name")
-        reply = f"I won't quit {name}." if fast.tool == "quit_app" and name else "I can't do that."
-        ok = False
-    else:
-        out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False)
+    while True:
+        d = decide(fast.tool, fast.args, owner, ctx.sessions.is_tainted(ctx.sid), ctx.local)
+        if d.tier >= Tier.NEVER or d.args is None:
+            log.info("T0 command refused: %s", fast.tool)
+            name = fast.args.get("name")
+            reply = f"I won't quit {name}." if fast.tool == "quit_app" and name else "I can't do that."
+            break
+        out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False, owner=owner)
         ok = bool(out.get("ok"))
         hint = out.get("error") if out.get("error") in PERMISSION_HINTS else None
         reply = hint or _fast_reply(fast, ok, out.get("result", out.get("untrusted_data")))
+        if not ok or fast.after is None:
+            break
+        fast = fast.after
     await _emit(ctx, [reply])
     await ctx.notify("chat.done", {"request_id": ctx.rid, "dropped_sentences": 0})
     ctx.sessions.add(ctx.sid, "assistant", "".join(ctx.emitted), request_id=ctx.rid, source="clock")
     return True
+
+
+def _done_replies(ctx: TurnCtx, calls: tuple[ToolCall, ...], results: list[dict]) -> list[str] | None:
+    """Fixed replies when every call simply worked, which saves the model call that would only say so.
+    None when the model is still needed: a read, a failure, or a request with more than one part."""
+    if _COMPOUND.search(ctx.text) or ctx.emitted not in ([], [ON_IT]):
+        return None
+    out = []
+    for c, r in zip(calls, results, strict=True):
+        args = REGISTRY[c.name].args.model_validate(c.arguments) if r.get("ok") else None
+        reply = done_reply(c.name, args) if args is not None else None
+        if reply is None or (isinstance(r.get("result"), dict) and r["result"].get("message")):
+            return None
+        out.append(reply)
+    return out
 
 
 async def run_turn(ctx: TurnCtx) -> None:
@@ -257,6 +285,9 @@ async def run_turn(ctx: TurnCtx) -> None:
                 st.tool_msgs += [{"role": "tool", "tool_name": c.name, "content": json.dumps(r, default=str)}
                                  for c, r in zip(calls, results, strict=True)]
                 if st.limit_hit:
+                    break
+                if done := _done_replies(ctx, calls, results):
+                    await _emit(ctx, done)
                     break
             # no corrective re-run once an action went to the app: the re-run could repeat it
             if ctx.emitted or st.limit_hit or st.calls:

@@ -71,7 +71,7 @@ def tc(name, **args):
 async def test_auto_call_runs_and_reply_streams(make):
     fake = FakeOllama(tool_replies=[[tc("set_volume", level=30)]], replies=[["Volume's at 30."]])
     svc, app, _ = make(fake)
-    await run(svc, "could you set the volume to 30")
+    await run(svc, "I want the volume at 30, and then say so")
     runs = app.of("action.run")
     assert len(runs) == 1 and runs[0]["tool"] == "set_volume" and runs[0]["tier"] == "auto"
     assert runs[0]["args"]["level"] == 30
@@ -126,7 +126,7 @@ async def test_empty_read_does_not_taint(make):
 async def test_round_limit(make):
     fake = FakeOllama(tool_replies=[[tc("set_volume", level=i)] for i in range(10, 80, 10)], replies=[["x"]])
     svc, app, _ = make(fake)
-    await run(svc, "volume sweep")
+    await run(svc, "volume sweep, all of it")
     assert 1 <= len(app.of("action.run")) <= 6
     assert app.text().endswith("I stopped after six steps.")
     assert app.calls[-1][0] == "chat.done"
@@ -135,7 +135,7 @@ async def test_round_limit(make):
 async def test_cancel_drops_open_calls(make):
     fake = FakeOllama(tool_replies=[[tc("set_volume", level=30)]], replies=[["Ok."]])
     svc, app, _ = make(fake, FakeApp(answer=False))
-    d = await svc.send({"text": "could you set the volume to 30 please"}); d.after()
+    d = await svc.send({"text": "I want the volume at 30"}); d.after()
     for _ in range(200):
         if app.of("action.run"):
             break
@@ -149,7 +149,7 @@ async def test_cancel_drops_open_calls(make):
 async def test_timeout_gives_error_result(make):
     fake = FakeOllama(tool_replies=[[tc("set_volume", level=30)]], replies=[["It didn't go through."]])
     svc, app, _ = make(fake, FakeApp(answer=False), timeout_s=0.05)
-    await run(svc, "could you set the volume to 30")
+    await run(svc, "I want the volume at 30")
     msgs = fake.chat_bodies()[1]["messages"]
     assert any(m["role"] == "tool" and "timed out" in m["content"] for m in msgs)
     assert app.of("chat.done")
@@ -159,7 +159,7 @@ async def test_timeout_gives_error_result(make):
 async def test_on_it_only_for_voice_turns(make, origin, expect):
     fake = FakeOllama(tool_replies=[[tc("set_volume", level=30)]], replies=[["Done and dusted."]])
     svc, app, _ = make(fake)
-    await run(svc, "could you set the volume to 30", origin)
+    await run(svc, "I want the volume at 30", origin)
     assert app.text().startswith("On it.") is expect
 
 
@@ -188,14 +188,14 @@ async def test_action_line_is_not_in_the_models_history(make):
 async def test_claimed_action_with_successful_tool_passes(make):
     fake = FakeOllama(tool_replies=[[tc("set_timer", seconds=300)]], replies=[["I've set a timer for five minutes."]])
     svc, app, _ = make(fake)
-    await run(svc, "could you set a timer for five minutes")
+    await run(svc, "I need a timer, five minutes")
     assert app.text() == "I've set a timer for five minutes."
 
 
 async def test_claimed_action_without_tool_is_dropped(make):
     fake = FakeOllama(replies=[["I've set a timer for five minutes."], ["Fine."]])
     svc, app, _ = make(fake)
-    await run(svc, "could you set a timer for five minutes")
+    await run(svc, "I need a timer, five minutes")
     assert "I've set a timer" not in app.text()
 
 
@@ -203,7 +203,7 @@ async def test_round_limit_counts_rounds_and_calls(make):
     # one call per round: four rounds run, the fifth request still wants a tool, so the turn stops
     fake = FakeOllama(tool_replies=[[tc("set_volume", level=i)] for i in range(10, 80, 10)], replies=[["x"]])
     svc, app, _ = make(fake)
-    await run(svc, "volume sweep")
+    await run(svc, "volume sweep, all of it")
     assert len(app.of("action.run")) == 4
     assert len(fake.chat_bodies()) == 5
 
@@ -232,7 +232,7 @@ async def test_dropped_reply_after_an_action_does_not_rerun_it(make):
     fake = FakeOllama(tool_replies=[[tc("set_volume", delta=10)], None, [tc("set_volume", delta=10)]],
                       replies=[["I've booked you a table."], ["Louder now."]])
     svc, app, _ = make(fake)
-    await run(svc, "could you turn the volume up")
+    await run(svc, "I want the volume up, it's quiet")
     assert len(app.of("action.run")) == 1
     assert app.text() == "Done."
 
@@ -390,3 +390,63 @@ async def test_task8_fixed_failures_do_not_taint(make, err):
     svc, app, _ = make(fake, FakeApp(results=[{"ok": False, "error": err}]))
     await run(svc, "could you pause the music please")
     assert not svc._sessions.is_tainted(svc._sessions.current())
+
+
+async def test_simple_action_replies_without_a_second_model_call(make):
+    fake = FakeOllama(tool_replies=[[tc("create_reminder", title="Call the dentist", due="2026-12-17T10:00:00-05:00")]],
+                      replies=[["never used"]])
+    svc, app, _ = make(fake)
+    await run(svc, "remind me to call the dentist tomorrow at 10")
+    assert len(fake.chat_bodies()) == 1
+    assert app.text() == "Reminder added: Call the dentist, Thu 17 Dec 10:00."
+
+
+async def test_compound_request_still_goes_back_to_the_model(make):
+    fake = FakeOllama(tool_replies=[[tc("set_volume", level=30)]], replies=[["All set."]])
+    svc, app, _ = make(fake)
+    await run(svc, "could you put the volume at 30 and tell me a joke")
+    assert len(fake.chat_bodies()) == 2
+
+
+async def test_failed_action_still_goes_back_to_the_model(make):
+    fake = FakeOllama(tool_replies=[[tc("set_volume", level=30)]], replies=[["That didn't work."]])
+    svc, app, _ = make(fake, FakeApp(results=[{"ok": False, "error": "failed"}]))
+    await run(svc, "could you put the volume at 30")
+    assert len(fake.chat_bodies()) == 2
+
+
+async def test_t0_opens_browser_then_site(make):
+    fake = FakeOllama()
+    svc, app, _ = make(fake)
+    await run(svc, "can you open Google Chrome for me and go to YouTube?")
+    assert [r["tool"] for r in app.of("action.run")] == ["open_app", "open_url"]
+    assert fake.chat_bodies() == []
+    assert app.text() == "Opening YouTube."
+
+
+async def test_yes_after_an_offer_quits(make):
+    fake = FakeOllama(replies=[["Want me to quit it?"]])
+    svc, app, _ = make(fake)
+    sid = svc._sessions.current()
+    svc._sessions.add(sid, "user", "Can you quit Spotify on my Mac?")
+    svc._sessions.add(sid, "assistant", "Spotify's paused. Want me to quit it?")
+    await run(svc, "Yes.")
+    runs = app.of("action.run")
+    assert [(r["tool"], r["tier"]) for r in runs] == [("quit_app", "auto")]
+    assert app.text() == "Quit Spotify."
+
+
+async def test_quit_waiting_for_save_is_said(make):
+    svc, app, _ = make(FakeOllama(), FakeApp(results=[{"ok": True, "result": {"message": "asked Pages to quit; it may be waiting for you to save"}}]))
+    await run(svc, "quit Pages")
+    assert app.text() == "I asked Pages to quit, but it may be waiting for you to save."
+
+
+async def test_on_it_is_not_in_the_models_history(make):
+    fake = FakeOllama(replies=[["Sure."]])
+    svc, app, _ = make(fake)
+    sid = svc._sessions.current()
+    svc._sessions.add(sid, "user", "hello")
+    svc._sessions.add(sid, "assistant", "On it. On it. Music's paused.")
+    await run(svc, "thanks for that one")
+    assert {"role": "assistant", "content": "Music's paused."} in fake.chat_bodies()[0]["messages"]

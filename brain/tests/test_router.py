@@ -1,6 +1,7 @@
 import pytest
 
-from orion_brain.router import route
+from orion_brain.router import confirmed, route
+from orion_brain.sessions import Msg
 
 
 def tool_args(text):
@@ -26,6 +27,16 @@ def tool_args(text):
     ("Play Spotify.", ("media", {"action": "play"})),
     ("pause spotify", ("media", {"action": "pause"})),
     ("play taylor swift on spotify", None),
+    ("Pause my music.", ("media", {"action": "pause"})),
+    ("can you open Google Chrome for me?", ("open_app", {"name": "Google Chrome"})),
+    ("Can you quit Spotify on my Mac?", ("quit_app", {"name": "Spotify"})),
+    ("could you please quit the Spotify app", ("quit_app", {"name": "Spotify"})),
+    ("open YouTube", ("open_url", {"url": "https://www.youtube.com"})),
+    ("go to youtube", ("open_url", {"url": "https://www.youtube.com"})),
+    ("Open YouTube in a new tab on Chrome.", ("open_url", {"url": "https://www.youtube.com"})),
+    ("go to my bank", None),
+    ("open YouTube and play some jazz", None),
+    ("can you open the file I saved", None),
     ("skip", ("media", {"action": "next"})),
     ("next song", ("media", {"action": "next"})),
     ("previous", ("media", {"action": "previous"})),
@@ -74,3 +85,30 @@ def test_replies_are_fixed_templates():
     assert route("pause").reply_ok == "Paused."
     assert route("timer 5 minutes").reply_ok == "Timer set for 5 minutes."
     assert route("undo that").reply_ok == "Undone: {undone}."
+
+
+def test_open_browser_then_site():
+    f = route("Can you open Google Chrome for me and go to YouTube?")
+    assert (f.tool, f.args) == ("open_app", {"name": "Google Chrome"})
+    assert (f.after.tool, f.after.args) == ("open_url", {"url": "https://www.youtube.com"})
+
+
+OFFER = "Spotify's paused. Want me to quit it?"
+QUIT = "Can you quit Spotify on my Mac?"
+
+
+@pytest.mark.parametrize("text,history,expect", [
+    ("Yes.", [Msg("user", QUIT), Msg("assistant", OFFER)], "quit_app"),
+    ("Yes, quit it.", [Msg("user", QUIT), Msg("assistant", OFFER), Msg("user", "Yes."), Msg("assistant", OFFER)], "quit_app"),
+    ("yes, open it", [Msg("user", QUIT), Msg("assistant", OFFER)], None),  # not what was asked
+    ("no", [Msg("user", QUIT), Msg("assistant", OFFER)], None),
+    ("Yes.", [Msg("user", QUIT), Msg("assistant", "Quit Spotify.")], None),  # nothing was offered
+    ("Yes.", [Msg("user", QUIT), Msg("assistant", "Want me to play jazz?"), Msg("user", "hm"), Msg("assistant", OFFER)], None),
+    ("Yes.", [Msg("user", "how are you"), Msg("assistant", OFFER)], None),
+    ("Yes.", [], None),
+])
+def test_yes_runs_the_owners_own_earlier_command(text, history, expect):
+    got = confirmed(text, history)
+    assert (got and got[0].tool) == expect
+    if got:
+        assert got[1] == QUIT  # the policy judges the owner's words, never the model's offer

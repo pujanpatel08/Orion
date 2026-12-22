@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .sessions import Msg
 from .tools.summaries import _dur
 
 _UNITS = {"second": 1, "sec": 1, "minute": 60, "min": 60, "hour": 3600, "hr": 3600}
@@ -14,8 +15,27 @@ _TENS = {"thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "ninety": 90, "hun
 _NUM = r"(\d{1,6}|" + "|".join([*_ONES, *_TENS]) + r"|a hundred|one hundred)"
 _UNIT = r"(seconds?|secs?|minutes?|mins?|hours?|hrs?)"
 _WAKE = re.compile(r"^(?:hey|ok|okay|hi|hello|yo)\s+orion\s*[,.!]?\s*", re.I)
-_PLEASE_LEAD = re.compile(r"^please[,\s]+", re.I)
-_PLEASE_TAIL = re.compile(r"[,\s]+please$", re.I)
+_LEAD = re.compile(r"^(?:please[,\s]+|(?:can|could|would|will) you\s+)", re.I)
+_TAIL = re.compile(r"(?:[,\s]+please|\s+for me|\s+on (?:my|this|the) (?:mac|computer|laptop))$", re.I)
+# Sites worth an instant "open YouTube". Each one passes the policy because its own name is the host's main label.
+_SITES = {n.lower(): (n, u) for n, u in {
+    "YouTube": "https://www.youtube.com", "Google": "https://www.google.com", "Gmail": "https://www.gmail.com",
+    "GitHub": "https://github.com", "Reddit": "https://www.reddit.com", "Netflix": "https://www.netflix.com",
+    "Amazon": "https://www.amazon.com", "Wikipedia": "https://www.wikipedia.org",
+    "Instagram": "https://www.instagram.com", "Facebook": "https://www.facebook.com",
+    "Twitter": "https://twitter.com", "LinkedIn": "https://www.linkedin.com", "ChatGPT": "https://chatgpt.com",
+}.items()}
+_SITE = r"(?P<site>" + "|".join(_SITES) + r")(?: website| site)?"
+_BROWSER = r"(?:google )?chrome|safari|firefox|arc|brave|microsoft edge|edge"
+_WHERE = rf"(?: (?:in|on) (?:a new (?:tab|window)|(?:my |the )?browser|{_BROWSER}))*"
+_OPEN_SITE = re.compile(rf"(?:open(?: up)?|go to|pull up|visit) {_SITE}{_WHERE}", re.I)
+_BROWSER_THEN_SITE = re.compile(
+    rf"(?:open|launch|go to) (?P<app>{_BROWSER})(?: for me)?,? (?:and )?(?:then )?(?:open(?: up)?|go to|pull up|visit) {_SITE}{_WHERE}", re.I)
+_YES = re.compile(r"(?:yes|yeah|yep|yup|sure|ok|okay|do it|go ahead|please do)"
+                  r"(?:[,\s]+(?:please|do it|go ahead|(?P<verb>quit|close|open|play|pause) (?:it|that)))?", re.I)
+_OFFER = re.compile(r"(?:want me to|do you want me to|should i|shall i|would you like me to)\b[^?]*\?\s*$", re.I)
+_VERB_TOOLS = {"quit": ("quit_app",), "close": ("quit_app",), "open": ("open_app", "open_url"),
+               "play": ("media",), "pause": ("media",)}
 _BAD_APP_WORDS = {"file", "files", "folder", "folders", "document", "documents", "and", "then", "my",
                   # not app names: the app's prefix match would turn "close it" into iTerm
                   "it", "this", "that", "these", "those", "them", "all", "everything",
@@ -30,6 +50,7 @@ class Fast:
     args: dict
     reply_ok: str
     reply_fail: str
+    after: Fast | None = None  # a second step, run only when the first worked
 
 
 def _num(word: str) -> int | None:
@@ -44,9 +65,10 @@ def _num(word: str) -> int | None:
 def _clean(text: str) -> str:
     t = text.strip()
     t = _WAKE.sub("", t, count=1)
-    t = _PLEASE_LEAD.sub("", t, count=1)
     t = t.strip().rstrip(".!?,; ").strip()
-    t = _PLEASE_TAIL.sub("", t, count=1)
+    for rx in (_LEAD, _TAIL):
+        while (cut := rx.sub("", t, count=1)) != t:
+            t = cut.strip()
     return re.sub(r"\s+", " ", t).strip()
 
 
@@ -68,6 +90,32 @@ def _timer(t: str) -> Fast | None:
     if label:
         args["label"] = label
     return Fast("set_timer", args, f"Timer set for {_dur(secs)}.", "I couldn't start that timer.")
+
+
+def _site(name: str) -> Fast:
+    label, url = _SITES[name.lower()]
+    return Fast("open_url", {"url": url}, f"Opening {label}.", f"I couldn't open {label}.")
+
+
+def confirmed(text: str, history: list[Msg]) -> tuple[Fast, str] | None:
+    """"Yes" to Orion's own "want me to...?": runs the owner's earlier command, if that was an exact one.
+    Returns it with the owner's original words, which the policy judges; the model's offer decides nothing."""
+    m = _YES.fullmatch(_clean(text))
+    if not m:
+        return None
+    past = list(history)
+    while len(past) >= 2 and past[-1].role == "assistant" and past[-2].role == "user":
+        if not _OFFER.search(past[-1].content):
+            return None
+        asked = past[-2].content
+        if _YES.fullmatch(_clean(asked)):
+            past = past[:-2]
+            continue
+        fast = route(asked)
+        if fast is None or (m.group("verb") and fast.tool not in _VERB_TOOLS[m.group("verb").lower()]):
+            return None
+        return fast, asked
+    return None
 
 
 def route(text: str) -> Fast | None:
@@ -97,7 +145,7 @@ def route(text: str) -> Fast | None:
 
     media = {"pause": ("pause", "Paused."), "play": ("play", "Playing."), "resume": ("play", "Playing."),
              "next": ("next", "Next."), "skip": ("next", "Next."), "previous": ("previous", "Previous.")}
-    m = re.fullmatch(r"(pause|play|resume|next|skip|previous)(?: (?:the )?(?:music|song|track|spotify))?", low)
+    m = re.fullmatch(r"(pause|play|resume|next|skip|previous)(?: (?:the |my )?(?:music|song|track|spotify))?", low)
     if m:
         action, ok = media[m.group(1)]
         return Fast("media", {"action": action}, ok, "I couldn't do that.")
@@ -108,6 +156,14 @@ def route(text: str) -> Fast | None:
         return Fast("cancel_timer", {}, "Timer cancelled.", "I couldn't cancel the timer.")
     if low in ("how long is left", "how much time is left", "how long is left on the timer"):
         return Fast("list_timers", {}, "{left}", "I couldn't check the timers.")
+
+    m = _BROWSER_THEN_SITE.fullmatch(t)
+    if m:
+        name = m.group("app")
+        return Fast("open_app", {"name": name}, f"Opening {name}.", f"I couldn't open {name}.", after=_site(m.group("site")))
+    m = _OPEN_SITE.fullmatch(t)
+    if m:
+        return _site(m.group("site"))
 
     m = re.fullmatch(r"(open|launch|switch to|quit|close) (.+)", t, re.I)
     if m:
