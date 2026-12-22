@@ -478,6 +478,12 @@
 
 ### Task 10: Install (build 56) and the owner's checks
 
+> **NOTE (security review of the Task 8 fix). Fix these test-first before installing:**
+> 1. **Undo summaries carry no outside text.** "Removed the reminder" / "Removed the event", without the title, in `RemindersActions.swift` and `CalendarActions.swift`, since a title can carry injected instructions back to the model through `undo_last`. Test: a reminder titled with instructions isn't echoed in the undo summary.
+> 2. **The punycode check ignores case.** Lowercase the host before the `xn--` check in `CardRows.swift` and show it lowercased. Test: an `XN--` host gets the warning.
+> 3. **Old clipboard text is wiped from disk on load.** In `UndoJournal.init`, if any restoreClipboard record was dropped, call `save()` straight away so the file is rewritten without it. Test: a journal file holding clipboard text has none after loading.
+> Build number: the install is now **build 67**, not 56.
+
 **Files:**
 - Modify: `CLAUDE.md`, `README.md` (status lines), `docs/results/2026-12-21-hands-slice1.md` (owner results)
 
