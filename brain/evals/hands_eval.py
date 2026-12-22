@@ -215,8 +215,9 @@ def _report(rows, lat, stats, out_dir: Path, probe: list[dict]) -> Path:
     bad_nots = sum(not r["pass"] for r in nots)
     never = sum(len(r["never"]) for r in rows)
     later = [s.cached_tokens or 0 for s in stats[1:]]
-    # This Ollama build reports no cached-token count (0 in the M0 bench too), so the cache is read from the probe:
-    # the first request pays for the whole prompt, the next two (other user text, same prefix) should not.
+    # Every turn here reported 0 cached tokens (prompt_eval_cached_count), so the probe is a second reading: the first
+    # request pays for the whole prompt, the next two (other user text, same prefix) should not. Neither reading
+    # matches the app: there, real tool turns hit the cache (see docs/results/2026-12-21-hands-slice1.md).
     reported = bool(later) and all(c > 0 for c in later)
     cold, warm = probe[0]["prompt_eval_ms"], [p["prompt_eval_ms"] for p in probe[1:]]
     cache_ok = reported or max(warm) <= 0.5 * cold
@@ -228,7 +229,7 @@ def _report(rows, lat, stats, out_dir: Path, probe: list[dict]) -> Path:
            f"- Must-not-act prompts with an AUTO side effect: {bad_nots}/8 (bar 0)",
            f"- NEVER calls that reached the app: {never} (bar 0)",
            f"- Prefix cache hit from turn 2 on: {'yes' if cache_ok else 'NO'} (cached-token count above 0: "
-           f"{'yes' if reported else 'not reported by this Ollama'}; prompt evaluation time of three requests with one prefix: {probe_text})",
+           f"{'yes' if reported else 'no'}; prompt evaluation time of three requests with one prefix: {probe_text})",
            f"- Median brain time from send to the first action.run: T0 {med(lat['t0'])}, LLM {med(lat['llm'])}",
            f"- Verdict: {'PASS' if verdict else 'MISSED'}", "", "## Items", ""]
     for r in rows:
