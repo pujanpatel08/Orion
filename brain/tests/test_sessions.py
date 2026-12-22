@@ -117,3 +117,12 @@ def test_taint_survives_a_restart(tmp_path, clock):
     conn.close()
     b = SessionStore(connect(path), now=lambda: clock[0])
     assert b.is_tainted(sid) and not b.is_tainted("other")
+
+
+def test_history_for_the_model_leaves_out_action_lines(store):
+    """The model copies what it sees: an "[action] ..." line in its history becomes text it writes instead of a tool call."""
+    s = store.current()
+    store.add(s, "user", "copy this to my clipboard")
+    store.add(s, "action", "[action] Write 'x' to clipboard: ok")
+    store.add(s, "assistant", "Copied.")
+    assert [m.content for m in store.history(s)] == ["copy this to my clipboard", "Copied."]

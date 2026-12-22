@@ -126,7 +126,8 @@ class SessionStore:
 
     def history(self, session_id: str) -> list[Msg]:
         rows = self._conn.execute(
-            "SELECT role, content FROM messages WHERE session_id = ? ORDER BY id", (session_id,)
+            "SELECT role, content FROM messages WHERE session_id = ? "
+            "AND NOT (role = 'assistant' AND content LIKE '[action] %') ORDER BY id", (session_id,)
         ).fetchall()
         msgs = [Msg(r["role"], r["content"]) for r in rows]
         total = sum(len(m.content) for m in msgs)

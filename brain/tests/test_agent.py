@@ -171,14 +171,15 @@ async def test_invalid_origin_is_rejected(make):
         await svc.send({"text": "hi", "origin": "shout"})
 
 
-async def test_action_line_in_history(make):
+async def test_action_line_is_not_in_the_models_history(make):
     fake = FakeOllama(tool_replies=[[tc("set_volume", level=30)], None],
                       replies=[["Volume's at 30."], ["Sure."]])
     svc, app, conn = make(fake)
     await run(svc, "could you set the volume to 30")
     await run(svc, "thanks")
     msgs = fake.chat_bodies()[-1]["messages"]
-    assert {"role": "assistant", "content": "[action] Set volume to 30: ok"} in msgs
+    # the model copies "[action] ..." lines as text instead of calling a tool (seen live), so it never sees them
+    assert not any(m["content"].startswith("[action]") for m in msgs)
     # the chat window never sees action lines
     sid = svc._sessions.current()
     assert all(not m.content.startswith("[action]") for m in svc._sessions.get(sid))
