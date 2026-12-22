@@ -97,7 +97,7 @@ def route(text: str) -> Fast | None:
 
     media = {"pause": ("pause", "Paused."), "play": ("play", "Playing."), "resume": ("play", "Playing."),
              "next": ("next", "Next."), "skip": ("next", "Next."), "previous": ("previous", "Previous.")}
-    m = re.fullmatch(r"(pause|play|resume|next|skip|previous)(?: (?:the )?(?:music|song|track))?", low)
+    m = re.fullmatch(r"(pause|play|resume|next|skip|previous)(?: (?:the )?(?:music|song|track|spotify))?", low)
     if m:
         action, ok = media[m.group(1)]
         return Fast("media", {"action": action}, ok, "I couldn't do that.")
