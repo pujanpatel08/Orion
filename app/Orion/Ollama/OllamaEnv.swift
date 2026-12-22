@@ -2,7 +2,7 @@ import Foundation
 
 nonisolated enum OllamaEnv {
     static let binary = "/Applications/Ollama.app/Contents/Resources/ollama"
-    static let model = "qwen3.5:9b-nvfp4"
+    static let model = "orion-abliterated:9b"
     static let testedVersion = "0.40.24"
     static let sharedPort: UInt16 = 11434
     /// Recorded in brain/evals/CACHE_POLICY.md (Task 17).

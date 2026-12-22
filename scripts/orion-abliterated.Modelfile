@@ -1,0 +1,15 @@
+# Orion's chat model: Huihui's abliterated Qwen3.5 9B (Q4_K_M GGUF) with Ollama's built-in Qwen 3.5
+# renderer and parser. The GGUF's own Jinja template refuses a system message after the first one,
+# and Orion sends the clock as a trailing system message so the prompt prefix stays cacheable.
+# Rebuild (on Orion's private server or Ollama.app):
+#   ollama pull hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M
+#   ollama create orion-abliterated:9b -f scripts/orion-abliterated.Modelfile
+FROM hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M
+RENDERER qwen3.5
+PARSER qwen3.5
+PARAMETER min_p 0
+PARAMETER presence_penalty 1.5
+PARAMETER repeat_penalty 1
+PARAMETER temperature 1
+PARAMETER top_k 20
+PARAMETER top_p 0.95

@@ -14,7 +14,8 @@ from pathlib import Path
 import httpx
 
 OLLAMA_BIN = "/Applications/Ollama.app/Contents/Resources/ollama"
-MODEL = "qwen3.5:9b-nvfp4"
+# Override with ORION_EVAL_MODEL to try another model before switching the app to it.
+MODEL = os.environ.get("ORION_EVAL_MODEL", "orion-abliterated:9b")
 
 
 def ollama_env(home: str, port: int, kv_dir: str, policy: str = "lean") -> dict[str, str]:
