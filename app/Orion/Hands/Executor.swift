@@ -6,7 +6,7 @@ import Observation
 /// through a runner, and writes the audit line. Requests run one at a time.
 @Observable
 final class Executor {
-    struct LastAction: Equatable { let tool: String; let tier: String; let outcome: String }
+    struct LastAction: Equatable { let tool: String; let tier: String; let outcome: String; var at = Date() }
 
     private(set) var lastAction: LastAction?
 

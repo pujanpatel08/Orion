@@ -106,6 +106,7 @@ final class DebugProbe {
         case "stop": Task { await chat.stop(); dump() }
         case let c where c.hasPrefix("ask "):
             store.input = String(c.dropFirst(4))
+            sayAt = Date()
             Task { await chat.submit(); dump() }
         case let c where c.hasPrefix("import "):
             let parts = c.split(separator: " ", maxSplits: 2).map(String.init)
@@ -128,6 +129,7 @@ final class DebugProbe {
         case "confirm no": hands?.confirm.click(.no)
         case let c where c.hasPrefix("voice say "):
             let text = String(c.dropFirst(10))
+            sayAt = Date()
             Task { await voice?.submitTranscript(text, heldCard: hands?.confirm.pending?.callId); dump() }
         case let c where c.hasPrefix("wake say "):
             let text = String(c.dropFirst(9))
@@ -153,6 +155,8 @@ final class DebugProbe {
     }
 
     private var lastProbeError: String?
+    /// When the last `voice say` or `ask` started, to time end-of-speech to a finished action.
+    private var sayAt = Date.distantPast
 
     private func runReview(_ c: String) {
         guard let review, let windows, let brain else { return }
@@ -188,6 +192,7 @@ final class DebugProbe {
             "review": (review?.rows ?? []).map { ["category": $0.fact.category, "text": $0.text, "keep": $0.keep,
                                                   "warning": $0.fact.warning ?? ""] as [String: Any] },
             "lastAction": hands?.executor.lastAction.map { ["tool": $0.tool, "tier": $0.tier, "outcome": $0.outcome] } ?? [String: String](),
+            "actionMs": hands?.executor.lastAction.flatMap { $0.at >= sayAt ? Int($0.at.timeIntervalSince(sayAt) * 1000) : nil } ?? -1,
             "auditCount": hands?.audit.count ?? 0,
             "auditOK": hands?.audit.verify() ?? false,
             "pendingConfirm": hands?.confirm.pending?.summary ?? "",
