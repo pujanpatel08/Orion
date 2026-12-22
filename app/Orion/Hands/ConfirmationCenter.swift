@@ -57,6 +57,10 @@ final class ConfirmationCenter {
 
     func click(_ yn: YesNo) { finish(yn == .yes ? .confirmed : .declined) }
 
+    /// The panel just appeared or became key: the Run delay starts over, so a card that comes back into
+    /// view is never answered by a stray key press or click.
+    func panelAppeared() { if pending != nil { shownAt = now() } }
+
     /// The Run button. Ignored for half a second after the card appears.
     @discardableResult
     func clickRun() -> Bool {

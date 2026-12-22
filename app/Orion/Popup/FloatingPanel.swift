@@ -26,6 +26,17 @@ final class FloatingPanel: NSPanel {
         contentViewController = host
     }
 
+    /// Called whenever the panel becomes key (it reappears for typing).
+    var onBecameKey: (() -> Void)?
+
+    override func becomeKey() {
+        super.becomeKey()
+        onBecameKey?()
+    }
+
+    /// Shows the panel without taking keyboard focus, for something that happens on its own (a timer).
+    func showWithoutFocus() { orderFrontRegardless() }
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 

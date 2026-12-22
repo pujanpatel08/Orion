@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import SwiftUI
 @testable import Orion
 
 @MainActor
@@ -134,5 +135,34 @@ struct ConfirmationCenterTests {
         c.announce("Your 1-minute timer is done.")
         #expect(c.notice == nil)  // the card keeps the space
         c.cancelAll(); _ = await t.value
+    }
+
+    @Test func runDelayRestartsWhenThePanelReappears() async {
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let c = ConfirmationCenter(timeout: .seconds(60), now: { clock })
+        let t = Task { await c.ask(Self.card(), origin: .typed) }
+        await settle { c.pending != nil }
+        clock = clock.addingTimeInterval(5)
+        c.panelAppeared()
+        #expect(c.clickRun() == false && c.pending != nil)
+        clock = clock.addingTimeInterval(0.6)
+        #expect(c.clickRun() == true)
+        #expect(await t.value == .confirmed)
+    }
+
+    @Test func aTimerFiringWhileACardWaitsLeavesItUnanswered() async {
+        let c = ConfirmationCenter(timeout: .seconds(60), sleep: { _ in try await Task.sleep(for: .seconds(60)) })
+        let t = Task { await c.ask(Self.card(), origin: .pushToTalk) }
+        await settle { c.pending != nil }
+        c.announce("Your 1-minute timer is done.")
+        #expect(c.pending?.callId == "c1" && c.notice == nil)
+        c.cancelAll(); _ = await t.value
+    }
+
+    @Test func panelShownForATimerIsNotKey() {
+        let panel = FloatingPanel { Text("timer") }
+        panel.showWithoutFocus()
+        defer { panel.orderOut(nil) }
+        #expect(!panel.isKeyWindow)
     }
 }

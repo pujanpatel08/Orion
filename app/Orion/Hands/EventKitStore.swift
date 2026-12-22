@@ -21,14 +21,21 @@ final class EventKitStore: EventStoring {
         } catch { return false }
     }
 
-    func defaultReminderList() -> String { store.defaultCalendarForNewReminders()?.title ?? "Reminders" }
-    func defaultCalendar() -> String { store.defaultCalendarForNewEvents?.title ?? "Calendar" }
-    func lists() -> [String] { store.calendars(for: .reminder).map(\.title) }
-    func calendars() -> [String] { store.calendars(for: .event).filter(\.allowsContentModifications).map(\.title) }
+    private func ref(_ c: EKCalendar, default d: EKCalendar?) -> CalendarRef {
+        CalendarRef(id: c.calendarIdentifier, title: c.title, account: c.source?.title ?? "", isDefault: c.calendarIdentifier == d?.calendarIdentifier)
+    }
+    func reminderLists() -> [CalendarRef] {
+        let d = store.defaultCalendarForNewReminders()
+        return store.calendars(for: .reminder).filter(\.allowsContentModifications).map { ref($0, default: d) }
+    }
+    func eventCalendars() -> [CalendarRef] {
+        let d = store.defaultCalendarForNewEvents
+        return store.calendars(for: .event).filter(\.allowsContentModifications).map { ref($0, default: d) }
+    }
 
-    func reminders(list: String?, dueBefore: Date?) async throws -> [ReminderInfo] {
+    func reminders(listId: String?, dueBefore: Date?) async throws -> [ReminderInfo] {
         var cals = store.calendars(for: .reminder)
-        if let list { cals = cals.filter { $0.title.lowercased() == list.lowercased() } }
+        if let listId { cals = cals.filter { $0.calendarIdentifier == listId } }
         let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: dueBefore, calendars: cals)
         // EventKit calls this back on its own queue: @Sendable keeps it off the main actor, so Swift 6's
         // isolation check doesn't trap there.
@@ -42,11 +49,10 @@ final class EventKitStore: EventStoring {
         }
     }
 
-    func createReminder(title: String, due: Date?, list: String?) throws -> String {
+    func createReminder(title: String, due: Date?, listId: String) throws -> String {
         let r = EKReminder(eventStore: store)
         r.title = title
-        guard let cal = Self.pick(store.calendars(for: .reminder), named: list, preferring: store.defaultCalendarForNewReminders())
-        else { throw EventStoreError(message: "no list") }
+        guard let cal = store.calendar(withIdentifier: listId), cal.allowsContentModifications else { throw EventStoreError(message: "no list") }
         r.calendar = cal
         if let due {
             r.dueDateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: due)
@@ -67,25 +73,16 @@ final class EventKitStore: EventStoring {
             .map { EventInfo(title: $0.title ?? "", start: $0.startDate, end: $0.endDate, calendar: $0.calendar.title, location: $0.location) }
     }
 
-    func createEvent(title: String, start: Date, end: Date, calendar: String?, location: String?) throws -> String {
+    func createEvent(title: String, start: Date, end: Date, calendarId: String, location: String?) throws -> String {
         let e = EKEvent(eventStore: store)
         e.title = title
         e.startDate = start
         e.endDate = end
         e.location = location
-        guard let cal = Self.pick(store.calendars(for: .event).filter(\.allowsContentModifications), named: calendar,
-                                  preferring: store.defaultCalendarForNewEvents)
-        else { throw EventStoreError(message: "no calendar") }
+        guard let cal = store.calendar(withIdentifier: calendarId), cal.allowsContentModifications else { throw EventStoreError(message: "no calendar") }
         e.calendar = cal
         try store.save(e, span: .thisEvent, commit: true)
         return e.eventIdentifier
-    }
-
-    /// No name, or the default's own name: the default (two accounts can both have a "Calendar").
-    /// Otherwise the first writable one with that name.
-    private static func pick(_ all: [EKCalendar], named name: String?, preferring def: EKCalendar?) -> EKCalendar? {
-        guard let name, def?.title.lowercased() != name.lowercased() else { return def }
-        return all.first { $0.title.lowercased() == name.lowercased() }
     }
 
     func deleteEvent(id: String) throws {

@@ -64,7 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let window = ChatWindow(store: store, chat: chat, voice: voice)
         chatWindow = window
         popup = PopupPresenter(store: store, controller: chat, status: { [controller] in controller.statusLine },
-                               voice: voice, openWindow: { window.show() })
+                               voice: voice, openWindow: { window.show() }, onAppear: { confirm.panelAppeared() })
         #if DEBUG
         if let popup { debugProbe = DebugProbe(popup: popup, store: store, chat: chat, chatWindow: window) { [controller] in controller.statusLine } }
         debugProbe?.attachVoice(voiceModels, controller: voice, speaker: speaker, latency: latency, wake: wake, mic: mic)
@@ -89,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let timers = Timers()
         timers.onDone = { [weak self] line in
             // The chime, the line in the popup, and the spoken line.
-            if self?.popup?.isVisible == true { _ = ActivationSound.shared.play() } else { self?.popup?.showForWake() }
+            if self?.popup?.isVisible == true { _ = ActivationSound.shared.play() } else { self?.popup?.showForTimer() }
             confirm.announce(line)
             self?.speaker?.enqueue(line)
         }

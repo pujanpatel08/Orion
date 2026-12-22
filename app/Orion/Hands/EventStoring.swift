@@ -17,6 +17,33 @@ nonisolated struct EventInfo: Equatable, Sendable {
     let location: String?
 }
 
+/// A calendar or reminder list, by identifier. Titles repeat across accounts, so an action carries the id.
+nonisolated struct CalendarRef: Equatable, Sendable {
+    let id: String
+    let title: String
+    let account: String
+    let isDefault: Bool
+}
+
+nonisolated enum CalendarChoice {
+    /// No name: the default. A name: the one with that title; if several share it, the default if it is
+    /// one of them, otherwise a failure that names each with its account, so the owner can choose.
+    static func resolve(_ all: [CalendarRef], named name: String?, noun: String) throws -> CalendarRef {
+        guard let name, !name.isEmpty else {
+            guard let d = all.first(where: \.isDefault) else { throw ActionFailure(message: "no default \(noun)") }
+            return d
+        }
+        let hits = all.filter { $0.title.lowercased() == name.lowercased() }
+        if hits.count == 1 { return hits[0] }
+        if let d = hits.first(where: \.isDefault) { return d }
+        if hits.isEmpty {
+            throw ActionFailure(message: "no such \(noun)", details: .object(["available": .array(all.map { .string($0.title) })]))
+        }
+        throw ActionFailure(message: "more than one \(noun) has that name",
+                            details: .object(["available": .array(hits.map { .string("\($0.title) (\($0.account))") })]))
+    }
+}
+
 nonisolated struct EventStoreError: Error, Equatable, Sendable { let message: String }
 
 /// Reminders and Calendar behind one seam. The real one is EventKit; tests and Debug builds use
@@ -24,16 +51,14 @@ nonisolated struct EventStoreError: Error, Equatable, Sendable { let message: St
 protocol EventStoring: AnyObject {
     func access(_ e: EntityKind) async -> AccessState
     func request(_ e: EntityKind) async -> Bool
-    func reminders(list: String?, dueBefore: Date?) async throws -> [ReminderInfo]
-    func createReminder(title: String, due: Date?, list: String?) throws -> String
+    func reminders(listId: String?, dueBefore: Date?) async throws -> [ReminderInfo]
+    func createReminder(title: String, due: Date?, listId: String) throws -> String
     func deleteReminder(id: String) throws
     func events(from: Date, to: Date) throws -> [EventInfo]
-    func createEvent(title: String, start: Date, end: Date, calendar: String?, location: String?) throws -> String
+    func createEvent(title: String, start: Date, end: Date, calendarId: String, location: String?) throws -> String
     func deleteEvent(id: String) throws
-    func defaultReminderList() -> String
-    func defaultCalendar() -> String
-    func lists() -> [String]
-    func calendars() -> [String]
+    func reminderLists() -> [CalendarRef]
+    func eventCalendars() -> [CalendarRef]
 }
 
 /// Shared by the two runners: ask for access only when it has never been decided.
@@ -59,7 +84,7 @@ enum EventAccess {
 /// In-memory store for tests and Debug builds.
 final class FakeEventStore: EventStoring {
     struct Stored { var id: String; var info: EventInfo; var notes: String = ""; var hasAttendees = false }
-    struct StoredReminder { var id: String; var title: String; var due: Date?; var list: String }
+    struct StoredReminder { var id: String; var title: String; var due: Date?; var list: String; var listId = "" }
 
     var reminderAccess: AccessState = .granted
     var eventAccess: AccessState = .granted
@@ -79,20 +104,27 @@ final class FakeEventStore: EventStoring {
         return grantOnRequest
     }
 
-    func defaultReminderList() -> String { "Reminders" }
-    func defaultCalendar() -> String { "Home" }
-    func lists() -> [String] { ["Reminders", "Errands"] }
-    func calendars() -> [String] { ["Home", "Work"] }
+    var lists = [CalendarRef(id: "list-reminders", title: "Reminders", account: "iCloud", isDefault: true),
+                 CalendarRef(id: "list-errands", title: "Errands", account: "iCloud", isDefault: false)]
+    var calendars = [CalendarRef(id: "cal-home", title: "Home", account: "iCloud", isDefault: true),
+                     CalendarRef(id: "cal-work", title: "Work", account: "iCloud", isDefault: false)]
+    func reminderLists() -> [CalendarRef] { lists }
+    func eventCalendars() -> [CalendarRef] { calendars }
+    var defaultReminderList: String { lists.first(where: \.isDefault)?.title ?? "" }
+    var defaultCalendar: String { calendars.first(where: \.isDefault)?.title ?? "" }
+    /// The calendar id each created event went to.
+    private(set) var eventCalendarIds: [String: String] = [:]
 
-    func reminders(list: String?, dueBefore: Date?) async throws -> [ReminderInfo] {
-        reminders.filter { r in
-            (list == nil || r.list.lowercased() == list!.lowercased()) && (dueBefore == nil || r.due.map { $0 <= dueBefore! } ?? false)
-        }
+    func reminders(listId: String?, dueBefore: Date?) async throws -> [ReminderInfo] {
+        storedReminders.filter { r in
+            (listId == nil || r.listId == listId!) && (dueBefore == nil || r.due.map { $0 <= dueBefore! } ?? false)
+        }.map { ReminderInfo(title: $0.title, due: $0.due, list: $0.list) }
     }
 
-    func createReminder(title: String, due: Date?, list: String?) throws -> String {
+    func createReminder(title: String, due: Date?, listId: String) throws -> String {
         let id = UUID().uuidString
-        storedReminders.append(StoredReminder(id: id, title: title, due: due, list: list ?? defaultReminderList()))
+        let l = lists.first { $0.id == listId }
+        storedReminders.append(StoredReminder(id: id, title: title, due: due, list: l?.title ?? "", listId: listId))
         return id
     }
 
@@ -106,9 +138,11 @@ final class FakeEventStore: EventStoring {
         return events.map(\.info).filter { $0.start < to && $0.end > from }.sorted { $0.start < $1.start }
     }
 
-    func createEvent(title: String, start: Date, end: Date, calendar: String?, location: String?) throws -> String {
+    func createEvent(title: String, start: Date, end: Date, calendarId: String, location: String?) throws -> String {
         let id = UUID().uuidString
-        events.append(Stored(id: id, info: EventInfo(title: title, start: start, end: end, calendar: calendar ?? defaultCalendar(), location: location)))
+        let c = calendars.first { $0.id == calendarId }
+        events.append(Stored(id: id, info: EventInfo(title: title, start: start, end: end, calendar: c?.title ?? "", location: location)))
+        eventCalendarIds[id] = calendarId
         return id
     }
 

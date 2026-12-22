@@ -19,10 +19,12 @@ final class PopupPresenter {
     private var hold = HoldDetector()
     private var holdTask: Task<Void, Never>?
     private var listeningBegan = false
+    private let onAppear: () -> Void
 
     init(store: ChatStore, controller: ChatController, status: @escaping () -> String,
-         voice: VoiceController? = nil, openWindow: @escaping () -> Void = {}) {
+         voice: VoiceController? = nil, openWindow: @escaping () -> Void = {}, onAppear: @escaping () -> Void = {}) {
         self.store = store
+        self.onAppear = onAppear
         self.voice = voice
         let hider = Hider()
         panel = FloatingPanel {
@@ -32,6 +34,7 @@ final class PopupPresenter {
             })
         }
         hider.hide = { [weak panel] in panel?.orderOut(nil) }
+        panel.onBecameKey = { [onAppear] in onAppear() }
         KeyboardShortcuts.onKeyDown(for: .togglePopup) { [weak self] in self?.keyDown() }
         KeyboardShortcuts.onKeyUp(for: .togglePopup) { [weak self] in self?.keyUp() }
     }
@@ -73,12 +76,21 @@ final class PopupPresenter {
         store.prepareForShow(now: .now)
         position()
         panel.makeKeyAndOrderFront(nil)
+        onAppear()
         if chime { ActivationSound.shared.play() }
     }
 
     /// A wake opens the popup with the chime, or leaves an open one alone.
     func showForWake() {
         if !panel.isVisible { show(chime: true) }
+    }
+
+    /// A finished timer shows the popup without taking focus or typing, and leaves an open one alone.
+    func showForTimer() {
+        guard !panel.isVisible else { return }
+        position()
+        panel.showWithoutFocus()
+        onAppear()
     }
 
     func hide() { panel.orderOut(nil) }

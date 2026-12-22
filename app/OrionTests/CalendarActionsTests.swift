@@ -36,7 +36,7 @@ import Foundation
         let c = CalendarActions(store: store)
         let out = try await c.run(req("create_event", ["title": .string("Lunch with Sam"), "start": .string("2026-12-22T13:00:00+00:00")]))
         let e = try #require(store.events.first)
-        #expect(e.info.calendar == store.defaultCalendar())
+        #expect(e.info.calendar == store.defaultCalendar)
         #expect(e.info.end.timeIntervalSince(e.info.start) == 3600)
         #expect(!e.hasAttendees)
         try await c.invert(try #require(out.undo))
@@ -62,7 +62,7 @@ import Foundation
         } catch let f as ActionFailure {
             #expect(f.message == "no such calendar")
             guard case .array(let names)? = f.details?["available"] else { Issue.record("no names"); return }
-            #expect(names.count == store.calendars().count)
+            #expect(names.count == store.calendars.count)
         } catch { Issue.record("wrong error \(error)") }
         #expect(store.events.isEmpty)
     }
@@ -81,5 +81,36 @@ import Foundation
         } catch let f as ActionFailure {
             #expect(f.message.contains("Calendar"))
         } catch { Issue.record("wrong error \(error)") }
+    }
+
+    @Test func noCalendarNameUsesTheDefaultCalendarId() async throws {
+        let store = FakeEventStore()
+        store.calendars = [CalendarRef(id: "w", title: "Work", account: "Work", isDefault: false),
+                           CalendarRef(id: "d", title: "Calendar", account: "iCloud", isDefault: true)]
+        let out = try await CalendarActions(store: store).run(req("create_event", ["title": .string("x"), "start": .string("2026-12-22T13:00:00+00:00")]))
+        let e = try #require(store.events.first)
+        #expect(store.eventCalendarIds[e.id] == "d")
+        #expect(out.result["calendar"]?.string == "Calendar")
+    }
+
+    @Test func sameTitleOnTwoAccountsDoesNotPickSilently() async throws {
+        let store = FakeEventStore()
+        store.calendars = [CalendarRef(id: "a", title: "Family", account: "Work", isDefault: false),
+                           CalendarRef(id: "b", title: "Family", account: "iCloud", isDefault: false),
+                           CalendarRef(id: "d", title: "Calendar", account: "iCloud", isDefault: true)]
+        do {
+            _ = try await CalendarActions(store: store).run(req("create_event", [
+                "title": .string("x"), "start": .string("2026-12-22T13:00:00+00:00"), "calendar": .string("Family")]))
+            Issue.record("should have failed")
+        } catch let f as ActionFailure {
+            guard case .array(let names)? = f.details?["available"] else { Issue.record("no options"); return }
+            #expect(names.compactMap(\.string) == ["Family (Work)", "Family (iCloud)"])
+        }
+        #expect(store.events.isEmpty)
+        // If the default is one of the matches, it wins.
+        store.calendars[1] = CalendarRef(id: "b", title: "Family", account: "iCloud", isDefault: true)
+        _ = try await CalendarActions(store: store).run(req("create_event", [
+            "title": .string("x"), "start": .string("2026-12-22T13:00:00+00:00"), "calendar": .string("family")]))
+        #expect(store.eventCalendarIds[try #require(store.events.first).id] == "b")
     }
 }
