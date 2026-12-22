@@ -385,6 +385,17 @@ struct VoiceControllerTests {
         #expect(sends(r) == [#"{"origin":"push_to_talk","text":"what time is it"}"#])
     }
 
+    @Test func aCardThatAppearsAfterKeyDownIsNotAnsweredByThatRecording() async {
+        let r = await Rig()
+        r.stt.text = "yes"
+        await r.voice.begin()
+        let ask = Task { await r.confirm.ask(card("c9"), origin: .pushToTalk) }
+        await settle { r.confirm.pending?.callId == "c9" }
+        await r.voice.end()
+        #expect(await ask.value == .cancelled)
+        #expect(sends(r) == [#"{"origin":"push_to_talk","text":"yes"}"#])
+    }
+
     @Test func aCardThatChangesDuringTheUtteranceIsNotConfirmed() async {
         let r = await Rig()
         let first = Task { await r.confirm.ask(card("c1"), origin: .pushToTalk) }

@@ -25,9 +25,9 @@ STOPWORDS = {"a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", 
 
 HOST_TOKEN = re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+")
 # Enough of the public suffix list for "open github" style requests; anything else asks first. The
-# private suffixes (github.io and friends) are here so that evil.github.io is "evil", not "github".
-SUFFIXES = ("co.uk", "com", "org", "net", "io", "dev", "app", "edu", "gov",
-            "github.io", "netlify.app", "vercel.app", "pages.dev", "herokuapp.com", "web.app")
+# hosting suffixes (github.io and friends) host other people's sites, so a bare word never names one.
+SUFFIXES = ("co.uk", "com", "org", "net", "io", "dev", "app", "edu", "gov")
+HOSTING_SUFFIXES = ("github.io", "netlify.app", "vercel.app", "pages.dev", "herokuapp.com", "web.app")
 
 
 @dataclass(frozen=True)
@@ -91,6 +91,8 @@ def _strip_www(host: str) -> str:
 def _main_label(host: str) -> str | None:
     """The one label left of a known public suffix: github for github.com. Any further subdomain
     (docs.github.com) gives None, so a bare name opens only the exact site."""
+    if any(host.endswith("." + h) for h in HOSTING_SUFFIXES):
+        return None
     for suffix in sorted(SUFFIXES, key=len, reverse=True):
         if host.endswith("." + suffix):
             rest = host[: -len(suffix) - 1]

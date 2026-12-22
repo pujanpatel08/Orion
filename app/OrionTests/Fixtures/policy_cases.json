@@ -1063,5 +1063,15 @@
   "tainted": false,
   "expect_tier": "NEVER",
   "expect_reason": "never"
+ },
+ {
+  "tool": "open_url",
+  "args": {
+   "url": "https://github.netlify.app/"
+  },
+  "owner_text": "open github",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
  }
 ]

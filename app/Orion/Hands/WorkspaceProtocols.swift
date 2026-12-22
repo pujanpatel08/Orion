@@ -38,6 +38,8 @@ protocol SystemVolume: AnyObject {
 }
 
 protocol Pasteboard: AnyObject {
+    /// Marked by a password manager as secret or short-lived: never read, never stored.
+    var isConcealed: Bool { get }
     func string() -> String?
     func setString(_ s: String)
 }
@@ -80,6 +82,11 @@ final class SystemWorkspace: Workspace {
 }
 
 final class SystemPasteboard: Pasteboard {
+    var isConcealed: Bool {
+        let types = NSPasteboard.general.types?.map(\.rawValue) ?? []
+        return types.contains("org.nspasteboard.ConcealedType") || types.contains("org.nspasteboard.TransientType")
+    }
+
     func string() -> String? { NSPasteboard.general.string(forType: .string) }
 
     func setString(_ s: String) {

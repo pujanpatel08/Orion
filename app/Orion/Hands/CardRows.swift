@@ -23,7 +23,12 @@ nonisolated enum CardRows {
             switch o[key]! {
             case .string(let s):
                 out.append(CardRow(label: key, full: escape(s)))
-                if key == "url" { out.append(CardRow(label: "host", full: escape(host(of: s) ?? "(none)"))) }
+                if key == "url" {
+                    out.append(CardRow(label: "host", full: escape(host(of: s) ?? "(none)")))
+                    if looksDisguised(s) {
+                        out.append(CardRow(label: "warning", full: "This address uses non-English letters and may imitate another site."))
+                    }
+                }
                 if key == "path" {
                     let expanded = ActionPolicy.normpath(ActionPolicy.expanduser(s))
                     out.append(CardRow(label: "full path", full: escape(resolve(expanded) ?? expanded)))
@@ -37,9 +42,19 @@ nonisolated enum CardRows {
         return out
     }
 
+    /// The host in its ASCII form (xn-- for international names), which is what the browser connects to.
     static func host(of raw: String) -> String? {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        return URLComponents(string: s)?.host ?? URLBits.parse(s).host
+        return URL(string: s)?.host ?? URLComponents(string: s)?.host ?? URLBits.parse(s).host
+    }
+
+    /// A host with non-ASCII letters or an xn-- label can imitate another site.
+    static func looksDisguised(_ raw: String) -> Bool {
+        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let unicodeHost = URLBits.parse(s).host ?? ""
+        let asciiHost = host(of: s) ?? ""
+        return !unicodeHost.allSatisfy(\.isASCII) || !asciiHost.allSatisfy(\.isASCII)
+            || asciiHost.split(separator: ".").contains { $0.hasPrefix("xn--") }
     }
 
     /// Control, format (direction overrides, zero-width), line and paragraph separator characters

@@ -1,0 +1,72 @@
+import Testing
+import Foundation
+@testable import Orion
+
+@MainActor @Suite struct RemindersActionsTests {
+    func req(_ tool: String, _ args: [String: JSONValue] = [:]) -> ActionRequest {
+        ActionRequest(callId: "c", requestId: "r", tool: tool, args: .object(args), tier: .auto, reason: "named", summary: "x", tainted: false)
+    }
+    let due = "2026-12-22T09:00:00+00:00"
+
+    @Test func remindersRequestsAccessOnlyOnFirstUse() async throws {
+        let store = FakeEventStore()
+        store.reminderAccess = .notDetermined
+        let r = RemindersActions(store: store)
+        _ = try await r.run(req("list_reminders"))
+        _ = try await r.run(req("list_reminders"))
+        #expect(store.requests == [.reminders])
+    }
+
+    @Test func deniedGivesSettingsHint() async {
+        let store = FakeEventStore()
+        store.reminderAccess = .denied
+        do {
+            _ = try await RemindersActions(store: store).run(req("create_reminder", ["title": .string("water the plants")]))
+            Issue.record("should have thrown")
+        } catch let f as ActionFailure {
+            #expect(f.message.contains("Privacy & Security"))
+            #expect(f.message.contains("Reminders"))
+        } catch { Issue.record("wrong error \(error)") }
+        #expect(store.reminders.isEmpty)
+        #expect(store.requests.isEmpty)
+    }
+
+    @Test func requestRefusedCountsAsDenied() async {
+        let store = FakeEventStore()
+        store.reminderAccess = .notDetermined
+        store.grantOnRequest = false
+        await #expect(throws: ActionFailure.self) { _ = try await RemindersActions(store: store).run(self.req("list_reminders")) }
+    }
+
+    @Test func createReminderUndoDeletesIt() async throws {
+        let store = FakeEventStore()
+        let r = RemindersActions(store: store)
+        let out = try await r.run(req("create_reminder", ["title": .string("water the plants"), "due": .string(due)]))
+        #expect(store.reminders.map(\.title) == ["water the plants"])
+        #expect(store.reminders.first?.list == store.defaultReminderList())
+        #expect(out.result["list"]?.string == store.defaultReminderList())
+        try await r.invert(try #require(out.undo))
+        #expect(store.reminders.isEmpty)
+    }
+
+    @Test func unknownListNamesTheAvailableOnes() async {
+        let store = FakeEventStore()
+        do {
+            _ = try await RemindersActions(store: store).run(req("create_reminder", ["title": .string("x"), "list": .string("Nope")]))
+            Issue.record("should have thrown")
+        } catch let f as ActionFailure {
+            #expect(f.message == "no such list")
+            #expect(f.details?["available"] != nil)
+        } catch { Issue.record("wrong error \(error)") }
+        #expect(store.reminders.isEmpty)
+    }
+
+    @Test func listCapsAt25AndNamesTheList() async throws {
+        let store = FakeEventStore()
+        for n in 0..<40 { _ = try store.createReminder(title: "item \(n)", due: nil, list: nil) }
+        let out = try await RemindersActions(store: store).run(req("list_reminders"))
+        guard case .array(let items)? = out.result["reminders"] else { Issue.record("no list"); return }
+        #expect(items.count == 25)
+        #expect(items.first?["list"]?.string == store.defaultReminderList())
+    }
+}

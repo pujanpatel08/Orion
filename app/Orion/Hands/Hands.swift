@@ -7,4 +7,6 @@ struct Hands {
     let confirm: ConfirmationCenter
     let audit: AuditLog
     let undo: UndoJournal
+    var fakeEvents: FakeEventStore? = nil
+    var fakeMedia: FakeMediaScripter? = nil
 }

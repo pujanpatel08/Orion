@@ -165,9 +165,9 @@ nonisolated enum ActionPolicy {
         return true
     }
 
-    // The private suffixes (github.io and friends) make evil.github.io "evil", not "github".
-    private static let suffixes = ["co.uk", "com", "org", "net", "io", "dev", "app", "edu", "gov",
-                                   "github.io", "netlify.app", "vercel.app", "pages.dev", "herokuapp.com", "web.app"]
+    // Hosting suffixes (github.io and friends) host other people's sites, so a bare word never names one.
+    private static let suffixes = ["co.uk", "com", "org", "net", "io", "dev", "app", "edu", "gov"]
+    private static let hostingSuffixes = ["github.io", "netlify.app", "vercel.app", "pages.dev", "herokuapp.com", "web.app"]
 
     private static func stripWWW(_ h: String) -> String { h.hasPrefix("www.") ? String(h.dropFirst(4)) : h }
 
@@ -205,6 +205,7 @@ nonisolated enum ActionPolicy {
     }
 
     private static func mainLabel(_ host: String) -> String? {
+        if hostingSuffixes.contains(where: { host.hasSuffix("." + $0) }) { return nil }
         for suffix in suffixes.sorted(by: { $0.count > $1.count }) where host.hasSuffix("." + suffix) {
             // Exactly one label left of the suffix: docs.github.com is not "github".
             let rest = String(host.dropLast(suffix.count + 1))

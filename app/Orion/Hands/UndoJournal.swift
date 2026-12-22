@@ -11,7 +11,7 @@ final class UndoJournal {
         self.file = file
         self.limit = limit
         if let data = try? Data(contentsOf: file), let r = try? JSONDecoder().decode([UndoRecord].self, from: data) {
-            records = Array(r.suffix(limit))
+            records = Array(r.filter { $0.kind != .restoreClipboard }.suffix(limit))
         }
     }
 
@@ -39,7 +39,8 @@ final class UndoJournal {
         let fm = FileManager.default
         try? fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true,
                                 attributes: [.posixPermissions: 0o700])
-        guard let data = try? JSONEncoder().encode(records) else { return }
+        // Old clipboard text stays in memory: it can be a password or anything private.
+        guard let data = try? JSONEncoder().encode(records.filter { $0.kind != .restoreClipboard }) else { return }
         try? data.write(to: file, options: .atomic)
         try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
     }

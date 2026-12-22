@@ -93,7 +93,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             confirm.announce(line)
             self?.speaker?.enqueue(line)
         }
+        var fakeEvents: FakeEventStore?
+        var fakeMedia: FakeMediaScripter?
+        let eventStore: any EventStoring
+        let scripter: any MediaScripting
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["ORION_REAL_HANDS"] == "1" {
+            eventStore = EventKitStore(); scripter = MediaScripter()
+        } else {
+            let fe = FakeEventStore.seeded(), fm = FakeMediaScripter()
+            fakeEvents = fe; fakeMedia = fm
+            eventStore = fe; scripter = fm
+        }
+        #else
+        eventStore = EventKitStore(); scripter = MediaScripter()
+        #endif
         let runners: [any ActionRunner] = [
+            MediaControl(scripter: scripter), RemindersActions(store: eventStore), CalendarActions(store: eventStore),
             AppActions(workspace: SystemWorkspace()), SpotlightFiles(search: SystemMetadataSearch()),
             VolumeControl(audio: CoreAudioOutput()), timers, ClipboardActions(board: SystemPasteboard()),
         ]
@@ -105,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
             paused: { UserDefaults.standard.bool(forKey: Hands.pausedKey) },
             isCurrent: { [weak store] req in store?.activeRequestId == req.requestId })
-        hands = Hands(executor: executor, confirm: confirm, audit: audit, undo: undo)
+        hands = Hands(executor: executor, confirm: confirm, audit: audit, undo: undo, fakeEvents: fakeEvents, fakeMedia: fakeMedia)
         controller.actionHandler = { n in
             switch n {
             case .actionRun(let r): Task { await executor.handle(r) }

@@ -43,13 +43,14 @@ final class VoiceController {
     @ObservationIgnored private var heldCardId: String?
 
     func begin() async {
-        heldCardId = confirm?.pending?.callId
-        let task = Task { await self.performBegin() }
+        // Seen at key-down, but only kept once the recording really starts (performBegin).
+        let cardAtKeyDown = confirm?.pending?.callId
+        let task = Task { await self.performBegin(cardAtKeyDown: cardAtKeyDown) }
         pendingBegin = task
         await task.value
     }
 
-    private func performBegin() async {
+    private func performBegin(cardAtKeyDown: String?) async {
         if state == .wakeListening {
             wake?.cancelQuestion()
             state = .idle
@@ -70,6 +71,7 @@ final class VoiceController {
         do {
             try mic.start()
             state = .listening
+            heldCardId = cardAtKeyDown
         } catch {
             wake?.resume(.pushToTalk)
             note = Self.micFailed
@@ -82,6 +84,9 @@ final class VoiceController {
         guard state == .listening else { return }
         latency?.endOfSpeech(.pushToTalk, at: .now)
         let samples = mic.stop()
+        // Taken and cleared before the transcription await, so a later key press can't swap it.
+        let card = heldCardId
+        heldCardId = nil
         wake?.resume(.pushToTalk)
         state = .transcribing
         defer { state = .idle }
@@ -91,8 +96,6 @@ final class VoiceController {
         }
         guard !text.isEmpty else { latency?.abandon(); note = Self.notHeard; return }
         latency?.transcriptReady(at: .now)
-        let card = heldCardId
-        heldCardId = nil
         await submitTranscript(text, heldCard: card)
     }
 
