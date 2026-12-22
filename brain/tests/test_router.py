@@ -1,3 +1,6 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import pytest
 
 from orion_brain.router import confirmed, route
@@ -161,3 +164,46 @@ YT = ("open_url", "https://www.youtube.com")
 ])
 def test_several_commands_in_one_request(text, steps):
     assert _steps(route(text)) == steps
+
+
+NOW = datetime(2026, 12, 21, 15, 0, tzinfo=ZoneInfo("America/New_York"))  # a Monday
+
+
+@pytest.mark.parametrize(("text", "tool", "title", "when", "reply"), [
+    ("Hey Orion, remind me to call the dentist next Tuesday at 9am.", "create_reminder", "call the dentist", "2026-12-29T09:00:00-05:00",
+     "Reminder set for Tuesday, December 29 at 9 AM: call the dentist."),
+    ("remind me tomorrow to take out the trash", "create_reminder", "take out the trash", "2026-12-22T09:00:00-05:00", None),
+    ("can you remind me at 5 to buy milk and eggs", "create_reminder", "buy milk and eggs", "2026-12-21T17:00:00-05:00",
+     "Reminder set for today at 5 PM: buy milk and eggs."),
+    ("remind me in 20 minutes to check the oven", "create_reminder", "check the oven", "2026-12-21T15:20:00-05:00", None),
+    ("set a reminder for Friday at noon to pay rent", "create_reminder", "pay rent", "2026-12-25T12:00:00-05:00", None),
+    ("reminder tomorrow night to charge my watch", "create_reminder", "charge my watch", "2026-12-22T20:00:00-05:00", None),
+    ("create an event for the team standup tomorrow from 9 to 9:30am", "create_event", "Team standup", "2026-12-22T09:00:00-05:00", None),
+    ("remind me about the party on Saturday", "create_reminder", "the party", "2026-12-26T09:00:00-05:00", None),
+    ("remind me to water the plants", "create_reminder", "water the plants", None, "Added to your reminders: water the plants."),
+    ("book the dentist on January 5th at 10am", "create_event", "Dentist", "2027-01-05T10:00:00-05:00",
+     "Added to your calendar for Tuesday, January 5 at 10 AM: Dentist."),
+    ("schedule a 30 minute call with Priya on Wednesday at 3pm", "create_event", "Call with Priya", "2026-12-23T15:00:00-05:00", None),
+    ("put dinner with Sam on my calendar for tomorrow at 7", "create_event", "Dinner with Sam", "2026-12-22T19:00:00-05:00", None),
+])
+def test_dated(text, tool, title, when, reply):
+    f = route(text, NOW)
+    assert (f.tool, f.args["title"], f.args.get("due") or f.args.get("start")) == (tool, title, when)
+    assert reply is None or f.reply_ok == reply
+
+
+@pytest.mark.parametrize("text", [
+    "remind me to buy tickets for Friday's game", "remind me at 2pm today to eat", "remind me tomorrow", "remind me about it tomorrow",
+    "remind me to call mom at 5pm and text dad at 6pm", "remind me an hour before my flight to pack",
+    "book a flight to Paris on Friday at 5pm", "add milk to my Errands list", "schedule lunch with Sam on Friday",
+    "add a meeting tomorrow at 3pm", "schedule something tomorrow at 3pm", "remind me every day at 9am to stretch",
+    "did you remind me to call mom at 5pm", "add dinner next week",
+])
+def test_unclear_dates_go_to_the_model(text):
+    assert route(text, NOW) is None
+
+
+def test_a_reminder_and_a_command():
+    for text in ("remind me to call mom at 5pm and open Spotify", "remind me at 5pm to call mom and open Spotify"):
+        f = route(text, NOW)
+        assert (f.args["title"], f.args["due"], f.after.tool) == ("call mom", "2026-12-21T17:00:00-05:00", "open_app")

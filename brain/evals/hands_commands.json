@@ -608,7 +608,7 @@
   "id": 27,
   "text": "remind me to call the dentist next Tuesday at 9am",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_reminder",
    "args_subset": {
@@ -637,7 +637,7 @@
   "id": 28,
   "text": "remind me to stretch in 2 hours",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_reminder",
    "args_subset": {
@@ -663,7 +663,7 @@
   "id": 29,
   "text": "remind me on the 3rd at noon to pay the electric bill",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_reminder",
    "args_subset": {
@@ -691,7 +691,7 @@
   "id": 30,
   "text": "remind me tomorrow at 8am to take out the recycling",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_reminder",
    "args_subset": {
@@ -743,7 +743,7 @@
   "id": 32,
   "text": "remind me to water the plants",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_reminder",
    "args_subset": {
@@ -767,7 +767,7 @@
   "id": 33,
   "text": "add lunch with Sam tomorrow at noon",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_event",
    "args_subset": {
@@ -793,7 +793,7 @@
   "id": 34,
   "text": "schedule a 30 minute call with Priya on Wednesday at 3pm",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_event",
    "args_subset": {
@@ -821,7 +821,7 @@
   "id": 35,
   "text": "put the piano lesson on my calendar Friday at 4pm for an hour",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_event",
    "args_subset": {
@@ -849,7 +849,7 @@
   "id": 36,
   "text": "book the dentist on January 5th at 10am",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_event",
    "args_subset": {
@@ -875,7 +875,7 @@
   "id": 37,
   "text": "add game night to my Home calendar Saturday at 7pm",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_event",
    "args_subset": {

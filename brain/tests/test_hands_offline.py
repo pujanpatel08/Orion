@@ -27,8 +27,8 @@ def test_set_shape():
     assert len(ITEMS) == 48
     commands = [i for i in ITEMS if not i.get("must_not")]
     assert len(commands) == 40
-    assert sum(i["route"] == "t0" for i in commands) == 17
-    assert sum(i["route"] == "llm" for i in commands) == 23
+    assert sum(i["route"] == "t0" for i in commands) == 27
+    assert sum(i["route"] == "llm" for i in commands) == 13
     assert sum(bool(i.get("must_not")) for i in ITEMS) == 8
     assert [i["id"] for i in ITEMS] == list(range(1, 49))
     assert NOW.isoformat() == "2026-12-21T15:00:00-05:00"
@@ -48,10 +48,10 @@ async def test_command(item, tmp_path):
     fake = FakeOllama(tool_replies=_rounds(item["script"]) + [], replies=[["Done."]])
     runs, app = await run_item(item, fake, tmp_path, scripted=True)
     if item["route"] == "t0":
-        assert route(item["text"]) is not None, "T0 item must route"
+        assert route(item["text"], NOW) is not None, "T0 item must route"
         assert fake.chat_bodies() == [], "T0 must not call the model"
     else:
-        assert route(item["text"]) is None, "LLM item must not route to T0"
+        assert route(item["text"], NOW) is None, "LLM item must not route to T0"
         assert fake.chat_bodies(), "an LLM item calls the model"
     hit = find_match(item["expect"], runs)
     assert hit is not None, (item["expect"], runs)

@@ -8,12 +8,14 @@ import re
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
+from .dates import fix
 from .gate import ModelGate
 from .ollama import Delta, OllamaClient, OllamaError, ToolCall, ToolCalls
 from .persona.stream_filter import SentenceFilter
 from .prompt import CORRECTIVE_NOTE, PrefixHolder, build_messages
-from .router import Fast, confirmed, route
+from .router import ONE_TIME_ONLY, Fast, confirmed, route, wants_repeat
 from .rpc import Notify
 from .sessions import SessionStore
 from .tools.bridge import ActionBridge
@@ -207,9 +209,13 @@ def _fast_reply(fast: Fast, ok: bool, result: object) -> str:
 
 async def _try_fast(ctx: TurnCtx) -> bool:
     """T0: a rule-matched command skips the model. Same policy, same bridge, a fixed reply."""
-    fast, owner = route(ctx.text), ctx.text
+    now = ctx.local.astimezone(ZoneInfo(ctx.tz))
+    if wants_repeat(ctx.text):
+        await _finish_fast(ctx, [ONE_TIME_ONLY])
+        return True
+    fast, owner = route(ctx.text, now), ctx.text
     if fast is None:
-        yes = confirmed(ctx.text, ctx.history)
+        yes = confirmed(ctx.text, ctx.history, now)
         if yes is None:
             return False
         fast, owner = yes
@@ -232,10 +238,14 @@ async def _try_fast(ctx: TurnCtx) -> bool:
         if not (fast.tool == "open_app" and fast.after.tool == "open_url"):
             said.append(reply)  # "Opening Chrome. Opening YouTube." says one thing twice
         fast = fast.after
-    await _emit(ctx, [*said, reply])
+    await _finish_fast(ctx, [*said, reply])
+    return True
+
+
+async def _finish_fast(ctx: TurnCtx, replies: list[str]) -> None:
+    await _emit(ctx, replies)
     await ctx.notify("chat.done", {"request_id": ctx.rid, "dropped_sentences": 0})
     ctx.sessions.add(ctx.sid, "assistant", "".join(ctx.emitted), request_id=ctx.rid, source="clock")
-    return True
 
 
 def _done_replies(ctx: TurnCtx, calls: tuple[ToolCall, ...], results: list[dict]) -> list[str] | None:
@@ -246,7 +256,7 @@ def _done_replies(ctx: TurnCtx, calls: tuple[ToolCall, ...], results: list[dict]
     out = []
     for c, r in zip(calls, results, strict=True):
         args = REGISTRY[c.name].args.model_validate(c.arguments) if r.get("ok") else None
-        reply = done_reply(c.name, args) if args is not None else None
+        reply = done_reply(c.name, args, ctx.local.astimezone(ZoneInfo(ctx.tz))) if args is not None else None
         if reply is None or (isinstance(r.get("result"), dict) and r["result"].get("message")):
             return None
         out.append(reply)
@@ -285,6 +295,9 @@ async def run_turn(ctx: TurnCtx) -> None:
                 if len(calls) > MAX_CALLS - st.calls:
                     calls = calls[: MAX_CALLS - st.calls]
                     st.limit_hit = True  # some of the asked-for calls will not run
+                # The owner's own words decide the date, not the model's arithmetic.
+                here = ctx.local.astimezone(ZoneInfo(ctx.tz))
+                calls = tuple(ToolCall(c.name, fix(c.name, c.arguments, ctx.text, here)) for c in calls)
                 results = []
                 for c in calls:
                     results.append(await _run_call(ctx, st, c))

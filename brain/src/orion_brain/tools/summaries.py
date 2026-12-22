@@ -6,6 +6,8 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel
 
+from ..dates import say
+
 
 def _when(d: datetime) -> str:
     return d.strftime("%a %-d %b %H:%M")
@@ -61,7 +63,7 @@ def summary(tool: str, a: BaseModel) -> str:
     return tool
 
 
-def done_reply(tool: str, a: BaseModel) -> str | None:
+def done_reply(tool: str, a: BaseModel, now: datetime) -> str | None:
     """What Orion says after an action that worked. None: the model must answer (reads, lists)."""
     g = lambda k: getattr(a, k, None)  # noqa: E731
     match tool:
@@ -81,6 +83,6 @@ def done_reply(tool: str, a: BaseModel) -> str | None:
         case "cancel_timer": return "Timer cancelled."
         case "clipboard_write": return "Copied."
         case "create_reminder":
-            return f"Reminder added: {g('title')}" + (f", {_when(g('due'))}." if g("due") else ".")
-        case "create_event": return f"Event added: {g('title')}, {_when(g('start'))}."
+            return f"Reminder set for {say(g('due'), now)}: {g('title')}." if g("due") else f"Added to your reminders: {g('title')}."
+        case "create_event": return f"Added to your calendar for {say(g('start'), now)}: {g('title')}."
     return None

@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, replace
+from datetime import datetime
 
+from .dates import MARK, find, repeats, say
 from .sessions import Msg
 from .tools.summaries import _dur
 
@@ -123,7 +125,78 @@ def _close(site: str, browser: str | None) -> Fast | None:
     return Fast("close_tab", args, f"Closed the {label} tab.", f"I couldn't find a {label} tab to close.")
 
 
-def confirmed(text: str, history: list[Msg]) -> tuple[Fast, str] | None:
+_REMIND = re.compile(r"(?:remind me|(?:set|add|create|make)(?: me)? (?:a |the )?reminder|reminder)\b[\s,]*(?P<rest>.*)", re.I)
+_REMIND_LINK = re.compile(r"^(?:to|about|for|that)\s+", re.I)
+_EVENT = re.compile(r"(?P<verb>add|schedule|book|put|create)\s+(?P<rest>.+)", re.I)
+_CALENDAR = re.compile(r"\s*\b(?:to|on|in|into) (?:my |the )?(?:(?P<name>[\w'-]+) )?calendar\b", re.I)
+# "Book a flight" asks for a booking, and a timer or a list entry is not an event.
+_NOT_AN_EVENT = re.compile(r"\b(?:flights?|hotels?|uber|lyft|taxi|tickets?|table|rooms?|timer|alarm|reminders?|lists?|files?|folder)\b", re.I)
+ONE_TIME_ONLY = "I can't set repeating reminders or events yet, only one-time ones."
+
+
+def wants_repeat(text: str) -> bool:
+    t = _clean(text)
+    return repeats(t) and bool(_REMIND.fullmatch(t) or (_EVENT.fullmatch(t) and _CALENDAR.search(t)))
+
+
+def _title(rest: str) -> str | None:
+    """What is left once the time words are out. They have to sit at one end, not in the middle."""
+    t = re.sub(rf"^[\s,{MARK}]+|[\s,{MARK}]+$", "", rest)
+    t = re.sub(r"\s+(?:on|at|for|by|from)$", "", t, flags=re.I)
+    if not t or MARK in t or len(t) > 100 or not re.search(r"\w", t):
+        return None
+    if any(_single(_clean(p)) for p in _SPLIT.split(t)[1:]):
+        return None  # "...call mom and open Spotify" is two requests
+    return t
+
+
+def _reminder(t: str, now: datetime) -> Fast | None:
+    m = _REMIND.fullmatch(t)
+    if not m:
+        return None
+    rest, due = m.group("rest"), None
+    if (w := find(rest, now)) is not None:
+        if w.past or w.minutes is not None or (w.vague and w.start.date() == now.date()):
+            return None
+        rest, due = w.rest, w.start
+    elif find(f"{rest} tomorrow", now) is None:
+        return None  # there is a time in it that the rules could not read
+    rest = re.sub(rf"^[\s,{MARK}]+", "", rest)
+    if not _REMIND_LINK.match(rest) or (title := _title(_REMIND_LINK.sub("", rest))) is None:
+        return None
+    if title.lower() in ("it", "this", "that", "them"):
+        return None
+    args = {"title": title} | ({"due": due.isoformat()} if due else {})
+    ok = f"Reminder set for {say(due, now)}: {title}." if due else f"Added to your reminders: {title}."
+    return Fast("create_reminder", args, ok, "I couldn't add that reminder.")
+
+
+def _event(t: str, now: datetime) -> Fast | None:
+    m = _EVENT.fullmatch(t)
+    if not m or _NOT_AN_EVENT.search(t):
+        return None
+    rest, cal = m.group("rest"), None
+    if c := _CALENDAR.search(rest):
+        cal, rest = c.group("name"), rest[:c.start()] + rest[c.end():]
+    if (w := find(rest, now)) is None or w.past or w.vague or not w.has_time:
+        return None
+    if w.minutes is not None and not 5 <= w.minutes <= 1440:
+        return None
+    rest = re.sub(rf"^(?:an?\s+)?{MARK}\s*(?=\w)", "", w.rest)  # "a 30 minute call"
+    rest = re.sub(r"^(?:an?|the|my)\s+", "", rest, flags=re.I)
+    rest = re.sub(r"^(?:event|appointment) (?:for|called|named) (?:the |my |an? )?", "", rest, flags=re.I)
+    if (title := _title(rest)) is None or title.lower() in ("it", "this", "that", "them", "something", "event", "meeting"):
+        return None
+    title = title[0].upper() + title[1:]
+    args: dict = {"title": title, "start": w.start.isoformat()}
+    if w.minutes is not None:
+        args["duration_minutes"] = w.minutes
+    if cal:
+        args["calendar"] = cal
+    return Fast("create_event", args, f"Added to your calendar for {say(w.start, now)}: {title}.", "I couldn't add that event.")
+
+
+def confirmed(text: str, history: list[Msg], now: datetime | None = None) -> tuple[Fast, str] | None:
     """"Yes" to Orion's own "want me to...?": runs the owner's earlier command, if that was an exact one.
     Returns it with the owner's original words, which the policy judges; the model's offer decides nothing."""
     m = _YES.fullmatch(_clean(text))
@@ -137,25 +210,26 @@ def confirmed(text: str, history: list[Msg]) -> tuple[Fast, str] | None:
         if _YES.fullmatch(_clean(asked)):
             past = past[:-2]
             continue
-        fast = route(asked)
+        fast = route(asked, now)
         if fast is None or (m.group("verb") and fast.tool not in _VERB_TOOLS[m.group("verb").lower()]):
             return None
         return fast, asked
     return None
 
 
-def route(text: str) -> Fast | None:
+def route(text: str, now: datetime | None = None) -> Fast | None:
     """The whole request as an instant command, or as up to four of them ("unpause Spotify and then open
-    Chrome"). One part that is not exact sends the whole request to the model."""
+    Chrome"). One part that is not exact sends the whole request to the model. `now`, in the owner's time
+    zone, is needed for reminders and events."""
     t = _clean(text)
-    if (one := _single(t)) is not None:
+    if (one := _single(t, now)) is not None:
         return one
     parts = [_clean(p) for p in _SPLIT.split(t) if p.strip()]
     if not 2 <= len(parts) <= MAX_STEPS + 1:
         return None
     steps: list[Fast] = []
     for i, p in enumerate(parts):
-        step = _single(p)
+        step = _single(p, now)
         if step is None:
             if _NEW_TAB.fullmatch(p) and i + 1 < len(parts) and (nxt := _single(parts[i + 1])) and nxt.tool == "open_url":
                 continue
@@ -169,8 +243,10 @@ def route(text: str) -> Fast | None:
     return chain
 
 
-def _single(t: str) -> Fast | None:
+def _single(t: str, now: datetime | None = None) -> Fast | None:
     low = t.lower()
+    if now is not None and len(t) <= 200 and (dated := _reminder(t, now) or _event(t, now)) is not None:
+        return dated
     if not t or len(t) > 120:
         return None
 
