@@ -21,15 +21,12 @@ final class MediaControl: ActionRunner {
         }
         let running = scripter.runningApps()
         if verb == .nowPlaying && running.isEmpty {
-            return RunOutcome(result: .object(["now_playing": .string("nothing is playing")]), undo: nil)
+            return RunOutcome(result: .object([:]), undo: nil)
         }
         do {
             let target = await pickTarget(running)
             let out = try await scripter.run(verb, target: target)
-            if verb == .nowPlaying {
-                let line = Self.describe(out)
-                return RunOutcome(result: .object(["app": .string(target.displayName), "now_playing": .string(line)]), undo: nil)
-            }
+            if verb == .nowPlaying { return RunOutcome(result: Self.nowPlaying(out, app: target), undo: nil) }
             return RunOutcome(result: .object(["done": .string(raw), "app": .string(target.displayName)]), undo: nil)
         } catch let e as MediaScriptError {
             throw Self.failure(e)
@@ -45,11 +42,13 @@ final class MediaControl: ActionRunner {
         return .spotify
     }
 
-    private static func describe(_ raw: String?) -> String {
-        guard let raw, let bar = raw.firstIndex(of: "|") else { return "nothing is playing" }
-        let state = raw[..<bar]
-        let track = String(raw[raw.index(after: bar)...])
-        return state == "playing" ? track : "paused: \(track)"
+    /// "<state>\n<title>\n<artist>" as {app, state, track, artist}: the brain's "what's playing"
+    /// reply reads `track` and `artist`. Nothing playing is an empty result, which taints nothing.
+    private static func nowPlaying(_ raw: String?, app: MediaApp) -> JSONValue {
+        let parts = (raw ?? "").components(separatedBy: "\n")
+        guard parts.count >= 3, let state = parts.first, state != "stopped", let artist = parts.last else { return .object([:]) }
+        let track = parts.dropFirst().dropLast().joined(separator: "\n")
+        return .object(["app": .string(app.displayName), "state": .string(state), "track": .string(track), "artist": .string(artist)])
     }
 
     static func failure(_ e: MediaScriptError) -> ActionFailure {

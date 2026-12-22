@@ -367,3 +367,25 @@ async def test_fixed_miss_without_details_does_not_taint(make):
     svc, app, _ = make(fake, FakeApp(results=[{"ok": False, "error": "no such timer"}]))
     await run(svc, "could you cancel my timer")
     assert not svc._sessions.is_tainted(svc._sessions.current())
+
+
+# Task 8's app lines are Orion's own text: they don't taint, and a T0 command says the settings hint.
+@pytest.mark.parametrize("err", [
+    "Orion isn't allowed to control Spotify. Allow it in Privacy & Security → Automation.",
+    "Orion isn't allowed to use Reminders. Allow it in Privacy & Security → Reminders.",
+    "Orion isn't allowed to use Calendar. Allow it in Privacy & Security → Calendar.",
+])
+async def test_t0_permission_hint_is_said_and_does_not_taint(make, err):
+    svc, app, _ = make(FakeOllama(), FakeApp(results=[{"ok": False, "error": err}]))
+    await run(svc, "pause")
+    assert app.text() == err
+    assert not svc._sessions.is_tainted(svc._sessions.current())
+
+
+@pytest.mark.parametrize("err", ["Spotify isn't available", "Music isn't available", "the player didn't answer",
+                                 "clipboard is private", "range is at most 31 days"])
+async def test_task8_fixed_failures_do_not_taint(make, err):
+    fake = FakeOllama(tool_replies=[[ToolCall("media", {"action": "pause"})]], replies=[["Couldn't."]])
+    svc, app, _ = make(fake, FakeApp(results=[{"ok": False, "error": err}]))
+    await run(svc, "could you pause the music please")
+    assert not svc._sessions.is_tainted(svc._sessions.current())

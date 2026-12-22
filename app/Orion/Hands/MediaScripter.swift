@@ -18,7 +18,7 @@ nonisolated enum MediaScriptError: Error, Equatable, Sendable {
     case failed
 }
 
-/// Runs one fixed media script. `nowPlaying` answers "<state>|<title> - <artist>" or "stopped".
+/// Runs one fixed media script. `nowPlaying` answers "<state>\n<title>\n<artist>" or "stopped".
 protocol MediaScripting: AnyObject {
     /// Which of the two players are running right now. Never launches one.
     func runningApps() -> Set<MediaApp>
@@ -36,7 +36,7 @@ nonisolated final class MediaScripter: MediaScripting, @unchecked Sendable {
         tell application "Spotify"
             set s to (player state as text)
             if s is "stopped" then return "stopped"
-            return s & "|" & (name of current track) & " - " & (artist of current track)
+            return s & linefeed & (name of current track) & linefeed & (artist of current track)
         end tell
         """
     static let musicPlay = "tell application \"Music\" to play"
@@ -47,7 +47,7 @@ nonisolated final class MediaScripter: MediaScripting, @unchecked Sendable {
         tell application "Music"
             set s to (player state as text)
             if s is "stopped" then return "stopped"
-            return s & "|" & (name of current track) & " - " & (artist of current track)
+            return s & linefeed & (name of current track) & linefeed & (artist of current track)
         end tell
         """
 
@@ -130,7 +130,7 @@ private nonisolated final class Once: @unchecked Sendable {
 /// Stands in for the players in Debug builds and tests: it logs what it was told to do.
 final class FakeMediaScripter: MediaScripting {
     var running: Set<MediaApp> = []
-    /// What `nowPlaying` answers for each app: "playing|Title - Artist".
+    /// What `nowPlaying` answers for each app: "playing\nTitle\nArtist".
     var nowPlaying: [MediaApp: String] = [:]
     var error: Error?
     private(set) var log: [String] = []

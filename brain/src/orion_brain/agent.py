@@ -100,8 +100,15 @@ def _nonempty(value: object) -> bool:
 
 
 # Error texts the app sends for its own refusals and misses; anything else may carry outside text.
+# The app's settings hints (media, Reminders, Calendar): Orion's own text, said as they are.
+PERMISSION_HINTS = {
+    *(f"Orion isn't allowed to control {a}. Allow it in Privacy & Security → Automation." for a in ("Spotify", "Music")),
+    *(f"Orion isn't allowed to use {a}. Allow it in Privacy & Security → {a}." for a in ("Reminders", "Calendar")),
+}
 FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "paused", "unavailable",
-                "failed", "nothing to undo", "no such app", "no such file", "no such timer", "too many timers"}
+                "failed", "nothing to undo", "no such app", "no such file", "no such timer", "too many timers",
+                "Spotify isn't available", "Music isn't available", "the player didn't answer",
+                "clipboard is private", "range is at most 31 days", *PERMISSION_HINTS}
 
 
 async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool = True) -> dict:
@@ -203,7 +210,8 @@ async def _try_fast(ctx: TurnCtx) -> bool:
     else:
         out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False)
         ok = bool(out.get("ok"))
-        reply = _fast_reply(fast, ok, out.get("result", out.get("untrusted_data")))
+        hint = out.get("error") if out.get("error") in PERMISSION_HINTS else None
+        reply = hint or _fast_reply(fast, ok, out.get("result", out.get("untrusted_data")))
     await _emit(ctx, [reply])
     await ctx.notify("chat.done", {"request_id": ctx.rid, "dropped_sentences": 0})
     ctx.sessions.add(ctx.sid, "assistant", "".join(ctx.emitted), request_id=ctx.rid, source="clock")

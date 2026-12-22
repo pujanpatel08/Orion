@@ -30,8 +30,10 @@ final class EventKitStore: EventStoring {
         var cals = store.calendars(for: .reminder)
         if let list { cals = cals.filter { $0.title.lowercased() == list.lowercased() } }
         let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: dueBefore, calendars: cals)
+        // EventKit calls this back on its own queue: @Sendable keeps it off the main actor, so Swift 6's
+        // isolation check doesn't trap there.
         return await withCheckedContinuation { cont in
-            store.fetchReminders(matching: predicate) { found in
+            store.fetchReminders(matching: predicate) { @Sendable found in
                 let out = (found ?? []).map { r in
                     ReminderInfo(title: r.title ?? "", due: r.dueDateComponents.flatMap { Calendar.current.date(from: $0) }, list: r.calendar.title)
                 }
@@ -43,8 +45,8 @@ final class EventKitStore: EventStoring {
     func createReminder(title: String, due: Date?, list: String?) throws -> String {
         let r = EKReminder(eventStore: store)
         r.title = title
-        guard let cal = store.calendars(for: .reminder).first(where: { list == nil || $0.title.lowercased() == list!.lowercased() })
-                ?? store.defaultCalendarForNewReminders() else { throw EventStoreError(message: "no list") }
+        guard let cal = Self.pick(store.calendars(for: .reminder), named: list, preferring: store.defaultCalendarForNewReminders())
+        else { throw EventStoreError(message: "no list") }
         r.calendar = cal
         if let due {
             r.dueDateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: due)
@@ -71,11 +73,19 @@ final class EventKitStore: EventStoring {
         e.startDate = start
         e.endDate = end
         e.location = location
-        guard let cal = store.calendars(for: .event).first(where: { $0.allowsContentModifications && (calendar == nil || $0.title.lowercased() == calendar!.lowercased()) })
-                ?? store.defaultCalendarForNewEvents else { throw EventStoreError(message: "no calendar") }
+        guard let cal = Self.pick(store.calendars(for: .event).filter(\.allowsContentModifications), named: calendar,
+                                  preferring: store.defaultCalendarForNewEvents)
+        else { throw EventStoreError(message: "no calendar") }
         e.calendar = cal
         try store.save(e, span: .thisEvent, commit: true)
         return e.eventIdentifier
+    }
+
+    /// No name, or the default's own name: the default (two accounts can both have a "Calendar").
+    /// Otherwise the first writable one with that name.
+    private static func pick(_ all: [EKCalendar], named name: String?, preferring def: EKCalendar?) -> EKCalendar? {
+        guard let name, def?.title.lowercased() != name.lowercased() else { return def }
+        return all.first { $0.title.lowercased() == name.lowercased() }
     }
 
     func deleteEvent(id: String) throws {

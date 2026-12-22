@@ -11,7 +11,7 @@ import Foundation
     @Test func mediaPicksPlayingApp() async throws {
         let s = FakeMediaScripter()
         s.running = [.spotify, .music]
-        s.nowPlaying = [.spotify: "paused|Old Song - Someone", .music: "playing|Made Up Track - Nobody"]
+        s.nowPlaying = [.spotify: "paused\nOld Song\nSomeone", .music: "playing\nMade Up Track\nNobody"]
         _ = try await MediaControl(scripter: s).run(req("pause"))
         #expect(s.log.last == "pause music")
     }
@@ -19,7 +19,7 @@ import Foundation
     @Test func mediaFallsBackToTheRunningApp() async throws {
         let s = FakeMediaScripter()
         s.running = [.music]
-        s.nowPlaying = [.music: "paused|A - B"]
+        s.nowPlaying = [.music: "paused\nA\nB"]
         _ = try await MediaControl(scripter: s).run(req("play"))
         #expect(s.log.last == "play music")
     }
@@ -34,16 +34,28 @@ import Foundation
         let s = FakeMediaScripter()
         let out = try await MediaControl(scripter: s).run(req("now_playing"))
         #expect(s.log.isEmpty)
-        #expect(out.result["now_playing"]?.string == "nothing is playing")
+        // Empty, so it doesn't taint the session and the brain says "Nothing's playing."
+        #expect(out.result == .object([:]))
     }
 
-    @Test func nowPlayingReturnsTheTrack() async throws {
+    // The brain's "what's playing" reply reads `track` and `artist` (agent._fast_reply).
+    @Test func nowPlayingReturnsTrackAndArtist() async throws {
         let s = FakeMediaScripter()
         s.running = [.spotify]
-        s.nowPlaying = [.spotify: "playing|Made Up Track - Nobody"]
+        s.nowPlaying = [.spotify: "playing\nMade Up - Track\nNobody"]
         let out = try await MediaControl(scripter: s).run(req("now_playing"))
-        #expect(out.result["now_playing"]?.string == "Made Up Track - Nobody")
+        #expect(out.result["track"]?.string == "Made Up - Track")
+        #expect(out.result["artist"]?.string == "Nobody")
+        #expect(out.result["state"]?.string == "playing")
         #expect(out.result["app"]?.string == "Spotify")
+    }
+
+    @Test func aStoppedPlayerHasNoTrack() async throws {
+        let s = FakeMediaScripter()
+        s.running = [.music]
+        s.nowPlaying = [.music: "stopped"]
+        let out = try await MediaControl(scripter: s).run(req("now_playing"))
+        #expect(out.result == .object([:]))
     }
 
     @Test func notAuthorisedMessage() async {
