@@ -19,6 +19,10 @@ REPLY_REMINDER = ("Reply in one or two sentences, with no small-talk question at
                   "Nothing was said before this chat, so never mention earlier talks.")
 
 
+# Added to the tail on tool-enabled turns: without it the 9B model answers an action request with talk about doing it.
+ACT_REMINDER = "If the owner asked for an action or for information on the Mac, call the matching tool now, before any reply text."
+
+
 def load_rules() -> str:
     return (files("orion_brain.persona") / "rules_v1.md").read_text(encoding="utf-8").strip()
 
@@ -48,8 +52,10 @@ def time_tail(now: datetime, tz: str) -> str:
 
 def build_messages(prefix: str, history: list[Msg], user_text: str, now: datetime, tz: str,
                    *, corrective_note: str | None = None,
-                   tool_messages: list[dict] | None = None) -> list[dict]:
+                   tool_messages: list[dict] | None = None, tools: bool = False) -> list[dict]:
     tail = f"{time_tail(now, tz)} {REPLY_REMINDER}"
+    if tools and not tool_messages:
+        tail = f"{tail} {ACT_REMINDER}"
     if corrective_note:
         tail = f"{tail} {corrective_note}"
     return ([{"role": "system", "content": prefix}]

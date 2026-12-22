@@ -19,7 +19,9 @@ _PLEASE_TAIL = re.compile(r"[,\s]+please$", re.I)
 _BAD_APP_WORDS = {"file", "files", "folder", "folders", "document", "documents", "and", "then", "my",
                   # not app names: the app's prefix match would turn "close it" into iTerm
                   "it", "this", "that", "these", "those", "them", "all", "everything",
-                  "window", "windows", "tab", "tabs"}
+                  "window", "windows", "tab", "tabs",
+                  # follow-ups about an earlier result ("open the first one") are for the model
+                  "first", "second", "third", "last", "latest", "newest", "other", "same", "one", "ones"}
 
 
 @dataclass(frozen=True)

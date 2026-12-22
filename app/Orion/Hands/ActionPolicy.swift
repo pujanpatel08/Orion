@@ -79,7 +79,7 @@ nonisolated enum ActionPolicy {
         "set_volume": Spec(sideEffect: true, taints: false, named: [],
                            verbs: ["volume", "louder", "quieter", "mute", "unmute", "up", "down", "turn", "lower", "raise"]),
         "media": Spec(sideEffect: true, taints: false, named: [],
-                      verbs: ["play", "pause", "next", "skip", "previous", "resume", "playing", "song", "track", "music"]),
+                      verbs: ["play", "pause", "next", "skip", "previous", "resume"]),
         "set_timer": Spec(sideEffect: true, taints: false, named: [], verbs: ["timer", "countdown"]),
         "list_timers": Spec(sideEffect: false, taints: false, named: [], verbs: []),
         "cancel_timer": Spec(sideEffect: true, taints: false, named: [], verbs: ["cancel", "stop", "clear", "kill", "delete"]),

@@ -1073,5 +1073,45 @@
   "tainted": false,
   "expect_tier": "CONFIRM",
   "expect_reason": "not_named"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "pause"
+  },
+  "owner_text": "I paused the music earlier",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "next"
+  },
+  "owner_text": "I like this song",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "pause"
+  },
+  "owner_text": "pause the music",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "next"
+  },
+  "owner_text": "skip this song",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
  }
 ]

@@ -230,7 +230,7 @@ async def run_turn(ctx: TurnCtx) -> None:
             while True:
                 flt = SentenceFilter("\n".join([base, *st.result_text]), st.actions_done)
                 messages = build_messages(ctx.prefix.text, ctx.history, ctx.text, ctx.local, ctx.tz,
-                                          corrective_note=note, tool_messages=st.tool_msgs)
+                                          corrective_note=note, tool_messages=st.tool_msgs, tools=bool(ctx.tools))
                 calls: tuple[ToolCall, ...] = ()
                 async for item in _stream(ctx, messages):
                     if isinstance(item, Delta):

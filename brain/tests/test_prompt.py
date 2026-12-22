@@ -60,3 +60,13 @@ def test_prefix_holder_versions_on_change():
     h = PrefixHolder()
     assert h.set_card(CARD) is True and h.version == 1
     assert h.set_card(CARD) is False and h.version == 1
+
+
+def test_act_reminder_only_on_the_first_round_of_a_tool_turn():
+    from orion_brain.prompt import ACT_REMINDER
+    plain = build_messages("P", [], "x", NOW, "America/New_York")
+    assert ACT_REMINDER not in plain[-1]["content"]
+    first = build_messages("P", [], "x", NOW, "America/New_York", tools=True)
+    assert first[-1]["content"].endswith(ACT_REMINDER) and first[0] == plain[0]
+    after = build_messages("P", [], "x", NOW, "America/New_York", tools=True, tool_messages=[{"role": "tool", "content": "{}"}])
+    assert ACT_REMINDER not in after[-1]["content"]
