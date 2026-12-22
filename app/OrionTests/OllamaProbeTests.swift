@@ -10,7 +10,7 @@ import Foundation
         #expect(OllamaProbe.residentBytes("qwen3.5:9b-nvfp4", psJSON: Data(#"{"models":[{"name":"qwen3.5:9b-nvfp4","size":7322492554}]}"#.utf8)) == 7322492554)
     }
     @Test func sharedWarning() {
-        let ps = Data(#"{"models":[{"name":"qwen3.5:9b-nvfp4","size":7322492554}]}"#.utf8)
+        let ps = Data(#"{"models":[{"name":"\#(OllamaEnv.model)","size":7322492554}]}"#.utf8)
         #expect(SharedOllamaCheck.warning(psJSON: ps, model: OllamaEnv.model) == "Ollama.app also has Qwen loaded (7.3 GB). Quit Ollama.app to free that memory.")
         #expect(SharedOllamaCheck.warning(psJSON: Data(#"{"models":[]}"#.utf8), model: OllamaEnv.model) == nil)
     }
