@@ -29,7 +29,7 @@ final class RemindersActions: ActionRunner {
         do { id = try store.createReminder(title: title, due: due, listId: list.id) } catch { throw ActionFailure(message: "failed") }
         var result: [String: JSONValue] = ["created": .string(title), "list": .string(list.title)]
         if let due { result["due"] = .string(EventAccess.iso(due)) }
-        let undo = UndoRecord(id: UUID().uuidString, summary: "Removed the reminder “\(title)”", kind: .deleteReminder,
+        let undo = UndoRecord(id: UUID().uuidString, summary: "Removed the reminder", kind: .deleteReminder,
                               payload: .object(["id": .string(id)]))
         return RunOutcome(result: .object(result), undo: undo)
     }

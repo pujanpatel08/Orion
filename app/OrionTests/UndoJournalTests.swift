@@ -46,4 +46,15 @@ import Foundation
         #expect(await j.popAndInvert(using: [FakeRunner(tools: [])]) == nil)
         #expect(j.records.count == 1)
     }
+
+    @Test func oldClipboardTextIsWipedFromDiskOnLoad() throws {
+        let f = Self.file()
+        try FileManager.default.createDirectory(at: f.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let recs = [Self.rec("a"), UndoRecord(id: "c", summary: "clip", kind: .restoreClipboard, payload: .object(["text": .string("hunter2-secret")]))]
+        try JSONEncoder().encode(recs).write(to: f)
+        let j = UndoJournal(file: f, limit: 20)
+        #expect(j.records.map(\.id) == ["a"])
+        let onDisk = try String(contentsOf: f, encoding: .utf8)
+        #expect(!onDisk.contains("hunter2-secret"))
+    }
 }

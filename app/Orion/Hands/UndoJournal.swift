@@ -12,6 +12,8 @@ final class UndoJournal {
         self.limit = limit
         if let data = try? Data(contentsOf: file), let r = try? JSONDecoder().decode([UndoRecord].self, from: data) {
             records = Array(r.filter { $0.kind != .restoreClipboard }.suffix(limit))
+            // An older file may still hold clipboard text: rewrite it without that straight away.
+            if r.contains(where: { $0.kind == .restoreClipboard }) { save() }
         }
     }
 

@@ -42,4 +42,10 @@ import Foundation
         let rows = CardRows.rows(for: req("set_timer", ["seconds": .number(60), "label": .string("tea")]))
         #expect(rows.map(\.label) == ["label", "seconds"] && rows.last?.full == "60")
     }
+
+    @Test func upperCasePunycodeHostIsWarnedAndShownLowercase() {
+        let rows = CardRows.rows(for: req("open_url", ["url": .string("https://XN--PPLE-43D.COM/login")]))
+        #expect(rows.first { $0.label == "warning" } != nil)
+        #expect(rows.first { $0.label == "host" }?.full == "xn--pple-43d.com")
+    }
 }

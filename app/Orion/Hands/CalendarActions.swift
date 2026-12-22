@@ -40,7 +40,7 @@ final class CalendarActions: ActionRunner {
         catch { throw ActionFailure(message: "failed") }
         let result: JSONValue = .object(["created": .string(title), "start": .string(EventAccess.iso(start)),
                                          "end": .string(EventAccess.iso(end)), "calendar": .string(calendar)])
-        let undo = UndoRecord(id: UUID().uuidString, summary: "Removed the event “\(title)”", kind: .deleteEvent,
+        let undo = UndoRecord(id: UUID().uuidString, summary: "Removed the event", kind: .deleteEvent,
                               payload: .object(["id": .string(id)]))
         return RunOutcome(result: result, undo: undo)
     }

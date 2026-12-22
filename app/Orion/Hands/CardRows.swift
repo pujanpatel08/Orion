@@ -45,7 +45,8 @@ nonisolated enum CardRows {
     /// The host in its ASCII form (xn-- for international names), which is what the browser connects to.
     static func host(of raw: String) -> String? {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        return URL(string: s)?.host ?? URLComponents(string: s)?.host ?? URLBits.parse(s).host
+        // Lowercased so an upper-case XN-- label is still caught and shown the way the browser uses it.
+        return (URL(string: s)?.host ?? URLComponents(string: s)?.host ?? URLBits.parse(s).host)?.lowercased()
     }
 
     /// A host with non-ASCII letters or an xn-- label can imitate another site.
