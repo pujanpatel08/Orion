@@ -416,6 +416,8 @@
 
 ### Task 9: The hands eval, offline and live
 
+> **NOTE (security review of Task 8). Fix this first too, test-first:** events and reminders go to the right calendar or list. With no calendar or list named, use `defaultCalendarForNewEvents` / `defaultCalendarForNewReminders()` directly; today the code takes the first editable calendar, which breaks the owner's approved default. With a name given, resolve it to a `calendarIdentifier` and carry that id, never the title. If several match, prefer the default, otherwise fail and let the owner choose (showing the account name). Tests: no name uses the default; two calendars with the same title on different accounts don't silently pick one.
+
 > **NOTE (security review of the Task 7 fix). Fix this first, test-first:** a timer going off must never take keyboard focus or re-show a pending card. Show the timer line with `orderFrontRegardless()` and no `makeKey` or `focusTick` bump, or use a system notification. Don't re-show the popup from a timer while `confirm.pending != nil`. Reset `ConfirmationCenter.shownAt` every time the panel becomes visible or key, so the Run delay covers every reappearance of a card. Test: a timer firing while a card is pending leaves the card unanswered, and the panel doesn't become key.
 
 **Files:**
