@@ -27,6 +27,7 @@ def summary(tool: str, a: BaseModel) -> str:
     match tool:
         case "open_app": return f"Open {g('name')}"
         case "quit_app": return f"Quit {g('name')}"
+        case "close_tab": return f"Close the {g('site')} tab" if g("site") else "Close the tab in front"
         case "open_url": return f"Open {g('url')}"
         case "find_files":
             return f"Search files for “{g('query')}”"
@@ -65,7 +66,8 @@ def done_reply(tool: str, a: BaseModel) -> str | None:
     g = lambda k: getattr(a, k, None)  # noqa: E731
     match tool:
         case "open_app": return f"Opened {g('name')}."
-        case "quit_app": return f"Quit {g('name')}."
+        case "quit_app": return f"Closed {g('name')}."
+        case "close_tab": return f"Closed the {g('site')} tab." if g("site") else "Closed that tab."
         case "open_url": return f"Opened {(urlparse(g('url').strip()).hostname or 'the page').removeprefix('www.')}."
         case "open_file": return f"Opened {PurePosixPath(g('path')).name}."
         case "reveal_file": return "It's showing in Finder."

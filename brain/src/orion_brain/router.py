@@ -16,7 +16,7 @@ _NUM = r"(\d{1,6}|" + "|".join([*_ONES, *_TENS]) + r"|a hundred|one hundred)"
 _UNIT = r"(seconds?|secs?|minutes?|mins?|hours?|hrs?)"
 _WAKE = re.compile(r"^(?:(?:um|uh|oh|so|well|hey|ok|okay|hi|hello|yo|excuse me|there)[\s,.!]+){0,4}orion\b[\s,.!]*", re.I)
 _WAKE_END = re.compile(r",\s*orion$", re.I)
-_LEAD = re.compile(r"^(?:(?:please|um|uh|okay|ok|so|now|and|then|just)[,\s]+|(?:can|could|would|will) you\s+)", re.I)
+_LEAD = re.compile(r"^(?:(?:i (?:want|need) you to|i'd like you to|no|please|um|uh|okay|ok|so|now|and|then|just)[,\s]+|(?:can|could|would|will) you\s+)", re.I)
 _STUTTER = re.compile(r"^(\w+)(?:[\s,]+\1\b)+", re.I)  # "quit quit Spotify"
 _SPLIT = re.compile(r"[,.;]?\s+(?:and then|and|then)\s+|\s*[,;]\s*", re.I)
 MAX_STEPS = 4
@@ -35,12 +35,19 @@ _WHERE = rf"(?: (?:in|on) (?:a new (?:tab|window)|(?:my |the )?browser|{_BROWSER
 _OPEN_SITE = re.compile(rf"(?:open(?: up)?|go to|pull up|visit) {_SITE}{_WHERE}", re.I)
 _SITE_IN_NEW_TAB = re.compile(rf"(?:in|on) a new (?:tab|window),? (?:open(?: up)?|go to|pull up|visit) {_SITE}", re.I)
 _GO_TO_BROWSER = re.compile(rf"go to (?P<app>{_BROWSER})", re.I)
+_BROWSER_END = rf"(?: (?:in|on) (?:my |the )?(?:browser|(?P<browser>{_BROWSER})))?"
+_CLOSE_TAB = re.compile(
+    r"(?:close|shut|get rid of) (?:the |my |that |this )?(?P<site>[\w.'-]+(?: [\w.'-]+){0,3}?) tab(?:(?: that)? (?:you|i)(?:'ve)?(?: just)? opened)?" + _BROWSER_END, re.I)
+_CLOSE_THIS_TAB = re.compile(r"(?:close|shut|get rid of) (?:the |my |that |this )?(?:current )?tab" + _BROWSER_END, re.I)
+# Which tab is not a name: these are for the model.
+_NOT_A_TAB_NAME = {"the", "my", "that", "this", "current", "first", "second", "third", "last", "other", "next", "previous", "newest",
+                   "oldest", "every", "all", "both", "same", "one", "left", "right", "a", "an", "and", "browser"}
 # Only a lead-in to a site: opening a URL makes the tab.
 _NEW_TAB = re.compile(rf"open (?:up )?a new (?:tab|window)(?: (?:in|on) (?:{_BROWSER}))?", re.I)
 _YES = re.compile(r"(?:yes|yeah|yep|yup|sure|ok|okay|do it|go ahead|please do)"
                   r"(?:[,\s]+(?:please|do it|go ahead|(?P<verb>quit|close|open|play|pause) (?:it|that)))?", re.I)
 _OFFER = re.compile(r"(?:want me to|do you want me to|should i|shall i|would you like me to)\b[^?]*\?\s*$", re.I)
-_VERB_TOOLS = {"quit": ("quit_app",), "close": ("quit_app",), "open": ("open_app", "open_url"),
+_VERB_TOOLS = {"quit": ("quit_app",), "close": ("quit_app", "close_tab"), "open": ("open_app", "open_url"),
                "play": ("media",), "pause": ("media",)}
 _BAD_APP_WORDS = {"file", "files", "folder", "folders", "document", "documents", "and", "then", "my",
                   # not app names: the app's prefix match would turn "close it" into iTerm
@@ -104,11 +111,23 @@ def _site(name: str) -> Fast:
     return Fast("open_url", {"url": url}, f"Opening {label}.", f"I couldn't open {label}.")
 
 
+def _close(site: str, browser: str | None) -> Fast | None:
+    args = {"site": _SITES.get(site.lower(), (site, ""))[0]}
+    if browser:
+        args["browser"] = browser.lower().removeprefix("google ")
+        if args["browser"] not in ("chrome", "safari"):
+            return None  # Orion can't reach tabs in the others
+    label = args["site"]
+    if not label:
+        return Fast("close_tab", args, "Closed that tab.", "I couldn't find a tab to close.")
+    return Fast("close_tab", args, f"Closed the {label} tab.", f"I couldn't find a {label} tab to close.")
+
+
 def confirmed(text: str, history: list[Msg]) -> tuple[Fast, str] | None:
     """"Yes" to Orion's own "want me to...?": runs the owner's earlier command, if that was an exact one.
     Returns it with the owner's original words, which the policy judges; the model's offer decides nothing."""
     m = _YES.fullmatch(_clean(text))
-    if not m:
+    if not m or re.search(r"\bno\b", text, re.I):  # "No, okay" is not a yes
         return None
     past = list(history)
     while len(past) >= 2 and past[-1].role == "assistant" and past[-2].role == "user":
@@ -197,6 +216,16 @@ def _single(t: str) -> Fast | None:
     if m:
         return _site(m.group("site"))
 
+    m = _CLOSE_THIS_TAB.fullmatch(t)
+    if m:
+        return _close("", m.group("browser"))
+    m = _CLOSE_TAB.fullmatch(t)
+    if m and m.group("site").lower() != "new" and not _NOT_A_TAB_NAME & set(m.group("site").lower().split()):
+        return _close(m.group("site"), m.group("browser"))
+    m = re.fullmatch(rf"close {_SITE}{_BROWSER_END}", t, re.I)
+    if m and m.group("site").lower() != "chatgpt":  # also an app
+        return _close(m.group("site"), m.group("browser"))
+
     m = re.fullmatch(r"(open|launch|switch to|quit|close) (.+)", t, re.I)
     if m:
         verb, name = m.group(1).lower(), re.sub(r"^the\s+", "", m.group(2).strip(), flags=re.I)
@@ -205,7 +234,7 @@ def _single(t: str) -> Fast | None:
         if (1 <= len(words) <= 4 and not any(w.lower().strip(",") in _BAD_APP_WORDS for w in words)
                 and not re.search(r"[/:.\\@,&]", name)):
             if verb == "quit" or verb == "close":
-                return Fast("quit_app", {"name": name}, f"Quit {name}.", f"I couldn't quit {name}.")
+                return Fast("quit_app", {"name": name}, f"Closed {name}.", f"I couldn't quit {name}.")
             return Fast("open_app", {"name": name}, f"Opening {name}.", f"I couldn't open {name}.")
         return None
 

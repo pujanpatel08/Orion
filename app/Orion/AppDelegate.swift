@@ -96,21 +96,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var fakeMedia: FakeMediaScripter?
         let eventStore: any EventStoring
         let scripter: any MediaScripting
+        let browser: any BrowserScripting
         #if DEBUG
         if ProcessInfo.processInfo.environment["ORION_REAL_HANDS"] == "1" {
-            eventStore = EventKitStore(); scripter = MediaScripter()
+            eventStore = EventKitStore(); scripter = MediaScripter(); browser = BrowserScripter()
         } else {
             let fe = FakeEventStore.seeded(), fm = FakeMediaScripter()
             fakeEvents = fe; fakeMedia = fm
-            eventStore = fe; scripter = fm
+            eventStore = fe; scripter = fm; browser = FakeBrowserScripter()
         }
         #else
-        eventStore = EventKitStore(); scripter = MediaScripter()
+        eventStore = EventKitStore(); scripter = MediaScripter(); browser = BrowserScripter()
         #endif
         let runners: [any ActionRunner] = [
             MediaControl(scripter: scripter), RemindersActions(store: eventStore), CalendarActions(store: eventStore),
             AppActions(workspace: SystemWorkspace()), SpotlightFiles(search: SystemMetadataSearch()),
             VolumeControl(audio: CoreAudioOutput()), timers, ClipboardActions(board: SystemPasteboard()),
+            BrowserTabs(scripter: browser),
         ]
         let executor = Executor(
             brain: client, runners: runners, confirm: confirm, audit: audit, undo: undo,

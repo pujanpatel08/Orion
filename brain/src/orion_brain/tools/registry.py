@@ -71,6 +71,11 @@ class Media(_Args):
     action: Literal["play", "pause", "next", "previous", "now_playing"]
 
 
+class CloseTab(_Args):
+    site: str = Field(default="", max_length=60)
+    browser: Literal["chrome", "safari"] | None = None
+
+
 class SetTimer(_Args):
     seconds: int = Field(ge=1, le=86400)
     label: str = Field(default="", max_length=60)
@@ -176,6 +181,8 @@ _SPECS = [
        named=("name",), verbs=("quit", "close", "exit")),
     _t("open_url", "Open an http or https URL in the default browser.", OpenUrl, True,
        named=("url",), verbs=("open", "go", "visit", "show", "pull", "launch", "load")),
+    _t("close_tab", "Close one browser tab in Chrome or Safari. site: the site or page name, like youtube; empty for the tab in front.",
+       CloseTab, True, named=("site",), verbs=("close", "shut", "rid")),
     _t("find_files", "Search for files by name, kind and age with Spotlight (top 10).", FindFiles, False,
        taints=True),
     _t("open_file", "Open a file under the home folder in its default app.", PathArg, True,

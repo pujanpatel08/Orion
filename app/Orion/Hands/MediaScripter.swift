@@ -113,17 +113,17 @@ nonisolated final class MediaScripter: MediaScripting, @unchecked Sendable {
 }
 
 /// Resumes a continuation exactly once, from whichever of the script and the timeout gets there first.
-private nonisolated final class Once: @unchecked Sendable {
+nonisolated final class Once<T: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
-    private var cont: CheckedContinuation<String?, Error>?
-    init(_ c: CheckedContinuation<String?, Error>) { cont = c }
-    private func take() -> CheckedContinuation<String?, Error>? {
+    private var cont: CheckedContinuation<T, Error>?
+    init(_ c: CheckedContinuation<T, Error>) { cont = c }
+    private func take() -> CheckedContinuation<T, Error>? {
         lock.lock(); defer { lock.unlock() }
         let c = cont
         cont = nil
         return c
     }
-    func succeed(_ s: String?) { take()?.resume(returning: s) }
+    func succeed(_ s: T) { take()?.resume(returning: s) }
     func fail(_ e: Error) { take()?.resume(throwing: e) }
 }
 

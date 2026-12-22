@@ -155,6 +155,8 @@ def decide(tool: str, raw_args: dict, owner_text: str, tainted: bool, now: datet
         return Decision(Tier.AUTO, "ok", args)
     if tainted:
         return Decision(Tier.CONFIRM, "tainted", args)
+    if tool == "close_tab" and not args.site and "tab" not in _words(owner_text):  # type: ignore[attr-defined]
+        return Decision(Tier.CONFIRM, "not_named", args)  # "close Notes" must not close the tab in front
     if named(spec, args, owner_text):
         return Decision(spec.tier, "named", args)
     return Decision(Tier.CONFIRM, "not_named", args)

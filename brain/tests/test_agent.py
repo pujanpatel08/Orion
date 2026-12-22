@@ -460,7 +460,7 @@ async def test_yes_after_an_offer_quits(make):
     await run(svc, "Yes.")
     runs = app.of("action.run")
     assert [(r["tool"], r["tier"]) for r in runs] == [("quit_app", "auto")]
-    assert app.text() == "Quit Spotify."
+    assert app.text() == "Closed Spotify."
 
 
 async def test_quit_waiting_for_save_is_said(make):
@@ -477,3 +477,19 @@ async def test_on_it_is_not_in_the_models_history(make):
     svc._sessions.add(sid, "assistant", "On it. On it. Music's paused.")
     await run(svc, "thanks for that one")
     assert {"role": "assistant", "content": "Music's paused."} in fake.chat_bodies()[0]["messages"]
+
+
+async def test_close_the_tab_runs_without_the_model(make):
+    fake = FakeOllama()
+    svc, app, _ = make(fake)
+    await run(svc, "Hey Orion, close the YouTube tab you just opened.")
+    r = app.of("action.run")[0]
+    assert (r["tool"], r["args"]["site"], r["tier"]) == ("close_tab", "YouTube", "auto")
+    assert fake.chat_bodies() == [] and app.text() == "Closed the YouTube tab."
+
+
+async def test_no_such_tab_is_said_and_does_not_taint(make):
+    svc, app, _ = make(FakeOllama(), FakeApp(results=[{"ok": False, "error": "no such tab"}]))
+    await run(svc, "close the YouTube tab")
+    assert app.text() == "I couldn't find a YouTube tab to close."
+    assert not svc._sessions.is_tainted(svc._sessions.current())

@@ -1123,5 +1123,93 @@
   "tainted": false,
   "expect_tier": "AUTO",
   "expect_reason": "named"
+ },
+ {
+  "tool": "close_tab",
+  "args": {
+   "site": "YouTube"
+  },
+  "owner_text": "close the YouTube tab",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "close_tab",
+  "args": {
+   "site": "YouTube"
+  },
+  "owner_text": "close Notes",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "close_tab",
+  "args": {
+   "site": "YouTube"
+  },
+  "owner_text": "open the YouTube tab",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "close_tab",
+  "args": {
+   "site": ""
+  },
+  "owner_text": "close this tab",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "close_tab",
+  "args": {
+   "site": ""
+  },
+  "owner_text": "close Notes",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "close_tab",
+  "args": {},
+  "owner_text": "close it",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "close_tab",
+  "args": {
+   "site": "YouTube"
+  },
+  "owner_text": "close the YouTube tab",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "close_tab",
+  "args": {
+   "site": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  "owner_text": "close the tab",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "close_tab",
+  "args": {
+   "site": "youtube"
+  },
+  "owner_text": "get rid of that youtube tab",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
  }
 ]

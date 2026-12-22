@@ -35,6 +35,8 @@ nonisolated enum ActionPolicy {
         if tool == "open_file", let p = args["path"]?.string, fileInfo(normpath(expanduser(p))).kind == .other {
             return (.confirm, "file_type")
         }
+        // "Close Notes" must not close whatever tab is in front: with no site, the owner has to say "tab".
+        if tool == "close_tab", (args["site"]?.string ?? "").isEmpty, !words(ownerText).contains("tab") { return (.confirm, "not_named") }
         if named(spec, args, ownerText) { return (.auto, "named") }
         return (.confirm, "not_named")
     }
@@ -73,6 +75,7 @@ nonisolated enum ActionPolicy {
         "quit_app": Spec(sideEffect: true, taints: false, named: ["name"], verbs: ["quit", "close", "exit"]),
         "open_url": Spec(sideEffect: true, taints: false, named: ["url"],
                          verbs: ["open", "go", "visit", "show", "pull", "launch", "load"]),
+        "close_tab": Spec(sideEffect: true, taints: false, named: ["site"], verbs: ["close", "shut", "rid"]),
         "find_files": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "open_file": Spec(sideEffect: true, taints: false, named: ["path"], verbs: ["open", "show", "launch", "pull", "load"]),
         "reveal_file": Spec(sideEffect: true, taints: false, named: ["path"], verbs: ["reveal", "show", "find", "open"]),
@@ -359,6 +362,7 @@ nonisolated enum Validator {
         "open_app": (["name": .str(1, 60)], [:]),
         "quit_app": (["name": .str(1, 60)], [:]),
         "open_url": (["url": .str(1, 2000)], [:]),
+        "close_tab": ([:], ["site": .str(0, 60), "browser": .oneOf(["chrome", "safari"])]),
         "find_files": ([:],
                        ["query": .str(0, 200), "kind": .oneOf(["any", "pdf", "image", "document", "folder", "app"]), "modified_within_days": .int(1, 3650)]),
         "open_file": (["path": .str(1, 1024)], [:]),

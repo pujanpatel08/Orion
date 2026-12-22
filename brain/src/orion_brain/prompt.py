@@ -20,7 +20,8 @@ REPLY_REMINDER = ("Reply in one or two sentences, with no small-talk question at
 
 
 # Added to the tail on tool-enabled turns: without it the 9B model answers an action request with talk about doing it.
-ACT_REMINDER = "If the owner asked for an action or for information on the Mac, call the matching tool now, before any reply text."
+ACT_REMINDER = ("If the owner asked for an action or for information on the Mac, call the matching tool now, before any reply text. "
+                "If no tool does exactly that, call none and answer only: I can't do that yet.")
 
 
 def load_rules() -> str:
