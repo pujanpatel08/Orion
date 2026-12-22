@@ -115,10 +115,13 @@ FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "
 
 
 async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool = True,
-                    owner: str | None = None) -> dict:
+                    owner: str | None = None, exact: bool = False) -> dict:
     """Policy, then the app. Returns the content of the tool message. `owner` is the owner's own earlier
-    request when this turn is only a "yes" to it."""
-    d = decide(call.name, call.arguments, owner or ctx.text, ctx.sessions.is_tainted(ctx.sid), ctx.local)
+    request when this turn is only a "yes" to it. `exact`: a rule built the call from this turn's own
+    words with no model involved, so outside text the session read cannot have shaped it (owner's call,
+    2026-12-22: such commands don't ask after a song or calendar lookup)."""
+    tainted = ctx.sessions.is_tainted(ctx.sid) and not exact
+    d = decide(call.name, call.arguments, owner or ctx.text, tainted, ctx.local)
     if d.tier >= Tier.NEVER or d.args is None:
         log.info("tool call refused: %s", call.name if call.name in REGISTRY else "unknown")
         return {"ok": False, "error": "not allowed"}
@@ -129,7 +132,7 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
     st.calls += 1
     res = await ctx.bridge.run(
         ctx.rid, call.name, d.args.model_dump(mode="json"), d, summ,
-        tainted=ctx.sessions.is_tainted(ctx.sid),
+        tainted=tainted,
     )
     ok = bool(res.get("ok"))
     if ok:
@@ -210,22 +213,26 @@ async def _try_fast(ctx: TurnCtx) -> bool:
         if yes is None:
             return False
         fast, owner = yes
+    exact = owner is ctx.text
     st = _State()
+    said: list[str] = []
     while True:
-        d = decide(fast.tool, fast.args, owner, ctx.sessions.is_tainted(ctx.sid), ctx.local)
+        d = decide(fast.tool, fast.args, owner, ctx.sessions.is_tainted(ctx.sid) and not exact, ctx.local)
         if d.tier >= Tier.NEVER or d.args is None:
             log.info("T0 command refused: %s", fast.tool)
             name = fast.args.get("name")
             reply = f"I won't quit {name}." if fast.tool == "quit_app" and name else "I can't do that."
             break
-        out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False, owner=owner)
+        out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False, owner=owner, exact=exact)
         ok = bool(out.get("ok"))
         hint = out.get("error") if out.get("error") in PERMISSION_HINTS else None
         reply = hint or _fast_reply(fast, ok, out.get("result", out.get("untrusted_data")))
         if not ok or fast.after is None:
             break
+        if not (fast.tool == "open_app" and fast.after.tool == "open_url"):
+            said.append(reply)  # "Opening Chrome. Opening YouTube." says one thing twice
         fast = fast.after
-    await _emit(ctx, [reply])
+    await _emit(ctx, [*said, reply])
     await ctx.notify("chat.done", {"request_id": ctx.rid, "dropped_sentences": 0})
     ctx.sessions.add(ctx.sid, "assistant", "".join(ctx.emitted), request_id=ctx.rid, source="clock")
     return True

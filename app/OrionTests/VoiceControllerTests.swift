@@ -111,6 +111,7 @@ private struct Rig {
         if let w {
             let v = voice
             w.onWake = { await v.handleWake($0, endedAt: $1) }
+            sp.onFinished = { v.replySpoken() }
         }
         if ready { await models.warm() }
         if let w { await w.setEnabled(true) }
@@ -296,6 +297,35 @@ struct VoiceControllerTests {
         #expect(r.brain.calls.last?.method == "chat.send")
         #expect(r.brain.calls.last?.params == #"{"origin":"wake","text":"is 91 prime"}"#)
         #expect(r.voice.state == .idle)
+    }
+
+    @Test func aQuestionFromOrionIsAnsweredWithoutTheWakePhrase() async {
+        let r = await Rig(withWake: true)
+        await r.voice.handleWake(.command("Hey Orion, play something"), endedAt: .now)
+        r.chat.handle(.chatDelta(requestId: "r1", text: "Jazz or rock?"))
+        r.chat.handle(.chatDone(requestId: "r1", droppedSentences: 0))
+        await settle { r.out.log.contains("play") }
+        #expect(r.wake?.state == .listening)
+        r.out.release()
+        await settle { r.voice.state == .wakeListening }
+        #expect(r.voice.state == .wakeListening && r.wake?.state == .awaitingQuestion)
+    }
+
+    @Test func aPlainReplyDoesNotKeepListening() async {
+        let r = await Rig(withWake: true)
+        await r.voice.handleWake(.command("Hey Orion, pause"), endedAt: .now)
+        r.chat.handle(.chatDelta(requestId: "r1", text: "Paused."))
+        r.chat.handle(.chatDone(requestId: "r1", droppedSentences: 0))
+        await settle { r.out.log.contains("play") }
+        r.out.release()
+        await settle { !r.speaker.isSpeaking }
+        #expect(r.voice.state == .idle && r.wake?.state == .listening)
+    }
+
+    @Test func aYesStandsForTheRequestBeforeIt() {
+        #expect(OwnerWords.latest(["quit Spotify", "Yes.", "Yes, quit it."]) == "quit Spotify")
+        #expect(OwnerWords.latest(["quit Spotify", "yes but wait"]) == "yes but wait")
+        #expect(OwnerWords.latest(["Yes."]) == "Yes.")
     }
 
     @Test func bareWakeTimeoutIsSilent() async {

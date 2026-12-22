@@ -41,7 +41,9 @@ private final class WLSTT: SpeechToText {
     var text = ""
     var gate: CheckedContinuation<Void, Never>?
     var hold = false
+    private(set) var lengths: [Int] = []
     func transcribe(_ samples16k: [Float]) async throws -> String {
+        lengths.append(samples16k.count)
         if hold { await withCheckedContinuation { gate = $0 } }
         return text
     }
@@ -92,8 +94,8 @@ private final class WLRig {
     func on() async { await listener.setEnabled(true); await settle() }
     func say(_ text: String) async {
         stt.text = text
-        vad.script = [.speechStart, nil, .speechEnd]
-        for _ in 0..<3 { mic.yield() }
+        vad.script = [.speechStart, nil, .speechEnd, nil]
+        for _ in 0..<4 { mic.yield() }
         await settle()
     }
     func fireSleeper() async { sleeper?.resume(); sleeper = nil; await settle() }
@@ -164,7 +166,7 @@ struct WakeListenerTests {
         let r = WLRig()
         await r.on()
         await r.say("Hey Orion")
-        r.t = r.t + .seconds(9)
+        r.t = r.t + .seconds(11)
         await r.say("and then the detective opened the door")
         #expect(r.events == [.bare, .questionTimedOut] && r.listener.state == .listening)
         await r.say("Hey Orion what time is it")
@@ -250,5 +252,82 @@ struct WakeListenerTests {
         await r.on()
         #expect(r.listener.state == .paused && r.listener.note == WakeListener.notReady)
         #expect(r.mic.starts == 0)
+    }
+
+    // MARK: - Listening on, and joining pauses
+
+    @Test func noiseDoesNotEndTheQuestionWindow() async {
+        let r = WLRig()
+        await r.on()
+        await r.say("Hey Orion")
+        await r.say("")
+        await r.say("Um.")
+        #expect(r.events == [.bare] && r.listener.state == .awaitingQuestion)
+        await r.say("open Spotify")
+        #expect(r.events == [.bare, .question("open Spotify")])
+    }
+
+    @Test func heyOrionTwiceKeepsWaiting() async {
+        let r = WLRig()
+        await r.on()
+        await r.say("Hey Orion")
+        await r.say("Hey Orion.")
+        #expect(r.events == [.bare, .bare] && r.listener.state == .awaitingQuestion)
+    }
+
+    @Test func anAnswerNeedsNoWakePhrase() async {
+        let r = WLRig()
+        await r.on()
+        #expect(r.listener.listenForAnswer())
+        await r.say("the second one")
+        #expect(r.events == [.question("the second one")])
+        await r.say("and then she left")
+        #expect(r.events.count == 1 && r.listener.state == .listening)
+    }
+
+    @Test func aShortPauseDoesNotSplitTheRequest() async {
+        let r = WLRig()
+        await r.on()
+        r.stt.text = "Hey Orion, open Chrome and"
+        r.vad.script = [.speechStart, .speechEnd, nil, nil]
+        for _ in 0..<4 { r.mic.yield() }
+        await r.settle()
+        #expect(r.events.isEmpty)  // sounds unfinished: still waiting
+        await r.say("Hey Orion, open Chrome and go to YouTube")
+        #expect(r.events == [.command("Hey Orion, open Chrome and go to YouTube")])
+        #expect(r.stt.lengths.last == 7 * 4096)  // both halves and the pause, nothing twice
+    }
+
+    @Test func anUnfinishedRequestIsSentAfterALongerSilence() async {
+        let r = WLRig()
+        await r.on()
+        await r.say("Hey Orion, open Chrome and")
+        #expect(r.events.isEmpty)
+        for _ in 0..<3 { r.mic.yield() }
+        await r.settle()
+        #expect(r.events == [.command("Hey Orion, open Chrome and")])
+    }
+
+    @Test func theNameIsHeardWhileStillTalking() async {
+        let r = WLRig()
+        await r.on()
+        r.stt.text = "Hey Orion, what"
+        r.vad.script = [.speechStart]
+        for _ in 0..<4 { r.mic.yield() }
+        await r.settle()
+        #expect(r.events == [.heard])
+        for _ in 0..<2 { r.mic.yield() }
+        await r.settle()
+        #expect(r.events == [.heard])  // once per sentence
+    }
+
+    @Test func otherTalkIsNotHeardEarly() async {
+        let r = WLRig()
+        await r.on()
+        r.stt.text = "Ryan said that Orion"
+        r.vad.script = [.speechStart]
+        for _ in 0..<6 { r.mic.yield() }
+        await r.settle()
+        #expect(r.events.isEmpty)
     }
 }

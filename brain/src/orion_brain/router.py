@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .sessions import Msg
 from .tools.summaries import _dur
@@ -14,8 +14,12 @@ _ONES = {w: i for i, w in enumerate(
 _TENS = {"thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "ninety": 90, "hundred": 100}
 _NUM = r"(\d{1,6}|" + "|".join([*_ONES, *_TENS]) + r"|a hundred|one hundred)"
 _UNIT = r"(seconds?|secs?|minutes?|mins?|hours?|hrs?)"
-_WAKE = re.compile(r"^(?:hey|ok|okay|hi|hello|yo)\s+orion\s*[,.!]?\s*", re.I)
-_LEAD = re.compile(r"^(?:please[,\s]+|(?:can|could|would|will) you\s+)", re.I)
+_WAKE = re.compile(r"^(?:(?:um|uh|oh|so|well|hey|ok|okay|hi|hello|yo|excuse me|there)[\s,.!]+){0,4}orion\b[\s,.!]*", re.I)
+_WAKE_END = re.compile(r",\s*orion$", re.I)
+_LEAD = re.compile(r"^(?:(?:please|um|uh|okay|ok|so|now|and|then|just)[,\s]+|(?:can|could|would|will) you\s+)", re.I)
+_STUTTER = re.compile(r"^(\w+)(?:[\s,]+\1\b)+", re.I)  # "quit quit Spotify"
+_SPLIT = re.compile(r"[,.;]?\s+(?:and then|and|then)\s+|\s*[,;]\s*", re.I)
+MAX_STEPS = 4
 _TAIL = re.compile(r"(?:[,\s]+please|\s+for me|\s+on (?:my|this|the) (?:mac|computer|laptop))$", re.I)
 # Sites worth an instant "open YouTube". Each one passes the policy because its own name is the host's main label.
 _SITES = {n.lower(): (n, u) for n, u in {
@@ -29,8 +33,10 @@ _SITE = r"(?P<site>" + "|".join(_SITES) + r")(?: website| site)?"
 _BROWSER = r"(?:google )?chrome|safari|firefox|arc|brave|microsoft edge|edge"
 _WHERE = rf"(?: (?:in|on) (?:a new (?:tab|window)|(?:my |the )?browser|{_BROWSER}))*"
 _OPEN_SITE = re.compile(rf"(?:open(?: up)?|go to|pull up|visit) {_SITE}{_WHERE}", re.I)
-_BROWSER_THEN_SITE = re.compile(
-    rf"(?:open|launch|go to) (?P<app>{_BROWSER})(?: for me)?,? (?:and )?(?:then )?(?:open(?: up)?|go to|pull up|visit) {_SITE}{_WHERE}", re.I)
+_SITE_IN_NEW_TAB = re.compile(rf"(?:in|on) a new (?:tab|window),? (?:open(?: up)?|go to|pull up|visit) {_SITE}", re.I)
+_GO_TO_BROWSER = re.compile(rf"go to (?P<app>{_BROWSER})", re.I)
+# Only a lead-in to a site: opening a URL makes the tab.
+_NEW_TAB = re.compile(rf"open (?:up )?a new (?:tab|window)(?: (?:in|on) (?:{_BROWSER}))?", re.I)
 _YES = re.compile(r"(?:yes|yeah|yep|yup|sure|ok|okay|do it|go ahead|please do)"
                   r"(?:[,\s]+(?:please|do it|go ahead|(?P<verb>quit|close|open|play|pause) (?:it|that)))?", re.I)
 _OFFER = re.compile(r"(?:want me to|do you want me to|should i|shall i|would you like me to)\b[^?]*\?\s*$", re.I)
@@ -65,7 +71,8 @@ def _num(word: str) -> int | None:
 def _clean(text: str) -> str:
     t = text.strip()
     t = _WAKE.sub("", t, count=1)
-    t = t.strip().rstrip(".!?,; ").strip()
+    t = _WAKE_END.sub("", t.strip().rstrip(".!?,; ")).strip()
+    t = _STUTTER.sub(r"\1", t)
     for rx in (_LEAD, _TAIL):
         while (cut := rx.sub("", t, count=1)) != t:
             t = cut.strip()
@@ -119,7 +126,31 @@ def confirmed(text: str, history: list[Msg]) -> tuple[Fast, str] | None:
 
 
 def route(text: str) -> Fast | None:
+    """The whole request as an instant command, or as up to four of them ("unpause Spotify and then open
+    Chrome"). One part that is not exact sends the whole request to the model."""
     t = _clean(text)
+    if (one := _single(t)) is not None:
+        return one
+    parts = [_clean(p) for p in _SPLIT.split(t) if p.strip()]
+    if not 2 <= len(parts) <= MAX_STEPS + 1:
+        return None
+    steps: list[Fast] = []
+    for i, p in enumerate(parts):
+        step = _single(p)
+        if step is None:
+            if _NEW_TAB.fullmatch(p) and i + 1 < len(parts) and (nxt := _single(parts[i + 1])) and nxt.tool == "open_url":
+                continue
+            return None
+        steps.append(step)
+    if len(steps) > MAX_STEPS:
+        return None
+    chain: Fast | None = None
+    for step in reversed(steps):
+        chain = replace(step, after=chain)
+    return chain
+
+
+def _single(t: str) -> Fast | None:
     low = t.lower()
     if not t or len(t) > 120:
         return None
@@ -144,8 +175,9 @@ def route(text: str) -> Fast | None:
                     "I couldn't change the volume.")
 
     media = {"pause": ("pause", "Paused."), "play": ("play", "Playing."), "resume": ("play", "Playing."),
+             "unpause": ("play", "Playing."),
              "next": ("next", "Next."), "skip": ("next", "Next."), "previous": ("previous", "Previous.")}
-    m = re.fullmatch(r"(pause|play|resume|next|skip|previous)(?: (?:the |my )?(?:music|song|track|spotify))?", low)
+    m = re.fullmatch(r"(pause|play|resume|unpause|next|skip|previous)(?: (?:the |my |this )?(?:music|song|track|spotify))?(?: (?:in|on) spotify)?", low)
     if m:
         action, ok = media[m.group(1)]
         return Fast("media", {"action": action}, ok, "I couldn't do that.")
@@ -157,11 +189,11 @@ def route(text: str) -> Fast | None:
     if low in ("how long is left", "how much time is left", "how long is left on the timer"):
         return Fast("list_timers", {}, "{left}", "I couldn't check the timers.")
 
-    m = _BROWSER_THEN_SITE.fullmatch(t)
+    m = _GO_TO_BROWSER.fullmatch(t)
     if m:
         name = m.group("app")
-        return Fast("open_app", {"name": name}, f"Opening {name}.", f"I couldn't open {name}.", after=_site(m.group("site")))
-    m = _OPEN_SITE.fullmatch(t)
+        return Fast("open_app", {"name": name}, f"Opening {name}.", f"I couldn't open {name}.")
+    m = _OPEN_SITE.fullmatch(t) or _SITE_IN_NEW_TAB.fullmatch(t)
     if m:
         return _site(m.group("site"))
 

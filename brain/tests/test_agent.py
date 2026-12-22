@@ -283,13 +283,40 @@ async def test_t0_failure_reply(make):
     assert app.text() == "I couldn't open Safari."
 
 
-async def test_t0_after_taint_asks(make):
-    svc, app, conn = make(FakeOllama())
-    sid = svc._sessions.current()
-    svc._sessions.taint(sid)
-    await run(svc, "volume 30")
+async def test_exact_command_after_taint_runs(make):
+    # a rule built it from the owner's words; no model, so nothing the session read can have shaped it
+    svc, app, _ = make(FakeOllama())
+    svc._sessions.taint(svc._sessions.current())
+    await run(svc, "quit Spotify")
     r = app.of("action.run")[0]
-    assert r["tier"] == "confirm" and r["reason"] == "tainted"
+    assert (r["tier"], r["reason"], r["tainted"]) == ("auto", "named", False)
+    assert svc._sessions.is_tainted(svc._sessions.current())  # the model's own actions still ask
+
+
+async def test_model_action_after_taint_still_asks(make):
+    svc, app, _ = make(FakeOllama(tool_replies=[[ToolCall("quit_app", {"name": "Spotify"})]], replies=[["Ok."]]))
+    svc._sessions.taint(svc._sessions.current())
+    await run(svc, "I'm finished, so quit Spotify already")
+    r = app.of("action.run")[0]
+    assert (r["tier"], r["reason"], r["tainted"]) == ("confirm", "tainted", True)
+
+
+async def test_yes_after_taint_still_asks(make):
+    svc, app, _ = make(FakeOllama())
+    sid = svc._sessions.current()
+    svc._sessions.add(sid, "user", "quit Spotify")
+    svc._sessions.add(sid, "assistant", "Want me to quit it?")
+    svc._sessions.taint(sid)
+    await run(svc, "Yes.")
+    assert app.of("action.run")[0]["tier"] == "confirm"
+
+
+async def test_each_step_of_a_request_is_said(make):
+    svc, app, _ = make(FakeOllama())
+    await run(svc, "Unpause Spotify and then go to Google Chrome, open a new tab and go to YouTube.")
+    assert [r["tool"] for r in app.of("action.run")] == ["media", "open_app", "open_url"]
+    assert {r["tier"] for r in app.of("action.run")} == {"auto"}
+    assert app.text() == "Playing. Opening YouTube."
 
 
 @pytest.mark.parametrize("result,expect", [

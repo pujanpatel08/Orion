@@ -3,7 +3,8 @@ import Observation
 
 enum WakePause: String, Hashable { case pushToTalk, asleep, screenOff, locked, bluetoothInput, micDenied }
 enum WakeState: Equatable { case off, paused, starting, listening, awaitingQuestion }
-enum WakeEvent: Equatable { case command(String), bare, question(String), questionTimedOut }
+/// `heard`: Orion's name was said and the speaker is still talking; only a hint to open the popup.
+enum WakeEvent: Equatable { case heard, command(String), bare, question(String), questionTimedOut }
 
 /// Listens on the mic stream for "Hey Orion". Non-wake speech is counted and dropped: its text is
 /// never stored, logged, shown or sent.
@@ -33,10 +34,21 @@ final class WakeListener {
     /// A question must START by this instant; speech that starts later is never sent as a question.
     @ObservationIgnored private var questionDeadline: ContinuousClock.Instant?
     @ObservationIgnored private var lastSpokeAt: ContinuousClock.Instant?
-    @ObservationIgnored private var deafUntil: ContinuousClock.Instant?
     @ObservationIgnored private var warming = false
-    /// Finished segments whose transcript has not been handled yet.
-    @ObservationIgnored private var pendingSegments = 0
+    /// What was just said, until enough silence shows the speaker is done.
+    private struct Held {
+        let audio: [Float]
+        let startedAt: ContinuousClock.Instant
+        let endOfSpeech: ContinuousClock.Instant
+        var gap: [[Float]] = []
+        var quiet = 0
+        var verdict: Verdict?
+    }
+    /// `text` is nil for speech that was not for Orion. `quiet`: silent chunks to wait for.
+    private struct Verdict { let text: String?; let quiet: Int }
+    @ObservationIgnored private var held: Held?
+    @ObservationIgnored private var heldToken = 0
+    @ObservationIgnored private var heardSegment = 0
     /// The last segment's transcription; the next one waits for it.
     @ObservationIgnored private var lastTranscription: Task<Void, Never>?
 
@@ -93,8 +105,13 @@ final class WakeListener {
         apply()
     }
 
-    func deafen(for d: Duration) {
-        deafUntil = now() + d
+    /// Orion just asked something: the next speech is the answer, with no "Hey Orion" needed.
+    /// Returns whether it is listening for it.
+    func listenForAnswer() -> Bool {
+        guard state == .listening else { return false }
+        state = .awaitingQuestion
+        startQuestionTimer()
+        return true
     }
 
     func cancelQuestion() {
@@ -130,6 +147,7 @@ final class WakeListener {
                     self.questionDeadline = nil
                     self.buffer.reset()
                     self.collector.reset()
+                    self.held = nil
                     self.models.vad?.reset()
                     self.note = VoiceController.micFailed
                     self.state = .paused
@@ -144,6 +162,7 @@ final class WakeListener {
             consumer = nil
             buffer.reset()
             collector.reset()
+            held = nil
             models.vad?.reset()
             generation += 1
             timerToken += 1
@@ -157,39 +176,91 @@ final class WakeListener {
             guard !Task.isCancelled, let vad = models.vad else { return }
             let t = now()
             if isSpeaking() { lastSpokeAt = t }
-            let deaf = isSpeaking()
-                || lastSpokeAt.map { t < $0 + WakeTuning.speechTail } == true
-                || deafUntil.map { t < $0 } == true
+            let deaf = isSpeaking() || lastSpokeAt.map { t < $0 + WakeTuning.speechTail } == true
             if deaf {
                 vad.reset()
                 collector.reset()
+                // Nothing more can join what was already said, so it is not waited on.
+                held?.quiet = WakeTuning.unfinishedHold
+                commitIfReady()
                 continue
             }
             let event = try? await vad.process(chunk)
             guard !Task.isCancelled else { return }
             if let segment = collector.add(chunk, event: event) {
-                let endOfSpeech = now() - .seconds(WakeTuning.minSilence)
-                transcribe(segment, endOfSpeech: endOfSpeech)
+                hold(segment)
+            } else if collector.inSegment {
+                checkForName()
+            } else if held != nil {
+                held?.gap.append(chunk)
+                held?.quiet += 1
+                commitIfReady()
             }
         }
     }
 
-    private func transcribe(_ segment: [Float], endOfSpeech: ContinuousClock.Instant) {
+    /// Speech paused. It is transcribed at once, and acted on only after a short silence: speech that
+    /// starts again first is joined on, so "open Chrome and... go to YouTube" stays one request.
+    private func hold(_ segment: [Float]) {
         guard let stt = models.stt else { return }
-        let gen = generation
-        // One segment at a time, in order: a question must not overtake the "Hey Orion" before it.
-        // Only a Void task is kept; the text stays a local and is never stored.
+        let end = now() - .seconds(WakeTuning.minSilence)
+        var audio = segment
+        var startedAt = end - .seconds(Double(segment.count) / 16_000)
+        if let h = held {
+            // The new segment already carries the last quiet chunk as its pre-roll.
+            audio = h.audio + h.gap.dropLast(WakeTuning.preRollChunks).flatMap { $0 } + segment
+            startedAt = h.startedAt
+        }
+        heldToken += 1
+        let token = heldToken, gen = generation
+        held = Held(audio: audio, startedAt: startedAt, endOfSpeech: end)
         let previous = lastTranscription
-        pendingSegments += 1
         lastTranscription = Task { [weak self] in
             await previous?.value
-            let text = try? await stt.transcribe(segment)
-            guard let self else { return }
-            self.pendingSegments -= 1
-            let startedAt = endOfSpeech - .seconds(Double(segment.count) / 16_000)
-            guard gen == self.generation, let text, let event = self.handle(text, startedAt: startedAt) else { return }
-            // Not awaited here, so a slow reply never holds up the next segment.
-            Task { await self.onWake?(event, endOfSpeech) }
+            guard let self, gen == self.generation, token == self.heldToken else { return }
+            let text = (try? await stt.transcribe(audio)) ?? ""
+            guard gen == self.generation, token == self.heldToken, self.held != nil else { return }
+            self.held?.verdict = self.verdict(text, full: audio.count >= WakeTuning.maxSegmentSamples)
+            self.commitIfReady()
+        }
+    }
+
+    private func verdict(_ text: String, full: Bool) -> Verdict {
+        if state == .listening {
+            switch WakeRule.match(text) {
+            // Not for Orion: the text is dropped here, never kept.
+            case .none: return Verdict(text: nil, quiet: full ? 0 : WakeTuning.finishedHold)
+            case .bare: return Verdict(text: text, quiet: 0)
+            case .command: break
+            }
+        }
+        let quiet = WakeRule.soundsUnfinished(text) ? WakeTuning.unfinishedHold : WakeTuning.finishedHold
+        return Verdict(text: text, quiet: full ? 0 : quiet)
+    }
+
+    private func commitIfReady() {
+        guard let h = held, let v = h.verdict, !collector.inSegment, h.quiet >= v.quiet else { return }
+        held = nil
+        guard let text = v.text else { discardedSegments += 1; return }
+        guard let event = handle(text, startedAt: h.startedAt) else { return }
+        // Not awaited here, so a slow reply never holds up the next segment.
+        Task { await onWake?(event, h.endOfSpeech) }
+    }
+
+    /// While someone is still talking: has Orion's name been said yet? Lets the popup open mid-sentence.
+    private func checkForName() {
+        guard state == .listening, held == nil, let stt = models.stt,
+              WakeTuning.nameCheckChunks.contains(collector.current.count / WakeTuning.chunk) else { return }
+        let audio = collector.current, gen = generation, segment = collector.segmentId
+        let previous = lastTranscription
+        lastTranscription = Task { [weak self] in
+            await previous?.value
+            guard let self, self.heardSegment != segment, self.collector.segmentId == segment, self.collector.inSegment else { return }
+            let text = (try? await stt.transcribe(audio)) ?? ""
+            guard gen == self.generation, self.state == .listening, self.collector.inSegment,
+                  self.collector.segmentId == segment, WakeRule.namedEarly(text) else { return }
+            self.heardSegment = segment
+            Task { await self.onWake?(.heard, self.now()) }
         }
     }
 
@@ -221,11 +292,17 @@ final class WakeListener {
                 return .command(c)
             }
         case .awaitingQuestion:
+            // A cough or an "um" is not the question: keep listening.
+            if WakeRule.isNoise(text) { return nil }
+            // "Hey Orion" again: still waiting for the question, with a fresh window.
+            if case .bare = WakeRule.match(text) {
+                startQuestionTimer()
+                return .bare
+            }
             timerToken += 1
             questionDeadline = nil
-            let c = TranscriptCleanup.clean(text)
             state = .listening
-            return c.isEmpty ? .questionTimedOut : .question(c)
+            return .question(TranscriptCleanup.clean(text))
         default:
             return nil
         }
@@ -243,7 +320,7 @@ final class WakeListener {
             // Bounded: a segment is capped at 10 s, so this never waits past the cap plus slack.
             let giveUp = deadline + .seconds(Double(WakeTuning.maxSegmentSamples) / 16_000 + 5)
             while token == self.timerToken, self.state == .awaitingQuestion, self.now() < giveUp,
-                  self.collector.inSegment || self.pendingSegments > 0 {
+                  self.collector.inSegment || self.held != nil {
                 await self.sleep(.milliseconds(100))
             }
             guard token == self.timerToken, self.state == .awaitingQuestion else { return }

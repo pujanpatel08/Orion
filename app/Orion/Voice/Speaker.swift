@@ -13,6 +13,9 @@ final class Speaker {
     var voice: String
     private(set) var isSpeaking = false
 
+    /// Everything queued was spoken to the end (not called after `stop()`).
+    @ObservationIgnored var onFinished: (() -> Void)?
+
     @ObservationIgnored private let tts: any TextToSpeech
     @ObservationIgnored private let output: any AudioOutput
     /// Bumped by `stop()`; work from an older generation is discarded.
@@ -69,6 +72,7 @@ final class Speaker {
             guard let self, gen == self.generation else { return }
             self.runner = nil
             self.isSpeaking = false
+            self.onFinished?()
         }
     }
 }

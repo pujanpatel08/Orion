@@ -27,6 +27,13 @@ def tool_args(text):
     ("Play Spotify.", ("media", {"action": "play"})),
     ("pause spotify", ("media", {"action": "pause"})),
     ("play taylor swift on spotify", None),
+    ("Hey Orion, unpause my music in Spotify.", ("media", {"action": "play"})),
+    ("Hey Orion, quit quit Spotify.", ("quit_app", {"name": "Spotify"})),
+    ("um, hey Orion, open Spotify", ("open_app", {"name": "Spotify"})),
+    ("pause the music, Orion", ("media", {"action": "pause"})),
+    ("go to google chrome", ("open_app", {"name": "google chrome"})),
+    ("skip this song", ("media", {"action": "next"})),
+    ("open a new tab", None),
     ("Pause my music.", ("media", {"action": "pause"})),
     ("can you open Google Chrome for me?", ("open_app", {"name": "Google Chrome"})),
     ("Can you quit Spotify on my Mac?", ("quit_app", {"name": "Spotify"})),
@@ -112,3 +119,29 @@ def test_yes_runs_the_owners_own_earlier_command(text, history, expect):
     assert (got and got[0].tool) == expect
     if got:
         assert got[1] == QUIT  # the policy judges the owner's words, never the model's offer
+
+
+def _steps(f):
+    out = []
+    while f:
+        out.append((f.tool, *f.args.values()))
+        f = f.after
+    return out
+
+
+YT = ("open_url", "https://www.youtube.com")
+
+
+@pytest.mark.parametrize("text,steps", [
+    ("Unpause Spotify and then go to Google Chrome, open a new tab and go to YouTube.",
+     [("media", "play"), ("open_app", "Google Chrome"), YT]),
+    ("Open a new tab in Google Chrome and go to YouTube.", [YT]),
+    ("go to Google Chrome and in a new tab open YouTube", [("open_app", "Google Chrome"), YT]),
+    ("pause the music and set the volume to 20", [("media", "pause"), ("set_volume", 20)]),
+    ("open Spotify, then quit Safari", [("open_app", "Spotify"), ("quit_app", "Safari")]),
+    ("open Safari and tell me a joke", []),  # one part for the model sends it all there
+    ("open Safari and open a new tab", []),
+    ("open Notes, Mail, Safari, Music, Calendar and Photos", []),
+])
+def test_several_commands_in_one_request(text, steps):
+    assert _steps(route(text)) == steps

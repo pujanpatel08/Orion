@@ -110,9 +110,20 @@ final class VoiceController {
         await chat.submit(origin: .pushToTalk)
     }
 
+    /// Orion finished talking. If a wake reply ended by asking something, listen for the answer.
+    func replySpoken() {
+        guard state == .idle, store.origin == .wake, store.activeRequestId == nil, confirm?.pending == nil,
+              let last = store.turns.last, last.role == .assistant, last.state == .done,
+              last.text.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?"),
+              wake?.listenForAnswer() == true else { return }
+        state = .wakeListening
+    }
+
     /// A wake from the listener: "Hey Orion" with a command, a bare wake, or the question after one.
     func handleWake(_ e: WakeEvent, endedAt: ContinuousClock.Instant) async {
         switch e {
+        case .heard:
+            showPopup()
         case .bare:
             speaker.stop()
             chat.muteActiveReply()

@@ -186,7 +186,7 @@ _SPECS = [
        verbs=("volume", "louder", "quieter", "mute", "unmute", "up", "down", "turn", "lower", "raise"),
        undoable=True),
     _t("media", "Control Spotify or Music playback: play, pause, next, previous, or now_playing (tells what song is playing right now).", Media, True,
-       verbs=("play", "pause", "next", "skip", "previous", "resume")),
+       verbs=("play", "pause", "next", "skip", "previous", "resume", "unpause")),
     _t("set_timer", "Start a timer for a number of seconds, with an optional label.", SetTimer, True,
        verbs=("timer", "countdown"), undoable=True),
     _t("list_timers", "List the running timers.", ListTimers, False),

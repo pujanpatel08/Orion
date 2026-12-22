@@ -28,6 +28,9 @@ nonisolated struct ChunkBuffer {
 nonisolated struct SegmentCollector {
     private var preRoll: [[Float]] = []
     private var segment: [Float] = []
+    /// The speech collected so far, while in a segment.
+    var current: [Float] { inSegment ? segment : [] }
+    private(set) var segmentId = 0
     private var skipping = false
     private(set) var inSegment = false
 
@@ -45,6 +48,7 @@ nonisolated struct SegmentCollector {
             segment = preRoll.flatMap { $0 }
             preRoll.removeAll()
             inSegment = true
+            segmentId += 1
             segment.append(contentsOf: chunk)
         } else {
             segment.append(contentsOf: chunk)

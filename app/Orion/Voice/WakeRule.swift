@@ -38,6 +38,27 @@ nonisolated enum WakeRule {
         return atEnd.firstMatch(in: transcript, range: range) != nil ? command(transcript) : .none
     }
 
+    private static let greetedName = try! NSRegularExpression(
+        pattern: #"^\s*(?:"# + filler + #"[\s,.!]*)?"# + greet + #"[\s,.!]+"# + name + end, options: [.caseInsensitive])
+    private static let unfinished = try! NSRegularExpression(
+        pattern: #"(?:,|\b(?:and|then|to|the|a|an|my|in|on|at|for|with|of|or|but|so|um|uh))[\s.!?…]*$"#, options: [.caseInsensitive])
+    private static let noise: Set<String> = ["um", "uh", "oh", "hm", "hmm", "mm", "mhm", "mmhmm", "ah", "er", "so", "well"]
+
+    private static func found(_ rx: NSRegularExpression, _ s: String) -> Bool {
+        rx.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
+    }
+
+    /// For speech still going on: a greeting and the name at the start, nothing looser.
+    static func namedEarly(_ s: String) -> Bool { found(greetedName, s) }
+
+    /// Ends the way a sentence that goes on does ("open Chrome and").
+    static func soundsUnfinished(_ s: String) -> Bool { found(unfinished, s) }
+
+    /// Nothing but fillers, or nothing at all.
+    static func isNoise(_ s: String) -> Bool {
+        s.lowercased().split { !$0.isLetter && !$0.isNumber }.allSatisfy { noise.contains(String($0)) }
+    }
+
     private static func command(_ transcript: String) -> WakeMatch {
         let cleaned = TranscriptCleanup.clean(transcript)
         return cleaned.isEmpty ? .bare : .command(cleaned)
@@ -47,12 +68,18 @@ nonisolated enum WakeRule {
 /// Every wake-listening tuning constant, in one place.
 nonisolated enum WakeTuning {
     static let vadThreshold: Float = 0.7
-    static let minSilence: TimeInterval = 0.5
+    /// The first pause that starts a transcription. One 256 ms chunk is the shortest there is.
+    static let minSilence: TimeInterval = 0.25
+    /// Silent chunks after that pause before acting: about 0.5 s of silence in all, or 1.3 s when
+    /// the words sound unfinished.
+    static let finishedHold = 1
+    static let unfinishedHold = 4
+    /// Speech lengths, in chunks, at which to look for the name while the owner is still talking.
+    static let nameCheckChunks: Set<Int> = [4, 6]
     static let speechPadding: TimeInterval = 0.1
     static let preRollChunks = 1
     static let maxSegmentSamples = 160_000
-    static let questionWindow: Duration = .seconds(6)
+    static let questionWindow: Duration = .seconds(8)
     static let speechTail: Duration = .milliseconds(500)
-    static let chimeDeafen: Duration = .milliseconds(400)
     static let chunk = 4096
 }

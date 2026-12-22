@@ -54,10 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                   speakSetting: { SpeakReplies.current() }, confirm: confirm)
         let voice = VoiceController(mic: mic, models: voiceModels, speaker: speaker, store: store, chat: chat,
                                    latency: latency, wake: wake, showPopup: { [weak self] in
-                                       // A wake opens the popup with the chime; the listener ignores the chime itself.
                                        self?.popup?.showForWake()
-                                       wake.deafen(for: WakeTuning.chimeDeafen)
                                    }, confirm: confirm)
+        speaker.onFinished = { voice.replySpoken() }
         wake.onWake = { await voice.handleWake($0, endedAt: $1) }
         controller.chatHandler = { chat.handle($0) }
         controller.connectionLostHandlers.append { store.connectionLost(at: .now); confirm.cancelAll() }
@@ -116,7 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let executor = Executor(
             brain: client, runners: runners, confirm: confirm, audit: audit, undo: undo,
             activeTurn: { [weak store] in
-                guard let store, let text = store.turns.last(where: { $0.role == .user })?.text else { return nil }
+                guard let store, let text = OwnerWords.request(store.turns) else { return nil }
                 return (text, store.origin)
             },
             paused: { UserDefaults.standard.bool(forKey: Hands.pausedKey) },
