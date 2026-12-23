@@ -52,6 +52,17 @@ def private_terms(facts: Iterable, categories: tuple[str, ...] | None = ("identi
     return frozenset(out)
 
 
+def own_words(query: str, owner_text: str) -> str | None:
+    """A query holding nothing but words the owner just said, so nothing Orion read can be in it. The model's own when
+    it added none; the owner's sentence when the model only reworded it (most of its words are theirs); else None."""
+    asked, said = (set(re.findall(r"\w+", unicodedata.normalize("NFKC", s).casefold())) for s in (query, owner_text))
+    if not asked:
+        return None
+    if asked <= said:
+        return query
+    return owner_text if len(asked & said) * 2 > len(asked) and len(owner_text) <= 200 else None
+
+
 def is_personal(query: str, terms: frozenset[str], known: frozenset[str] = frozenset(), owner_text: str = "") -> bool:
     """`terms` always ask. `known` (any other name in the profile) asks when the model added it and the owner didn't say it."""
     words, said = ({plain for _, plain in _words(s)} for s in (query, owner_text))

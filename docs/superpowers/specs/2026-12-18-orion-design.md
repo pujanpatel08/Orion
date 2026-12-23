@@ -261,7 +261,7 @@ Four reviewers (macOS app, Python brain, on-device voice, security and privacy) 
 10. **Wake targets (M2):** at most one false wake a day and at least 9 of 10 wake phrases caught, measured on the owner's own recordings. Recording that tuning set and keeping wake audio are opt-in, kept 30 days, and deletable.
 11. **Latency:** 1.0 s is a pass/fail gate for push-to-talk and a goal for hands-free turns.
 12. **Claude Code handoff (T3):** Orion never escalates to Claude on its own; it offers. Coding runs work in a git worktree of the named repo, may edit files and run tests, and never push. Orion shows the diff before anything merges. Claude Code's own web search is allowed for coding handoffs only.
-13. **Search after taint (M3):** once untrusted content has been read, a web search needs a confirmation that shows the exact query.
+13. **Search after taint (M3):** once untrusted content has been read, a web search needs a confirmation that shows the exact query. Changed by the owner on 2026-12-22: a search made only of words they just said doesn't ask.
 14. **The Playwright browser profile** stays signed out of every account.
 
 ## 15. Jarvis scope (owner, 2026-12-19)

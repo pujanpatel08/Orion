@@ -16,7 +16,7 @@ from .gate import ModelGate
 from .honesty import unbacked
 from .ollama import Delta, OllamaClient, OllamaError, ToolCall, ToolCalls
 from .persona.stream_filter import SentenceFilter
-from .privacy import is_personal
+from .privacy import is_personal, own_words
 from .prompt import CORRECTIVE_NOTE, PrefixHolder, build_messages
 from .quick import quick_answer
 from .router import _YES, ONE_TIME_ONLY, Fast, _clean, confirmed, route, wants_repeat
@@ -162,6 +162,11 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         first, heard = re.split(r"[,/]", place)[0].strip(), set(re.findall(r"\w+", said.lower()))
         words = re.findall(r"\w+", first.lower())
         call = ToolCall("weather", {"place": first} if words and heard.issuperset(words) else {})
+    # Owner's decision (2026-12-22): after reading outside text, a search made only of their own words doesn't ask.
+    if tainted and call.name in ("web_search", "look_up"):
+        if (query := own_words(str(call.arguments.get("query") or ""), _clean(said).strip(" .?!"))) is not None:
+            call = ToolCall(call.name, {**call.arguments, "query": query})
+            tainted = False
     d = decide(call.name, call.arguments, said, tainted, ctx.local)
     leaving = {"web_search": "query", "look_up": "query", "weather": "place"}.get(call.name)
     if d.tier == Tier.AUTO and leaving and is_personal(getattr(d.args, leaving), ctx.private_terms, ctx.known_terms, said):

@@ -210,6 +210,34 @@ async def test_a_personal_place_asks_first(make):
     assert [r["reason"] for r in app.of("action.run")] == ["personal", "personal"]
 
 
+OWN = "tell me who won the last super bowl"
+
+
+@pytest.mark.parametrize("query,tier,sent", [
+    ("last super bowl", "auto", "last super bowl"), ("Super Bowl", "auto", "Super Bowl"),
+    # reworded: the owner's sentence goes out, never the added word
+    ("last super bowl winner", "auto", OWN), ("super bowl 4821", "auto", OWN), ("super bowl Dentist", "auto", OWN),
+    ("Dentist 4821 bowl", "confirm", "Dentist 4821 bowl"), ("NFL champions", "confirm", "NFL champions"), ("won maya", "confirm", "won maya"),
+])
+async def test_after_reading_only_the_owners_own_words_skip_the_card(make, query, tier, sent):
+    fake = FakeOllama(tool_replies=[[tc("look_up", query=query)]], replies=[["I couldn't find it."]])
+    svc, app, _ = make(fake, FakeApp(results=[{"ok": True, "result": {"events": [{"title": "Dentist 4821", "start": "2026-12-16T18:00:00-05:00"}]}}]),
+                       private_terms=lambda: frozenset({"maya"}))
+    await run(svc, "what's on my calendar today")
+    assert svc._sessions.is_tainted(svc._sessions.current())
+    await run(svc, OWN)
+    r = app.of("action.run")[-1]
+    assert (r["tool"], r["tier"], r["args"]["query"]) == ("look_up", tier, sent)
+
+
+async def test_own_words_do_not_unlock_other_actions(make):
+    fake = FakeOllama(tool_replies=[[ToolCall("open_app", {"name": "Notes"})]], replies=[["Okay."]])
+    svc, app, _ = make(fake, FakeApp(results=[{"ok": True, "result": {"events": [{"title": "X", "start": "2026-12-16T18:00:00-05:00"}]}}]))
+    await run(svc, "what's on my calendar today")
+    await run(svc, "could we maybe start working in Notes now")
+    assert app.of("action.run")[-1]["tier"] == "confirm"
+
+
 async def test_a_second_search_in_one_turn_puts_up_no_card(make):
     fake = FakeOllama(tool_replies=[[tc("look_up", query="super bowl")], [tc("look_up", query="super bowl winner")]], replies=[["I couldn't find it."]])
     svc, app, _ = make(fake, FakeApp(results=[{"ok": True, "result": {"headlines": [{"title": "Other"}]}}]))
