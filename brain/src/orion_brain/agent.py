@@ -153,7 +153,7 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         if not asked and not reading:
             log.info("tool call off the request: %s", call.name)
             return {"ok": False, "error": "The owner did not ask for that. If no other tool does what they asked, say you can't do it yet."}
-    if announce and call.name == "look_up":
+    if announce and (call.name == "look_up" or (call.name == "web_search" and st.looked_up and not verb_said(REGISTRY["web_search"], said))):
         if st.looked_up:  # a second try would only put up a card in the middle of the answer
             return {"ok": False, "error": "You already searched. Answer from those results, or say you couldn't find it."}
         st.looked_up = True
@@ -164,7 +164,7 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         call = ToolCall("weather", {"place": first} if words and heard.issuperset(words) else {})
     # Owner's decision (2026-12-22): after reading outside text, a search made only of their own words doesn't ask.
     if tainted and call.name in ("web_search", "look_up"):
-        if (query := own_words(str(call.arguments.get("query") or ""), _clean(said).strip(" .?!"))) is not None:
+        if (query := own_words(str(call.arguments.get("query") or ""), _clean(said), ctx.known_terms | ctx.private_terms)) is not None:
             call = ToolCall(call.name, {**call.arguments, "query": query})
             tainted = False
     d = decide(call.name, call.arguments, said, tainted, ctx.local)

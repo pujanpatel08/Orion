@@ -52,15 +52,31 @@ def private_terms(facts: Iterable, categories: tuple[str, ...] | None = ("identi
     return frozenset(out)
 
 
-def own_words(query: str, owner_text: str) -> str | None:
-    """A query holding nothing but words the owner just said, so nothing Orion read can be in it. The model's own when
-    it added none; the owner's sentence when the model only reworded it (most of its words are theirs); else None."""
-    asked, said = (set(re.findall(r"\w+", unicodedata.normalize("NFKC", s).casefold())) for s in (query, owner_text))
-    if not asked:
+def own_words(query: str, owner_text: str, known: frozenset[str] = frozenset()) -> str | None:
+    """The search the model asked for, rebuilt from the owner's sentence: only words both of them used, in the owner's
+    order and spelling, each once. Nothing the model wrote goes out, so nothing Orion read can hide in its punctuation,
+    order or repeats, and the rest of the sentence stays here. When the model reworded, the one clause holding those words
+    goes out whole ("who won the last super bowl", not "last super bowl"), unless it holds a `known` profile detail the
+    search didn't ask for. None when most of the model's words are its own."""
+    def tokens(t: str) -> list[str]:
+        return re.findall(r"\w+", unicodedata.normalize("NFKC", t).casefold())
+    asked, said = set(tokens(query)), set(tokens(owner_text))
+    if not asked or len(asked & said) * 2 <= len(asked):
         return None
-    if asked <= said:
-        return query
-    return owner_text if len(asked & said) * 2 > len(asked) and len(owner_text) <= 200 else None
+    if not asked <= said:
+        shared = asked & said
+        for clause in re.split(r"[,;:.!?]+(?:\s+|$)|\s+[-–—]+\s+", owner_text):
+            extra = {plain for w, plain in _words(clause) if w.casefold() not in asked}
+            if shared <= set(tokens(clause)) and len(clause.split()) <= 12 and not extra & known:
+                return " ".join(clause.split())
+    out: list[str] = []
+    seen: set[tuple[str, ...]] = set()
+    for chunk in owner_text.split():
+        key = tuple(tokens(chunk))
+        if key and key not in seen and asked.issuperset(key):
+            seen.add(key)
+            out.append(chunk.strip(".,;:?!\"'“”‘’()"))
+    return " ".join(out) or None
 
 
 def is_personal(query: str, terms: frozenset[str], known: frozenset[str] = frozenset(), owner_text: str = "") -> bool:

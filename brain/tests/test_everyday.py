@@ -9,7 +9,7 @@ from fakes import FakeOllama
 from orion_brain import reports
 from orion_brain.ollama import ToolCall
 from orion_brain.honesty import unbacked
-from orion_brain.privacy import is_personal, private_terms
+from orion_brain.privacy import is_personal, own_words, private_terms
 from orion_brain.quick import quick_answer
 from orion_brain.router import route
 from test_agent import FakeApp, make, run, tc  # noqa: F401
@@ -214,8 +214,8 @@ OWN = "tell me who won the last super bowl"
 
 
 @pytest.mark.parametrize("query,tier,sent", [
-    ("last super bowl", "auto", "last super bowl"), ("Super Bowl", "auto", "Super Bowl"),
-    # reworded: the owner's sentence goes out, never the added word
+    ("last super bowl", "auto", "last super bowl"), ("Super Bowl", "auto", "super bowl"),
+    # reworded: only the owner's words go out, never the added one
     ("last super bowl winner", "auto", OWN), ("super bowl 4821", "auto", OWN), ("super bowl Dentist", "auto", OWN),
     ("Dentist 4821 bowl", "confirm", "Dentist 4821 bowl"), ("NFL champions", "confirm", "NFL champions"), ("won maya", "confirm", "won maya"),
 ])
@@ -228,6 +228,20 @@ async def test_after_reading_only_the_owners_own_words_skip_the_card(make, query
     await run(svc, OWN)
     r = app.of("action.run")[-1]
     assert (r["tool"], r["tier"], r["args"]["query"]) == ("look_up", tier, sent)
+
+
+@pytest.mark.parametrize("query,sent", [
+    ("bowl super last", "last super bowl"), ("super super bowl bowl bowl", "super bowl"), ("super\u200b bowl \U0001F9B7..--..", "super bowl"),
+    ("super/bowl?x=1#a", None), ("", None), ("\U0001F9B7", None), ("dr. maya's", "Dr. Maya's"), ("c++ 3.5", "C++ 3.5"),
+])
+def test_a_search_is_rebuilt_from_the_owners_words(query, sent):
+    assert own_words(query, "My knee hurts, so who won the last super bowl, the C++ 3.5 one, with Dr. Maya's team?") in (sent, sent and sent.replace("Dr.", "Dr"))
+
+
+def test_the_rest_of_the_sentence_stays_here():
+    assert own_words("super bowl winner", "I'm at the clinic with a rash, who won the super bowl") == "who won the super bowl"
+    # a profile detail in the same clause is left out
+    assert own_words("super bowl winner", "who won the super bowl Maya watched", frozenset({"maya"})) == "super bowl"
 
 
 async def test_own_words_do_not_unlock_other_actions(make):
@@ -243,6 +257,13 @@ async def test_a_second_search_in_one_turn_puts_up_no_card(make):
     svc, app, _ = make(fake, FakeApp(results=[{"ok": True, "result": {"headlines": [{"title": "Other"}]}}]))
     await run(svc, "who took the last super bowl")
     assert [r["tier"] for r in app.of("action.run")] == ["auto"]
+
+
+async def test_no_browser_search_nobody_asked_for_after_a_lookup(make):
+    fake = FakeOllama(tool_replies=[[tc("look_up", query="super bowl")], [tc("web_search", query="super bowl")]], replies=[["I couldn't find it."]])
+    svc, app, _ = make(fake, FakeApp(results=[{"ok": True, "result": {"headlines": [{"title": "Other"}]}}]))
+    await run(svc, "who won the super bowl")
+    assert [r["tool"] for r in app.of("action.run")] == ["look_up"]
 
 
 async def test_misheard_wake_word_is_not_a_request(make):
