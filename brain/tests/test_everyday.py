@@ -287,7 +287,8 @@ def test_names_the_old_rule_missed(fact, name):
 
 @pytest.mark.parametrize("fact,query", [("José plays chess", "Jose address"), ("Jose plays chess", "José address"), ("İpek is a friend", "ipek address"),
                                         ("Ipek is a friend", "İPEK address"), ("Jose\u0301 cooks", "JOSE address"), ("Weiß is a cousin", "WEISS address"),
-                                        ("X\u0331imena cooks", "ximena address")])
+                                        ("X\u0331imena cooks", "ximena address"), ("Łukasz cooks", "Lukasz address"), ("Oyvind cooks", "Øyvind address"),
+                                        ("Işık cooks", "IŞIK address"), ("Işık cooks", "isik address"), ("Æsa cooks", "Aesa address")])
 def test_a_name_matches_however_it_is_written(fact, query):
     assert is_personal(query, private_terms([{"category": "person", "text": fact}]))
 

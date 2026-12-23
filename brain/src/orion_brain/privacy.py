@@ -13,11 +13,16 @@ _PATTERNS = re.compile("|".join([
 _WORD = re.compile(r"[^\W\d_]+")  # any alphabet
 
 
+# Latin letters Unicode does not take apart into a plain letter and a mark.
+_LETTERS = str.maketrans({"ł": "l", "ø": "o", "đ": "d", "ð": "d", "ħ": "h", "ı": "i", "ŧ": "t", "æ": "ae", "œ": "oe", "þ": "th",
+                          "ŋ": "n", "ĸ": "k", "ə": "e", "ɓ": "b", "ɗ": "d", "ƙ": "k"})
+
+
 def _words(text: str) -> list[tuple[str, str]]:
     """Each word as written and as compared (no case, no accents). Facts, queries and the owner's words all come
     through here, so a name can't be split or spelled one way in a fact and another in a search."""
     def plain(w: str) -> str:
-        return "".join(c for c in unicodedata.normalize("NFKD", w.casefold()) if not unicodedata.combining(c))
+        return "".join(c for c in unicodedata.normalize("NFKD", w.casefold()) if not unicodedata.combining(c)).translate(_LETTERS)
     # Marks that NFKC can't join to their letter would split the word, so they go first.
     joined = "".join(c for c in unicodedata.normalize("NFKC", text) if not unicodedata.combining(c))
     return [(w, plain(w)) for w in _WORD.findall(joined)]
