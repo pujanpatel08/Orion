@@ -76,6 +76,50 @@ class CloseTab(_Args):
     browser: Literal["chrome", "safari"] | None = None
 
 
+class Window(_Args):
+    action: Literal["minimize", "minimize_all", "hide", "maximize", "fullscreen", "left", "right", "center"]
+    app: str = Field(default="", max_length=60)
+
+
+class WebSearch(_Args):
+    query: str = Field(min_length=1, max_length=200)
+    site: Literal["google", "youtube", "maps", "directions", "spotify", "amazon", "wikipedia", "reddit", "github"] = "google"
+    play: bool = False
+
+
+class LookUp(_Args):
+    query: str = Field(default="", max_length=200)  # empty: the top headlines
+
+
+class Weather(_Args):
+    place: str = Field(default="", max_length=80)  # empty: where the Mac is
+
+
+class MacStatus(_Args):
+    pass
+
+
+class MacControl(_Args):
+    action: Literal["lock_screen", "sleep_display", "sleep_mac", "dark_mode", "light_mode", "screenshot", "brightness"]
+    level: int | None = Field(default=None, ge=0, le=100)
+    delta: int | None = Field(default=None, ge=-100, le=100)
+
+    @model_validator(mode="after")
+    def _brightness(self) -> "MacControl":
+        given = sum(v is not None for v in (self.level, self.delta))
+        if given != (1 if self.action == "brightness" else 0):
+            raise ValueError("brightness takes exactly one of level and delta, the others take none")
+        return self
+
+
+class RunShortcut(_Args):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class CreateNote(_Args):
+    text: str = Field(min_length=1, max_length=4000)
+
+
 class SetTimer(_Args):
     seconds: int = Field(ge=1, le=86400)
     label: str = Field(default="", max_length=60)
@@ -176,7 +220,7 @@ def _t(name, description, args, side_effect, *, taints=False, named=(), verbs=()
 
 _SPECS = [
     _t("open_app", "Open an app or bring a running app to the front.", OpenApp, True,
-       named=("name",), verbs=("open", "launch", "start", "switch", "go")),
+       named=("name",), verbs=("open", "launch", "start", "switch", "go", "pull", "bring", "restore", "unminimize")),
     _t("quit_app", "Quit an app politely (it may ask to save).", QuitApp, True,
        named=("name",), verbs=("quit", "close", "exit")),
     _t("open_url", "Open an http or https URL in the default browser.", OpenUrl, True,
@@ -190,10 +234,10 @@ _SPECS = [
     _t("reveal_file", "Show a file in Finder.", PathArg, True,
        named=("path",), verbs=("reveal", "show", "find", "open")),
     _t("set_volume", "Set the output volume (0-100), change it by a delta, or mute/unmute.", SetVolume, True,
-       verbs=("volume", "louder", "quieter", "mute", "unmute", "up", "down", "turn", "lower", "raise"),
+       verbs=("volume", "louder", "quieter", "mute", "unmute", "up", "down", "turn", "lower", "raise", "loud", "quiet"),
        undoable=True),
     _t("media", "Control Spotify or Music playback: play, pause, next, previous, or now_playing (tells what song is playing right now).", Media, True,
-       verbs=("play", "pause", "next", "skip", "previous", "resume", "unpause")),
+       verbs=("play", "pause", "next", "skip", "previous", "resume", "unpause", "put")),
     _t("set_timer", "Start a timer for a number of seconds, with an optional label.", SetTimer, True,
        verbs=("timer", "countdown"), undoable=True),
     _t("list_timers", "List the running timers.", ListTimers, False),
@@ -210,6 +254,21 @@ _SPECS = [
     _t("create_event", "Add a calendar event (no invitees).", CreateEvent, True,
        named=("title",), verbs=("add", "create", "schedule", "put", "book", "event", "meeting", "calendar"),
        undoable=True),
+    _t("window", "Minimize, hide, maximize, make full screen or place an app's window; minimize_all clears the desktop. app: empty for the app in front.",
+       Window, True, named=("app",),
+       verbs=("minimize", "minimise", "hide", "maximize", "maximise", "fullscreen", "full", "left", "right", "center", "clear", "desktop", "side", "next", "way")),
+    _t("web_search", "Open search results in the browser on a site. play: with youtube, play the top video.", WebSearch, True,
+       verbs=("search", "find", "look", "google", "youtube", "play", "watch", "show", "pull", "put", "video", "direction", "navigate", "take", "get", "map")),
+    _t("look_up", "Look up facts, people, news, scores or anything recent on the web and answer with it. query: empty for top headlines.",
+       LookUp, True, taints=True),
+    _t("weather", "Weather now and for the next 7 days. place: a city, empty for here.", Weather, True),
+    _t("mac_status", "Battery, free disk space and how the Mac is doing.", MacStatus, False),
+    _t("mac_control", "Lock the screen, sleep, dark or light mode, take a screenshot, or change screen brightness.", MacControl, True,
+       verbs=("lock", "sleep", "dark", "mode", "screenshot", "brightness", "brighter", "dimmer", "dim", "screen", "display", "bright")),
+    _t("run_shortcut", "Run one of the owner's Shortcuts by name.", RunShortcut, True,
+       named=("name",), verbs=("run", "start", "shortcut", "trigger", "activate", "scene", "light")),
+    _t("create_note", "Write a new note in the Notes app.", CreateNote, True,
+       named=("text",), verbs=("note", "write", "jot")),
     _t("undo_last", "Undo the newest undoable action of this session.", UndoLast, True,
        verbs=("undo",)),
 ]

@@ -21,7 +21,8 @@ import Security
         #expect(plist["com.apple.security.personal-information.calendars"] as? Bool == true)
         #expect(plist["com.apple.security.device.audio-input"] as? Bool == true)
         #expect(plist["com.apple.security.automation.apple-events"] as? Bool == true)
-        #expect(plist.count == 3)
+        #expect(plist["com.apple.security.personal-information.location"] as? Bool == true)
+        #expect(plist.count == 4)
     }
 
     @Test func signedHostCarriesTheCalendarsKeyWhenSigned() {

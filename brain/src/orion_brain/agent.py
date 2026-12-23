@@ -7,21 +7,25 @@ import logging
 import re
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from . import reports
 from .dates import fix
 from .gate import ModelGate
+from .honesty import unbacked
 from .ollama import Delta, OllamaClient, OllamaError, ToolCall, ToolCalls
 from .persona.stream_filter import SentenceFilter
+from .privacy import is_personal
 from .prompt import CORRECTIVE_NOTE, PrefixHolder, build_messages
-from .router import ONE_TIME_ONLY, Fast, confirmed, route, wants_repeat
+from .quick import quick_answer
+from .router import _YES, ONE_TIME_ONLY, Fast, _clean, confirmed, route, wants_repeat
 from .rpc import Notify
 from .sessions import SessionStore
 from .tools.bridge import ActionBridge
-from .tools.policy import decide
+from .tools.policy import Decision, decide, verb_said
 from .tools.registry import REGISTRY, Tier
-from .tools.summaries import done_reply, summary
+from .tools.summaries import done_reply, search_reply, summary, window_reply
 
 log = logging.getLogger("orion_brain.agent")
 
@@ -33,6 +37,15 @@ ON_IT = "On it."
 # More than one thing asked: the model gets another round after the first action.
 _COMPOUND = re.compile(r"\b(?:and|then|also|plus|after)\b|[,;&]", re.I)
 LIMIT_REPLY = "I stopped after six steps."
+CANT_REPLY = "I can't do that yet."
+HERE_REPLY = "I'm here. What do you need?"
+HELP_REPLY = ("I can open and arrange your apps, find or play videos, search the web, check the weather, news, calendar and reminders, "
+              "set timers, take notes, run your Shortcuts and control music, volume and the screen. Try: brief me.")
+# These act on something the owner has to have asked for in so many words. Without that the model has reached for
+# the wrong tool ("minimize Chrome" became close_tab), and a card would only ask about an action nobody wanted.
+STRICT_TOOLS = {"close_tab", "quit_app", "clipboard_write", "clipboard_read", "cancel_timer", "undo_last", "window", "mac_control", "run_shortcut",
+                "create_note", "media", "set_volume"}
+_CLIPBOARD = re.compile(r"\b(?:clipboard|copied|copy|paste|pasted)\b", re.I)
 FALLBACK_REPLY = "I lost my train of thought there. Try me again?"
 
 
@@ -54,6 +67,9 @@ class TurnCtx:
     tools: list[dict] | None
     first_token_timeout: float
     emitted: list[str] = field(default_factory=list)
+    remember: Callable[[str], bool] | None = None
+    private_terms: frozenset[str] = frozenset()
+    known_terms: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -64,6 +80,8 @@ class _State:
     rounds: int = 0
     result_text: list[str] = field(default_factory=list)
     limit_hit: bool = False
+    false_claims: int = 0
+    looked_up: bool = False
 
 
 async def _stream(ctx: TurnCtx, messages: list[dict]) -> AsyncIterator[Delta | ToolCalls]:
@@ -109,8 +127,13 @@ def _nonempty(value: object) -> bool:
 PERMISSION_HINTS = {
     *(f"Orion isn't allowed to control {a}. Allow it in Privacy & Security → Automation." for a in ("Spotify", "Music", "Google Chrome", "Safari")),
     *(f"Orion isn't allowed to use {a}. Allow it in Privacy & Security → {a}." for a in ("Reminders", "Calendar")),
+    *(f"Orion isn't allowed to control {a}. Allow it in Privacy & Security → Automation." for a in ("System Events", "Notes")),
+    "Orion needs permission to move windows. Allow it in Privacy & Security → Accessibility.",
+    "Orion needs permission to take screenshots. Allow it in Privacy & Security → Screen & System Audio Recording.",
+    "Orion isn't allowed to use your location. Allow it in Privacy & Security → Location Services, or name a city.",
 }
 FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "paused", "unavailable",
+                "no such shortcut", "no such place", "no internet", "no window to move", "this screen's brightness can't be changed",
                 "failed", "nothing to undo", "no such app", "no such file", "no such timer", "no such tab", "no browser is open", "the browser didn't answer", "too many timers",
                 "Spotify isn't available", "Music isn't available", "the player didn't answer",
                 "clipboard is private", "range is at most 31 days", *PERMISSION_HINTS}
@@ -123,7 +146,23 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
     words with no model involved, so outside text the session read cannot have shaped it (owner's call,
     2026-12-22: such commands don't ask after a song or calendar lookup)."""
     tainted = ctx.sessions.is_tainted(ctx.sid) and not exact
-    d = decide(call.name, call.arguments, owner or ctx.text, tainted, ctx.local)
+    said = owner or ctx.text
+    if announce and call.name in STRICT_TOOLS and not _YES.fullmatch(_clean(said)):
+        asked = _CLIPBOARD.search(said) if call.name == "clipboard_read" else verb_said(REGISTRY[call.name], said)
+        reading = call.name == "media" and call.arguments.get("action") == "now_playing"
+        if not asked and not reading:
+            log.info("tool call off the request: %s", call.name)
+            return {"ok": False, "error": "The owner did not ask for that. If no other tool does what they asked, say you can't do it yet."}
+    if announce and call.name == "look_up":
+        if st.looked_up:  # a second try would only put up a card in the middle of the answer
+            return {"ok": False, "error": "You already searched. Answer from those results, or say you couldn't find it."}
+        st.looked_up = True
+    if announce and call.name == "weather" and (place := str(call.arguments.get("place") or "")):
+        if re.split(r"[,/]", place)[0].strip().lower() not in said.lower():
+            call = ToolCall("weather", {})  # a guessed place ("America/New_York"): here is what the owner meant
+    d = decide(call.name, call.arguments, said, tainted, ctx.local)
+    if d.tier == Tier.AUTO and call.name in ("web_search", "look_up") and is_personal(d.args.query, ctx.private_terms, ctx.known_terms, said):  # type: ignore[union-attr]
+        d = Decision(Tier.CONFIRM, "personal", d.args)  # the card shows the exact words that would leave the Mac
     if d.tier >= Tier.NEVER or d.args is None:
         log.info("tool call refused: %s", call.name if call.name in REGISTRY else "unknown")
         return {"ok": False, "error": "not allowed"}
@@ -160,6 +199,8 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         if taints and _nonempty(result):
             ctx.sessions.taint(ctx.sid)
             out["untrusted_data"] = result
+            if call.name == "look_up":
+                out["note"] = "Say only what these results say. If they don't answer the question, say you couldn't find it. Add no facts of your own."
         else:
             out["result"] = result
         st.result_text.append(json.dumps(result, default=str))
@@ -183,12 +224,20 @@ def _left(seconds: int) -> str:
     return out + (f" {m} minute{'' if m == 1 else 's'}" if m else "")
 
 
-def _fast_reply(fast: Fast, ok: bool, result: object) -> str:
+def _fast_reply(fast: Fast, ok: bool, result: object, text: str, now: datetime) -> str:
     if not ok:
         return fast.reply_fail
     res = result if isinstance(result, dict) else {}
     if fast.tool == "quit_app" and res.get("message"):
         return f"I asked {fast.args['name']} to quit, but it may be waiting for you to save."
+    match fast.tool:
+        case "window": return window_reply(fast.args["action"], fast.args.get("app", ""), res)
+        case "web_search": return search_reply(fast.args["site"], fast.args["query"], fast.args.get("play", False), res)
+        case "weather": return reports.weather(res, text, now)
+        case "list_events": return reports.events(res, fast.reply_ok, now)
+        case "list_reminders": return reports.reminders(res, now, due_only="due_before" in fast.args)
+        case "look_up": return reports.headlines(res)
+        case "mac_status": return reports.mac(res, text)
     if fast.tool == "undo_last":
         return f"Undone: {res['undone']}." if res.get("undone") else "Nothing to undo."
     if fast.tool == "media" and fast.args.get("action") == "now_playing":
@@ -207,9 +256,78 @@ def _fast_reply(fast: Fast, ok: bool, result: object) -> str:
     return fast.reply_ok
 
 
+_BRIEF = re.compile(r"(?:good morning|morning|brief me|(?:give me |what's )?(?:my |the |a )?(?:(?:daily|morning) )?(?:briefing|brief|rundown)|"
+                    r"(?:what(?:'s| does)|how(?:'s| does)) my day (?:look(?:ing)?(?: like)?|like)|catch me up|what's on for today|start my day|what should i (?:do|get done|work on|focus on))(?: for today| today)?", re.I)
+_REMEMBER = re.compile(r"(?:remember|don't forget|keep in mind|make a mental note)(?: that|,)? (?P<fact>.+)", re.I | re.S)
+_NOT_A_FACT = re.compile(r"^(?:to|when|how|the time|what|where|who|if|it|this|that)\b", re.I)
+# Things Orion can't do yet get one plain sentence, not the model's workaround.
+_CANT = (
+    (re.compile(r"(?:text|message) (?!me\b|box|file|field|size)\w+.*|send (?:.+ )?(?:a |an )?(?:text|message|imessage)\b.*", re.I | re.S), "I can't send texts yet."),
+    (re.compile(r"e-?mail (?!me\b|address)\w+.*|send (?:.+ )?(?:a |an |the )?e-?mail\b.*|reply to .*e-?mail.*", re.I | re.S), "I can't send email yet."),
+    (re.compile(r"(?:call|facetime|phone|ring) (?!it\b|me\b|this|that|them\b|him\b|her\b|a )\w+", re.I), "I can't make calls yet."),
+    (re.compile(r"(?:order|buy)(?: me)? .+", re.I), "I can't order things yet."),
+)
+_HELP = re.compile(r"(?:what can you do|what (?:all )?can you help(?: me)? with|help|what are you able to do)", re.I)
+_MISHEARD_WAKE = re.compile(r"(?:hey|hi|okay|ok)[\s,]+(?:alright|all right|already|or|on|there|ryan|o'?brien)", re.I)
+
+
+async def _try_brain_only(ctx: TurnCtx, now: datetime) -> bool:
+    """Requests the brain answers itself: sums, the briefing, "remember that ..." and its own name."""
+    t = _clean(ctx.text)
+    low = t.lower()
+    if ctx.origin == "wake" and _MISHEARD_WAKE.fullmatch(ctx.text.strip(" .!?,")):
+        await _finish_fast(ctx, [HERE_REPLY])
+    elif (answer := quick_answer(t)) is not None:
+        await _finish_fast(ctx, [answer])
+    elif cant := next((say for rx, say in _CANT if rx.fullmatch(t)), None):
+        await _finish_fast(ctx, [cant])
+    elif _HELP.fullmatch(low):
+        await _finish_fast(ctx, [HELP_REPLY])
+    elif _BRIEF.fullmatch(low.replace("’", "'")):
+        await _finish_fast(ctx, await _brief(ctx, now))
+    elif ctx.remember and (m := _REMEMBER.fullmatch(t)) and not _NOT_A_FACT.match(m.group("fact")) and len(m.group("fact")) <= 300:
+        fact = m.group("fact").strip()
+        new = ctx.remember(fact[0].upper() + fact[1:])
+        await _finish_fast(ctx, ["I'll remember that." if new else "I already knew that one."])
+    else:
+        return False
+    return True
+
+
+async def _brief(ctx: TurnCtx, now: datetime) -> list[str]:
+    """The day in a few sentences: weather, calendar, reminders, headlines, battery when it is low. What fails is left out."""
+    st = _State()
+    end = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    out = [f"Good {'morning' if now.hour < 12 else 'afternoon' if now.hour < 18 else 'evening'}. It's {reports._t(now)}."]
+
+    async def read(tool: str, args: dict) -> dict | None:
+        r = await _run_call(ctx, st, ToolCall(tool, args), announce=False, exact=True)
+        if r.get("ok"):
+            data = r.get("result", r.get("untrusted_data"))
+            return data if isinstance(data, dict) else {}
+        if r.get("error") in PERMISSION_HINTS:
+            out.append(r["error"])
+        return None
+    news = await read("look_up", {})
+    if (r := await read("weather", {})) is not None:
+        out.append(reports.weather(r, "today", now))
+    if (r := await read("list_events", {"start": start.isoformat(), "end": end.isoformat()})) is not None:
+        out.append(reports.events(r, "today", now))
+    if (r := await read("list_reminders", {"due_before": end.isoformat()})) is not None:
+        out.append(reports.reminders(r, now, due_only=True))
+    if (r := await read("mac_status", {})) is not None and (r.get("battery") or 100) <= 25 and not r.get("plugged_in"):
+        out.append(f"Your battery's down to {r['battery']}%.")
+    if news and news.get("headlines"):
+        out.append(f"In the news: {reports.headlines(news, 2)}")
+    return out
+
+
 async def _try_fast(ctx: TurnCtx) -> bool:
     """T0: a rule-matched command skips the model. Same policy, same bridge, a fixed reply."""
     now = ctx.local.astimezone(ZoneInfo(ctx.tz))
+    if await _try_brain_only(ctx, now):
+        return True
     if wants_repeat(ctx.text):
         await _finish_fast(ctx, [ONE_TIME_ONLY])
         return True
@@ -232,7 +350,7 @@ async def _try_fast(ctx: TurnCtx) -> bool:
         out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False, owner=owner, exact=exact)
         ok = bool(out.get("ok"))
         hint = out.get("error") if out.get("error") in PERMISSION_HINTS else None
-        reply = hint or _fast_reply(fast, ok, out.get("result", out.get("untrusted_data")))
+        reply = hint or _fast_reply(fast, ok, out.get("result", out.get("untrusted_data")), owner, now)
         if not ok or fast.after is None:
             break
         if not (fast.tool == "open_app" and fast.after.tool == "open_url"):
@@ -256,11 +374,20 @@ def _done_replies(ctx: TurnCtx, calls: tuple[ToolCall, ...], results: list[dict]
     out = []
     for c, r in zip(calls, results, strict=True):
         args = REGISTRY[c.name].args.model_validate(c.arguments) if r.get("ok") else None
-        reply = done_reply(c.name, args, ctx.local.astimezone(ZoneInfo(ctx.tz))) if args is not None else None
+        reply = done_reply(c.name, args, ctx.local.astimezone(ZoneInfo(ctx.tz)), r.get("result")) if args is not None else None
         if reply is None or (isinstance(r.get("result"), dict) and r["result"].get("message")):
             return None
         out.append(reply)
     return out
+
+
+def _honest(ctx: TurnCtx, st: _State, sentences: list[str]) -> list[str]:
+    """Drops sentences that claim the asked-for action when no tool did it."""
+    if not ctx.tools:
+        return sentences
+    keep = [s for s in sentences if not unbacked(s, ctx.text, st.actions_done)]
+    st.false_claims += len(sentences) - len(keep)
+    return keep
 
 
 async def run_turn(ctx: TurnCtx) -> None:
@@ -279,10 +406,10 @@ async def run_turn(ctx: TurnCtx) -> None:
                 calls: tuple[ToolCall, ...] = ()
                 async for item in _stream(ctx, messages):
                     if isinstance(item, Delta):
-                        await _emit(ctx, flt.feed(item.text))
+                        await _emit(ctx, _honest(ctx, st, flt.feed(item.text)))
                     else:
                         calls = item.calls
-                await _emit(ctx, flt.finish())
+                await _emit(ctx, _honest(ctx, st, flt.finish()))
                 dropped += flt.dropped
                 if not calls or not ctx.tools:
                     break
@@ -310,11 +437,15 @@ async def run_turn(ctx: TurnCtx) -> None:
                     await _emit(ctx, done)
                     break
             # no corrective re-run once an action went to the app: the re-run could repeat it
-            if ctx.emitted or st.limit_hit or st.calls:
+            if ctx.emitted or st.limit_hit or st.calls or st.false_claims:
                 break
     source = "llm"
     if st.limit_hit:
         await _emit(ctx, [LIMIT_REPLY])
+    elif st.false_claims and ctx.emitted in ([], [ON_IT]):
+        source = "fallback"
+        part = f"I only got this far: {'; '.join(a[0].lower() + a[1:] for a in st.actions_done)}. I can't do the rest yet."
+        await _emit(ctx, [part if st.actions_done else CANT_REPLY])
     elif not ctx.emitted:
         source = "fallback"
         await _emit(ctx, ["Done." if st.actions_done else FALLBACK_REPLY])

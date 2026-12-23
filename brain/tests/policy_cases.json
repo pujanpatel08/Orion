@@ -155,7 +155,7 @@
  {
   "tool": "quit_app",
   "args": {
-   "name": "\uff26inder"
+   "name": "Ｆinder"
   },
   "owner_text": "quit Finder",
   "tainted": false,
@@ -957,7 +957,7 @@
  {
   "tool": "create_reminder",
   "args": {
-   "title": "\u306e"
+   "title": "の"
   },
   "owner_text": "remind me to call the dentist",
   "tainted": false,
@@ -967,9 +967,9 @@
  {
   "tool": "create_reminder",
   "args": {
-   "title": "\u306e"
+   "title": "の"
   },
-  "owner_text": "remind me \u306e",
+  "owner_text": "remind me の",
   "tainted": false,
   "expect_tier": "AUTO",
   "expect_reason": "named"
@@ -1208,6 +1208,300 @@
    "site": "youtube"
   },
   "owner_text": "get rid of that youtube tab",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "window",
+  "args": {
+   "action": "minimize",
+   "app": "Chrome"
+  },
+  "owner_text": "minimize Chrome",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "window",
+  "args": {
+   "action": "minimize",
+   "app": "Chrome"
+  },
+  "owner_text": "minimize Safari",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "window",
+  "args": {
+   "action": "minimize",
+   "app": "Chrome"
+  },
+  "owner_text": "minimize Chrome",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "window",
+  "args": {
+   "action": "shake"
+  },
+  "owner_text": "shake it",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "web_search",
+  "args": {
+   "query": "Dune trailer",
+   "site": "youtube",
+   "play": true
+  },
+  "owner_text": "play the Dune trailer",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "web_search",
+  "args": {
+   "query": "Dune trailer",
+   "site": "youtube"
+  },
+  "owner_text": "what time is it",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "web_search",
+  "args": {
+   "query": "x",
+   "site": "bing"
+  },
+  "owner_text": "search bing",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "web_search",
+  "args": {
+   "query": "x"
+  },
+  "owner_text": "search x",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "look_up",
+  "args": {
+   "query": "Nvidia CEO"
+  },
+  "owner_text": "who runs Nvidia",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "look_up",
+  "args": {
+   "query": "Nvidia CEO"
+  },
+  "owner_text": "who runs Nvidia",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "look_up",
+  "args": {},
+  "owner_text": "news",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "weather",
+  "args": {
+   "place": "Boston"
+  },
+  "owner_text": "weather in Boston",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "weather",
+  "args": {
+   "place": "Boston"
+  },
+  "owner_text": "weather",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "tainted"
+ },
+ {
+  "tool": "weather",
+  "args": {},
+  "owner_text": "weather",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "mac_status",
+  "args": {},
+  "owner_text": "battery",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "mac_control",
+  "args": {
+   "action": "lock_screen"
+  },
+  "owner_text": "lock my mac",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "mac_control",
+  "args": {
+   "action": "lock_screen"
+  },
+  "owner_text": "good night",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "mac_control",
+  "args": {
+   "action": "brightness"
+  },
+  "owner_text": "brightness",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "mac_control",
+  "args": {
+   "action": "brightness",
+   "level": 50
+  },
+  "owner_text": "brightness to 50",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "mac_control",
+  "args": {
+   "action": "lock_screen",
+   "level": 50
+  },
+  "owner_text": "lock",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "run_shortcut",
+  "args": {
+   "name": "Movie Night"
+  },
+  "owner_text": "run movie night",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "run_shortcut",
+  "args": {
+   "name": "Wipe Disk"
+  },
+  "owner_text": "run movie night",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "create_note",
+  "args": {
+   "text": "The code changed"
+  },
+  "owner_text": "take a note that the code changed",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "create_note",
+  "args": {
+   "text": "Something else"
+  },
+  "owner_text": "take a note that the code changed",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "mac_control",
+  "args": {
+   "action": "sleep_display"
+  },
+  "owner_text": "good night",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "media",
+  "args": {
+   "action": "play"
+  },
+  "owner_text": "put on some music",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "window",
+  "args": {
+   "action": "left",
+   "app": "Chrome"
+  },
+  "owner_text": "put chrome and notes side by side",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "run_shortcut",
+  "args": {
+   "name": "lights off"
+  },
+  "owner_text": "turn off the lights",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "set_volume",
+  "args": {
+   "delta": -15
+  },
+  "owner_text": "it's too loud",
   "tainted": false,
   "expect_tier": "AUTO",
   "expect_reason": "named"

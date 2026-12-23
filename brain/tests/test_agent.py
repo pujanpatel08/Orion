@@ -106,7 +106,7 @@ async def test_calendar_read_then_create_confirms(make):
         replies=[["Asking first."]])
     app = FakeApp(results=[{"ok": True, "result": {"events": [{"title": "Standup"}]}}])
     svc, app, _ = make(fake, app)
-    await run(svc, "what's on my calendar Friday, then add lunch with Sam at noon")
+    await run(svc, "look at my calendar for Friday, then add lunch with Sam at noon")
     runs = app.of("action.run")
     assert [r["tool"] for r in runs] == ["list_events", "create_event"]
     assert runs[0]["tier"] == "auto" and runs[1]["tier"] == "confirm" and runs[1]["reason"] == "tainted"
@@ -368,7 +368,7 @@ async def test_t0_latency(make):
 async def test_non_t0_still_goes_to_the_model(make):
     fake = FakeOllama(replies=[["Sure."]])
     svc, app, _ = make(fake)
-    await run(svc, "can you open Safari and Notes")
+    await run(svc, "can you open whatever I was using before")
     assert len(fake.chat_bodies()) == 1
 
 

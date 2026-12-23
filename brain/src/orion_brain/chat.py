@@ -45,7 +45,13 @@ class ChatService:
         first_token_timeout: float = FIRST_TOKEN_TIMEOUT_S,
         tools: list[dict] | None = None,
         bridge: ActionBridge | None = None,
+        remember: Callable[[str], bool] | None = None,
+        private_terms: Callable[[], frozenset[str]] = frozenset,
+        known_terms: Callable[[], frozenset[str]] = frozenset,
     ) -> None:
+        self._remember = remember
+        self._private_terms = private_terms
+        self._known_terms = known_terms
         self._bridge = bridge or ActionBridge(notify)
         self._tools = tools
         self._client = client
@@ -135,7 +141,8 @@ class ChatService:
                 rid=rid, sid=sid, text=text, origin=origin, history=history, prefix=self._prefix, local=local,
                 tz=self._tz, client=self._client, gate=self._gate, sessions=self._sessions, bridge=self._bridge,
                 notify=self._notify, tools=self._tools, first_token_timeout=self._first_token_timeout,
-                emitted=emitted))
+                emitted=emitted, remember=self._remember, private_terms=self._private_terms(),
+                known_terms=self._known_terms()))
         except OllamaError:
             log.warning("model unavailable for request %s", rid)
             await self._notify("chat.error", {"request_id": rid, "message": MODEL_DOWN_MESSAGE})

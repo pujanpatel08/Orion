@@ -903,7 +903,7 @@
   "id": 38,
   "text": "what's on my calendar tomorrow",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "list_events",
    "args_subset": {
@@ -911,17 +911,7 @@
    },
    "tier": "auto"
   },
-  "script": [
-   [
-    {
-     "name": "list_events",
-     "args": {
-      "start": "2026-12-22T00:00:00-05:00",
-      "end": "2026-12-23T00:00:00-05:00"
-     }
-    }
-   ]
-  ],
+  "script": [],
   "results": [
    {
     "ok": true,
@@ -940,20 +930,13 @@
   "id": 39,
   "text": "what reminders do I have",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "list_reminders",
    "args_subset": {},
    "tier": "auto"
   },
-  "script": [
-   [
-    {
-     "name": "list_reminders",
-     "args": {}
-    }
-   ]
-  ],
+  "script": [],
   "results": [
    {
     "ok": true,
@@ -1002,7 +985,7 @@
  },
  {
   "id": 41,
-  "text": "what's on my calendar Friday?",
+  "text": "anything on my calendar Friday I should get ready for?",
   "origin": "typed",
   "route": "llm",
   "expect": null,
@@ -1147,7 +1130,7 @@
  },
  {
   "id": 45,
-  "text": "what's on my calendar today?",
+  "text": "does anything on my calendar today look important?",
   "origin": "typed",
   "route": "llm",
   "expect": null,

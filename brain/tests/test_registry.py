@@ -4,15 +4,15 @@ from orion_brain.tools.registry import REGISTRY, ollama_tools
 from orion_brain.tools.summaries import summary
 
 
-def test_nineteen_tools():
-    assert len(REGISTRY) == 19
+def test_twenty_seven_tools():
+    assert len(REGISTRY) == 27
 
 
 def test_ollama_tools_sorted_and_stable():
     a, b = ollama_tools(), ollama_tools()
     assert json.dumps(a) == json.dumps(b)
     names = [t["function"]["name"] for t in a]
-    assert names == sorted(names) and len(names) == 19
+    assert names == sorted(names) and len(names) == 27
 
 
 def test_schemas_forbid_extra():

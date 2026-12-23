@@ -108,12 +108,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #else
         eventStore = EventKitStore(); scripter = MediaScripter(); browser = BrowserScripter()
         #endif
-        let runners: [any ActionRunner] = [
+        var runners: [any ActionRunner] = [
             MediaControl(scripter: scripter), RemindersActions(store: eventStore), CalendarActions(store: eventStore),
             AppActions(workspace: SystemWorkspace()), SpotlightFiles(search: SystemMetadataSearch()),
             VolumeControl(audio: CoreAudioOutput()), timers, ClipboardActions(board: SystemPasteboard()),
             BrowserTabs(scripter: browser),
         ]
+        // In Debug these answer "unavailable" unless the real hands are asked for.
+        if fakeEvents == nil {
+            runners += [WindowActions(system: SystemWindows()), MacControl(mac: RealMac()), ShortcutActions(shortcuts: SystemShortcuts()),
+                        NoteActions(notes: SystemNotes()),
+                        WebActions(web: WebFetcher(), workspace: SystemWorkspace(), location: SystemLocation())]
+        }
         let executor = Executor(
             brain: client, runners: runners, confirm: confirm, audit: audit, undo: undo,
             activeTurn: { [weak store] in

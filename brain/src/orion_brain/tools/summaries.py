@@ -9,6 +9,34 @@ from pydantic import BaseModel
 from ..dates import say
 
 
+SITE_NAMES = {"google": "Google", "youtube": "YouTube", "maps": "Google Maps", "directions": "Google Maps", "spotify": "Spotify",
+              "amazon": "Amazon", "wikipedia": "Wikipedia", "reddit": "Reddit", "github": "GitHub"}
+
+
+MAC_REPLIES = {"lock_screen": "Locked.", "sleep_display": "Screen's off.", "sleep_mac": "Good night.", "dark_mode": "Dark mode's on.",
+               "light_mode": "Light mode's on.", "screenshot": "Got it. It's on your desktop.", "brightness": "Brightness changed."}
+
+
+def window_reply(action: str, app: str, result: object = None) -> str:
+    """Says what really happened: an app Orion could only hide was not minimized."""
+    name = app or "That window"
+    if isinstance(result, dict) and result.get("hidden"):
+        return f"I hid {app or 'it'}."
+    return {"minimize": f"{name} is minimized.", "minimize_all": "Desktop's clear.", "hide": f"{name} is hidden.",
+            "maximize": f"{name} fills the screen.", "fullscreen": f"{name} is full screen.", "left": f"{name} is on the left.",
+            "right": f"{name} is on the right.", "center": f"{name} is centered."}[action]
+
+
+def search_reply(site: str, query: str, play: bool, result: object = None) -> str:
+    if site == "directions":
+        return f"Here's the way to {query}."
+    if play and isinstance(result, dict) and result.get("opened") == "video":
+        return f"Playing the top video for {query}."
+    if site == "spotify":
+        return f"Here's {query} in Spotify. Press play on the one you want."
+    return f"Here's {query} on {SITE_NAMES[site]}."
+
+
 def _when(d: datetime) -> str:
     return d.strftime("%a %-d %b %H:%M")
 
@@ -59,11 +87,30 @@ def summary(tool: str, a: BaseModel) -> str:
         case "list_events": return f"List events {_when(g('start'))} to {_when(g('end'))}"
         case "create_event":
             return f"Add event “{g('title')}” at {_when(g('start'))}"
+        case "window":
+            app = g("app") or "this window"
+            return {"minimize": f"Minimize {app}", "minimize_all": "Clear the desktop", "hide": f"Hide {app}",
+                    "maximize": f"Maximize {app}", "fullscreen": f"Make {app} full screen", "left": f"Move {app} to the left half",
+                    "right": f"Move {app} to the right half", "center": f"Center {app}"}[g("action")]
+        case "web_search":
+            if g("site") == "directions":
+                return f"Get directions to “{g('query')}”"
+            return f"{'Play the top video for' if g('play') else 'Search'} “{g('query')}” on {SITE_NAMES[g('site')]}"
+        case "look_up": return f"Look up “{g('query')}” on the web" if g("query") else "Get the top headlines"
+        case "weather": return f"Check the weather in {g('place')}" if g("place") else "Check the weather"
+        case "mac_status": return "Check the Mac"
+        case "mac_control":
+            if g("action") == "brightness":
+                return f"Set brightness to {g('level')}" if g("level") is not None else f"Turn brightness {'up' if g('delta') > 0 else 'down'}"
+            return {"lock_screen": "Lock the screen", "sleep_display": "Turn off the screen", "sleep_mac": "Put the Mac to sleep",
+                    "dark_mode": "Switch to dark mode", "light_mode": "Switch to light mode", "screenshot": "Take a screenshot"}[g("action")]
+        case "run_shortcut": return f"Run the shortcut “{g('name')}”"
+        case "create_note": return f"Write a note: “{g('text')[:80]}”"
         case "undo_last": return "Undo the last action"
     return tool
 
 
-def done_reply(tool: str, a: BaseModel, now: datetime) -> str | None:
+def done_reply(tool: str, a: BaseModel, now: datetime, result: object = None) -> str | None:
     """What Orion says after an action that worked. None: the model must answer (reads, lists)."""
     g = lambda k: getattr(a, k, None)  # noqa: E731
     match tool:
@@ -81,6 +128,11 @@ def done_reply(tool: str, a: BaseModel, now: datetime) -> str | None:
             return {"play": "Playing.", "pause": "Paused.", "next": "Next.", "previous": "Previous."}.get(g("action"))
         case "set_timer": return f"Timer set for {_dur(g('seconds'))}."
         case "cancel_timer": return "Timer cancelled."
+        case "window": return window_reply(g("action"), g("app"), result)
+        case "web_search": return search_reply(g("site"), g("query"), g("play"), result)
+        case "mac_control": return MAC_REPLIES.get(g("action"))
+        case "run_shortcut": return f"Ran {g('name')}."
+        case "create_note": return "Noted."
         case "clipboard_write": return "Copied."
         case "create_reminder":
             return f"Reminder set for {say(g('due'), now)}: {g('title')}." if g("due") else f"Added to your reminders: {g('title')}."

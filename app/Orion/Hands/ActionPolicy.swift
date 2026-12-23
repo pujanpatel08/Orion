@@ -28,7 +28,9 @@ nonisolated enum ActionPolicy {
         guard let spec = specs[tool] else { return (.never, "invalid") }
         guard Validator.validate(tool: tool, args: args, now: now) else { return (.never, "invalid") }
         if neverReason(tool, args, fileInfo: fileInfo) != nil { return (.never, "never") }
-        let sideEffect = spec.sideEffect && !(tool == "media" && args["action"]?.string == "now_playing")
+        // The top headlines and the weather here send nothing the owner or the model wrote.
+        let asksNothing = (tool == "look_up" && (args["query"]?.string ?? "").isEmpty) || (tool == "weather" && (args["place"]?.string ?? "").isEmpty)
+        let sideEffect = spec.sideEffect && !asksNothing && !(tool == "media" && args["action"]?.string == "now_playing")
         if !sideEffect { return (.auto, "ok") }
         if tainted { return (.confirm, "tainted") }
         // A file type off the allowlist always asks, even when the owner named the file.
@@ -37,6 +39,10 @@ nonisolated enum ActionPolicy {
         }
         // "Close Notes" must not close whatever tab is in front: with no site, the owner has to say "tab".
         if tool == "close_tab", (args["site"]?.string ?? "").isEmpty, !words(ownerText).contains("tab") { return (.confirm, "not_named") }
+        // "Good night" turns the screen off, and nothing else.
+        if tool == "mac_control", args["action"]?.string == "sleep_display", !Set(words(ownerText)).isDisjoint(with: ["night", "goodnight", "bed", "sleep"]) {
+            return (.auto, "named")
+        }
         if named(spec, args, ownerText) { return (.auto, "named") }
         return (.confirm, "not_named")
     }
@@ -71,7 +77,7 @@ nonisolated enum ActionPolicy {
     }
 
     static let specs: [String: Spec] = [
-        "open_app": Spec(sideEffect: true, taints: false, named: ["name"], verbs: ["open", "launch", "start", "switch", "go"]),
+        "open_app": Spec(sideEffect: true, taints: false, named: ["name"], verbs: ["open", "launch", "start", "switch", "go", "pull", "bring", "restore", "unminimize"]),
         "quit_app": Spec(sideEffect: true, taints: false, named: ["name"], verbs: ["quit", "close", "exit"]),
         "open_url": Spec(sideEffect: true, taints: false, named: ["url"],
                          verbs: ["open", "go", "visit", "show", "pull", "launch", "load"]),
@@ -80,9 +86,9 @@ nonisolated enum ActionPolicy {
         "open_file": Spec(sideEffect: true, taints: false, named: ["path"], verbs: ["open", "show", "launch", "pull", "load"]),
         "reveal_file": Spec(sideEffect: true, taints: false, named: ["path"], verbs: ["reveal", "show", "find", "open"]),
         "set_volume": Spec(sideEffect: true, taints: false, named: [],
-                           verbs: ["volume", "louder", "quieter", "mute", "unmute", "up", "down", "turn", "lower", "raise"]),
+                           verbs: ["volume", "louder", "quieter", "mute", "unmute", "up", "down", "turn", "lower", "raise", "loud", "quiet"]),
         "media": Spec(sideEffect: true, taints: false, named: [],
-                      verbs: ["play", "pause", "next", "skip", "previous", "resume", "unpause"]),
+                      verbs: ["play", "pause", "next", "skip", "previous", "resume", "unpause", "put"]),
         "set_timer": Spec(sideEffect: true, taints: false, named: [], verbs: ["timer", "countdown"]),
         "list_timers": Spec(sideEffect: false, taints: false, named: [], verbs: []),
         "cancel_timer": Spec(sideEffect: true, taints: false, named: [], verbs: ["cancel", "stop", "clear", "kill", "delete"]),
@@ -94,6 +100,18 @@ nonisolated enum ActionPolicy {
         "list_events": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "create_event": Spec(sideEffect: true, taints: false, named: ["title"],
                              verbs: ["add", "create", "schedule", "put", "book", "event", "meeting", "calendar"]),
+        "window": Spec(sideEffect: true, taints: false, named: ["app"],
+                       verbs: ["minimize", "minimise", "hide", "maximize", "maximise", "fullscreen", "full", "left", "right", "center", "clear", "desktop", "side", "next", "way"]),
+        "web_search": Spec(sideEffect: true, taints: false, named: [],
+                           verbs: ["search", "find", "look", "google", "youtube", "play", "watch", "show", "pull", "put", "video",
+                                   "direction", "navigate", "take", "get", "map"]),
+        "look_up": Spec(sideEffect: true, taints: true, named: [], verbs: []),
+        "weather": Spec(sideEffect: true, taints: false, named: [], verbs: []),
+        "mac_status": Spec(sideEffect: false, taints: false, named: [], verbs: []),
+        "mac_control": Spec(sideEffect: true, taints: false, named: [],
+                            verbs: ["lock", "sleep", "dark", "mode", "screenshot", "brightness", "brighter", "dimmer", "dim", "screen", "display", "bright"]),
+        "run_shortcut": Spec(sideEffect: true, taints: false, named: ["name"], verbs: ["run", "start", "shortcut", "trigger", "activate", "scene", "light"]),
+        "create_note": Spec(sideEffect: true, taints: false, named: ["text"], verbs: ["note", "write", "jot"]),
         "undo_last": Spec(sideEffect: true, taints: false, named: [], verbs: ["undo"]),
     ]
 
@@ -379,6 +397,16 @@ nonisolated enum Validator {
         "list_events": (["start": .date, "end": .date], [:]),
         "create_event": (["title": .str(1, 200), "start": .date],
                          ["end": .date, "duration_minutes": .int(5, 1440), "calendar": .str(0, 100), "location": .str(0, 200)]),
+        "window": (["action": .oneOf(["minimize", "minimize_all", "hide", "maximize", "fullscreen", "left", "right", "center"])], ["app": .str(0, 60)]),
+        "web_search": (["query": .str(1, 200)],
+                       ["site": .oneOf(["google", "youtube", "maps", "directions", "spotify", "amazon", "wikipedia", "reddit", "github"]), "play": .bool]),
+        "look_up": ([:], ["query": .str(0, 200)]),
+        "weather": ([:], ["place": .str(0, 80)]),
+        "mac_status": ([:], [:]),
+        "mac_control": (["action": .oneOf(["lock_screen", "sleep_display", "sleep_mac", "dark_mode", "light_mode", "screenshot", "brightness"])],
+                        ["level": .int(0, 100), "delta": .int(-100, 100)]),
+        "run_shortcut": (["name": .str(1, 80)], [:]),
+        "create_note": (["text": .str(1, 4000)], [:]),
         "undo_last": ([:], [:]),
     ]
 
@@ -420,6 +448,8 @@ nonisolated enum Validator {
         switch tool {
         case "set_volume":
             return ["level", "mute", "delta"].filter(present).count == 1
+        case "mac_control":
+            return ["level", "delta"].filter(present).count == (o["action"]?.string == "brightness" ? 1 : 0)
         case "create_reminder":
             return inWindow(dates["due"])
         case "list_events":

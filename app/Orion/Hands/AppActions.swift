@@ -1,7 +1,9 @@
 import Foundation
 
-/// App-name matching: exact (ignoring case and a trailing .app), then a prefix, then an edit
-/// distance of at most 2. Not found gives the three closest names.
+/// App-name matching: exact (ignoring case and a trailing .app), then whole words of the name ("chrome"
+/// is Google Chrome), then a prefix, then a small typo. A typo keeps the first letter and allows two
+/// edits from six letters up, one in five, none in fewer: "Chrome" is two edits from "Home" and must never open it.
+/// Not found gives the three closest names.
 nonisolated enum AppNameMatch {
     enum Result: Equatable {
         case found(Int)
@@ -13,10 +15,15 @@ nonisolated enum AppNameMatch {
         if q.hasSuffix(".app") { q = String(q.dropLast(4)) }
         let lowered = names.map { $0.lowercased() }
         if let i = lowered.firstIndex(of: q) { return .found(i) }
+        func words(_ s: String) -> [Substring] { s.split { !$0.isLetter && !$0.isNumber } }
+        let asked = words(q)
+        let worded = lowered.indices.filter { i in !asked.isEmpty && asked.allSatisfy(words(lowered[i]).contains) }
+        if let best = worded.min(by: { lowered[$0].count < lowered[$1].count }) { return .found(best) }
         let prefixed = lowered.indices.filter { lowered[$0].hasPrefix(q) }
         if !q.isEmpty, let best = prefixed.min(by: { lowered[$0].count < lowered[$1].count }) { return .found(best) }
         let dist = lowered.map { distance(q, $0) }
-        if let i = dist.indices.min(by: { dist[$0] < dist[$1] }), dist[i] <= 2 { return .found(i) }
+        let close = dist.indices.filter { lowered[$0].first == q.first && dist[$0] <= (q.count >= 6 ? 2 : q.count == 5 ? 1 : 0) }
+        if let i = close.min(by: { dist[$0] < dist[$1] }) { return .found(i) }
         let closest = names.indices.sorted { dist[$0] < dist[$1] }.prefix(3).map { names[$0] }
         return .missing(closest: Array(closest))
     }

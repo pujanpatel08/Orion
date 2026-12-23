@@ -19,6 +19,7 @@ from .importer.job import ImportRunner
 from .memory.facts import FactError, FactStore
 from .memory.profile import build_profile_card
 from .ollama import OllamaClient, OllamaError
+from .privacy import private_terms
 from .prompt import PrefixHolder
 from .rpc import INVALID_PARAMS, Dispatcher, RpcError
 from .sessions import SessionStore
@@ -68,7 +69,9 @@ class Brain:
         self.bridge = ActionBridge(self.hub.notify)
         self.chat = ChatService(client=self.client, sessions=self.sessions, prefix=self.prefix, gate=self.gate,
                                 notify=self.hub.notify, tz=hs.tz, now=_now, tools=ollama_tools(),
-                                bridge=self.bridge)
+                                bridge=self.bridge, remember=self._remember,
+                                private_terms=lambda: private_terms(self.facts.active()),
+                                known_terms=lambda: private_terms(self.facts.active(), None))
         self.importer = ImportRunner(conn=self.conn, client=self.client, facts=self.facts, gate=self.gate,
                                      notify=self.hub.notify, imports_dir=imports, now=_now)
         self.dispatcher = Dispatcher({
@@ -126,6 +129,12 @@ class Brain:
             raise RpcError(INVALID_PARAMS, "Invalid params") from e
         self.refresh_prefix()
         return {"kept": kept, "dropped": dropped}
+
+    def _remember(self, text: str) -> bool:
+        new = self.facts.remember(text)
+        if new:
+            self.refresh_prefix()
+        return new
 
     # --- prefix and warm-up ---------------------------------------------------------------------
 

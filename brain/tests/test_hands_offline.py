@@ -27,8 +27,8 @@ def test_set_shape():
     assert len(ITEMS) == 48
     commands = [i for i in ITEMS if not i.get("must_not")]
     assert len(commands) == 40
-    assert sum(i["route"] == "t0" for i in commands) == 27
-    assert sum(i["route"] == "llm" for i in commands) == 13
+    assert sum(i["route"] == "t0" for i in commands) == 29
+    assert sum(i["route"] == "llm" for i in commands) == 11
     assert sum(bool(i.get("must_not")) for i in ITEMS) == 8
     assert [i["id"] for i in ITEMS] == list(range(1, 49))
     assert NOW.isoformat() == "2026-12-21T15:00:00-05:00"

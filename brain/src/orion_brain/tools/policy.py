@@ -13,7 +13,7 @@ from pydantic import BaseModel, ValidationError
 from ..persona.checks import normalize
 from .registry import REGISTRY, Tier, ToolSpec
 
-Reason = Literal["ok", "named", "not_named", "tainted", "never", "invalid"]
+Reason = Literal["ok", "named", "not_named", "tainted", "never", "invalid", "personal"]
 
 EXEC_SUFFIXES = {".app", ".command", ".sh", ".tool", ".pkg", ".dmg", ".workflow", ".scpt", ".terminal",
                  ".webloc", ".jar", ".py", ".fileloc", ".inetloc", ".mpkg", ".mobileconfig", ".prefpane",
@@ -114,9 +114,15 @@ def url_named(host: str, owner_text: str) -> bool:
     return bool(label) and _fold(label) in set(_words(HOST_TOKEN.sub(" ", ot)))
 
 
+def verb_said(spec: ToolSpec, owner_text: str) -> bool:
+    """Did the owner use any of the words that ask for this tool?"""
+    owner = set(_words(owner_text))
+    return not spec.verbs or any(_fold(v) in owner for v in spec.verbs)
+
+
 def named(spec: ToolSpec, args: BaseModel, owner_text: str) -> bool:
     owner = set(_words(owner_text))
-    if spec.verbs and not any(_fold(v) in owner for v in spec.verbs):
+    if not verb_said(spec, owner_text):
         return False
     for field in spec.named_args:
         value = getattr(args, field, None)
@@ -150,13 +156,17 @@ def decide(tool: str, raw_args: dict, owner_text: str, tainted: bool, now: datet
     bad = _never(tool, args)
     if bad:
         return Decision(Tier.NEVER, "never", args, bad)
-    side_effect = spec.side_effect and not (tool == "media" and getattr(args, "action") == "now_playing")
+    # The top headlines and the weather here send nothing the owner or the model wrote.
+    asks_nothing = (tool == "look_up" and not args.query) or (tool == "weather" and not args.place)  # type: ignore[attr-defined]
+    side_effect = spec.side_effect and not asks_nothing and not (tool == "media" and getattr(args, "action") == "now_playing")
     if not side_effect:
         return Decision(Tier.AUTO, "ok", args)
     if tainted:
         return Decision(Tier.CONFIRM, "tainted", args)
     if tool == "close_tab" and not args.site and "tab" not in _words(owner_text):  # type: ignore[attr-defined]
         return Decision(Tier.CONFIRM, "not_named", args)  # "close Notes" must not close the tab in front
+    if tool == "mac_control" and args.action == "sleep_display" and {"night", "goodnight", "bed", "sleep"} & set(_words(owner_text)):  # type: ignore[attr-defined]
+        return Decision(Tier.AUTO, "named", args)  # "good night" turns the screen off, and nothing else
     if named(spec, args, owner_text):
         return Decision(spec.tier, "named", args)
     return Decision(Tier.CONFIRM, "not_named", args)

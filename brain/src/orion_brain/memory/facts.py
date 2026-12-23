@@ -120,5 +120,23 @@ class FactStore:
             raise
         return kept, dropped
 
+    def remember(self, text: str) -> bool:
+        """The owner said "remember that ...": active at once. False when it was already known."""
+        norm, at, fid = fold(text), iso(self._now()), uuid.uuid4().hex
+        if self._conn.execute("SELECT 1 FROM facts WHERE norm_text = ? AND status = 'active'", (norm,)).fetchone():
+            return False
+        self._conn.execute("BEGIN")
+        try:
+            self._conn.execute(
+                "INSERT INTO facts (id, category, text, norm_text, evidence, confidence, status, origin, created_at, updated_at)"
+                " VALUES (?,'other',?,?,?,1.0,'active','owner',?,?)", (fid, text, norm, text, at, at))
+            self._conn.execute("INSERT INTO memory_events (fact_id, at, actor, action, before_text, after_text)"
+                               " VALUES (?,?,'owner','create',NULL,?)", (fid, at, text))
+            self._conn.execute("COMMIT")
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
+        return True
+
     def active(self) -> list[sqlite3.Row]:
         return self._conn.execute("SELECT * FROM facts WHERE status = 'active' ORDER BY created_at, id").fetchall()
