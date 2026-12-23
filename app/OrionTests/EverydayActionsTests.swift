@@ -191,7 +191,7 @@ final class FakeNotes: NotesApp {
         let s = FakeShortcuts(), a = ShortcutActions(shortcuts: s)
         _ = try await a.run(req("run_shortcut", ["name": .string("movie night")]))
         #expect(s.ran == ["Movie Night"])
-        for bad in ["--help", "make coffee"] {
+        for bad in ["--help", "make coffee", "movie", "lights", "Movie Nigt", ""] {
             #expect(await message { _ = try await a.run(req("run_shortcut", ["name": .string(bad)])) } == "no such shortcut")
         }
     }

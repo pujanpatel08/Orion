@@ -196,6 +196,20 @@ async def test_a_guessed_place_becomes_here(make):
     assert app.of("action.run")[0]["args"]["place"] == ""
 
 
+@pytest.mark.parametrize("place,sent", [("Boston, MA", "Boston"), ("Boston Maya Lind", ""), (", Maya", ""), ("/x", ""), ("Bos", "")])
+async def test_only_the_owners_word_for_a_place_is_sent(make, place, sent):
+    svc, app, _ = make(FakeOllama(tool_replies=[[tc("weather", place=place)]], replies=[["Cold."]]))
+    await run(svc, "should I wear a coat for my walk around Boston")
+    assert app.of("action.run")[0]["args"]["place"] == sent
+
+
+async def test_a_personal_place_asks_first(make):
+    svc, app, _ = make(FakeOllama(), private_terms=lambda: frozenset({"maya"}))
+    await run(svc, "what's the weather at 12 Oak Hill Road")
+    await run(svc, "what's the weather in Maya")
+    assert [r["reason"] for r in app.of("action.run")] == ["personal", "personal"]
+
+
 async def test_a_second_search_in_one_turn_puts_up_no_card(make):
     fake = FakeOllama(tool_replies=[[tc("look_up", query="super bowl")], [tc("look_up", query="super bowl winner")]], replies=[["I couldn't find it."]])
     svc, app, _ = make(fake, FakeApp(results=[{"ok": True, "result": {"headlines": [{"title": "Other"}]}}]))
@@ -262,6 +276,13 @@ def test_private_terms():
              {"category": "interest", "text": "Follows Arsenal"}]
     assert private_terms(facts) == {"maya", "lind", "jonas"}
     assert is_personal("call 555 123 4567", frozenset()) and is_personal("a@b.com", frozenset()) and not is_personal("iPhone 17 vs 16", frozenset())
+
+
+@pytest.mark.parametrize("fact,name", [("Maya lives in the north", "maya"), ("José plays chess", "josé"), ("Jo works nights", "jo"),
+                                       ("Friends with Zoë and O'Brien", "zoë"), ("Jose\u0301 cooks", "josé"), ("McKay is a cousin", "mckay")])
+def test_names_the_old_rule_missed(fact, name):
+    terms = private_terms([{"category": "person", "text": fact}])
+    assert name in terms and is_personal(f"{name.title()} address", terms)
 
 
 W = {"now": {"temp": 38, "sky": "clear"}, "days": [

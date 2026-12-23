@@ -23,10 +23,17 @@ final class ShortcutActions: ActionRunner {
 
     func run(_ req: ActionRequest) async throws -> RunOutcome {
         let names = try await shortcuts.names().filter { !$0.hasPrefix("-") }  // would read as an option
-        guard case .found(let i) = AppNameMatch.resolve(req.args["name"]?.string ?? "", among: names) else { throw ActionFailure(message: "no such shortcut") }
-        guard try await shortcuts.run(names[i]) else { throw ActionFailure(message: "failed") }
+        // A Shortcut can do anything, so only the very name the policy checked (and a card showed) may run: no near matches.
+        let wanted = Self.key(req.args["name"]?.string ?? "")
+        guard !wanted.isEmpty, let name = names.first(where: { Self.key($0) == wanted }) else { throw ActionFailure(message: "no such shortcut") }
+        guard try await shortcuts.run(name) else { throw ActionFailure(message: "failed") }
         return RunOutcome(result: .object(["done": .bool(true)]), undo: nil)
     }
+}
+
+extension ShortcutActions {
+    /// Ignores case and spacing only.
+    nonisolated static func key(_ s: String) -> String { s.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ") }
 }
 
 protocol NotesApp: AnyObject { func add(html: String) async throws }

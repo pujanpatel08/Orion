@@ -158,10 +158,13 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
             return {"ok": False, "error": "You already searched. Answer from those results, or say you couldn't find it."}
         st.looked_up = True
     if announce and call.name == "weather" and (place := str(call.arguments.get("place") or "")):
-        if re.split(r"[,/]", place)[0].strip().lower() not in said.lower():
-            call = ToolCall("weather", {})  # a guessed place ("America/New_York"): here is what the owner meant
+        # Only the owner's own word for the place is sent. A guessed one ("America/New_York") means here.
+        first, heard = re.split(r"[,/]", place)[0].strip(), set(re.findall(r"\w+", said.lower()))
+        words = re.findall(r"\w+", first.lower())
+        call = ToolCall("weather", {"place": first} if words and heard.issuperset(words) else {})
     d = decide(call.name, call.arguments, said, tainted, ctx.local)
-    if d.tier == Tier.AUTO and call.name in ("web_search", "look_up") and is_personal(d.args.query, ctx.private_terms, ctx.known_terms, said):  # type: ignore[union-attr]
+    leaving = {"web_search": "query", "look_up": "query", "weather": "place"}.get(call.name)
+    if d.tier == Tier.AUTO and leaving and is_personal(getattr(d.args, leaving), ctx.private_terms, ctx.known_terms, said):
         d = Decision(Tier.CONFIRM, "personal", d.args)  # the card shows the exact words that would leave the Mac
     if d.tier >= Tier.NEVER or d.args is None:
         log.info("tool call refused: %s", call.name if call.name in REGISTRY else "unknown")
