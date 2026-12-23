@@ -278,11 +278,18 @@ def test_private_terms():
     assert is_personal("call 555 123 4567", frozenset()) and is_personal("a@b.com", frozenset()) and not is_personal("iPhone 17 vs 16", frozenset())
 
 
-@pytest.mark.parametrize("fact,name", [("Maya lives in the north", "maya"), ("José plays chess", "josé"), ("Jo works nights", "jo"),
-                                       ("Friends with Zoë and O'Brien", "zoë"), ("Jose\u0301 cooks", "josé"), ("McKay is a cousin", "mckay")])
+@pytest.mark.parametrize("fact,name", [("Maya lives in the north", "maya"), ("José plays chess", "jose"), ("Jo works nights", "jo"),
+                                       ("Friends with Zoë and O'Brien", "zoe"), ("Jose\u0301 cooks", "jose"), ("McKay is a cousin", "mckay")])
 def test_names_the_old_rule_missed(fact, name):
     terms = private_terms([{"category": "person", "text": fact}])
     assert name in terms and is_personal(f"{name.title()} address", terms)
+
+
+@pytest.mark.parametrize("fact,query", [("José plays chess", "Jose address"), ("Jose plays chess", "José address"), ("İpek is a friend", "ipek address"),
+                                        ("Ipek is a friend", "İPEK address"), ("Jose\u0301 cooks", "JOSE address"), ("Weiß is a cousin", "WEISS address"),
+                                        ("X\u0331imena cooks", "ximena address")])
+def test_a_name_matches_however_it_is_written(fact, query):
+    assert is_personal(query, private_terms([{"category": "person", "text": fact}]))
 
 
 W = {"now": {"temp": 38, "sky": "clear"}, "days": [

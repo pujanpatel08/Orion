@@ -10,7 +10,19 @@ _PATTERNS = re.compile("|".join([
     r"\+?\d[\d\s().-]{7,}\d",                                            # phone, card, account
     r"\b\d{1,5}\s+(?:\w+\s+){1,3}(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|court|ct|blvd|boulevard)\b",
 ]), re.I)
-_WORD = re.compile(r"[^\W\d_]+")  # any alphabet: names and queries are split the same way
+_WORD = re.compile(r"[^\W\d_]+")  # any alphabet
+
+
+def _words(text: str) -> list[tuple[str, str]]:
+    """Each word as written and as compared (no case, no accents). Facts, queries and the owner's words all come
+    through here, so a name can't be split or spelled one way in a fact and another in a search."""
+    def plain(w: str) -> str:
+        return "".join(c for c in unicodedata.normalize("NFKD", w.casefold()) if not unicodedata.combining(c))
+    # Marks that NFKC can't join to their letter would split the word, so they go first.
+    joined = "".join(c for c in unicodedata.normalize("NFKC", text) if not unicodedata.combining(c))
+    return [(w, plain(w)) for w in _WORD.findall(joined)]
+
+
 # Capitalised in a fact without being anyone's name.
 _COMMON = {"The", "This", "That", "Has", "Have", "Owner", "User", "Orion", "Claude", "English", "American", "Monday", "Tuesday",
            "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "May", "June", "July",
@@ -29,13 +41,13 @@ def private_terms(facts: Iterable, categories: tuple[str, ...] | None = ("identi
             continue
         text = f["text"]
         # Better one card too many than a name let through: every capitalised word counts unless it is a common one.
-        for w in _WORD.findall(unicodedata.normalize("NFKC", text)):
+        for w, plain in _words(text):
             if len(w) > 1 and w[0].isupper() and w not in _COMMON:
-                out.add(w.lower())
+                out.add(plain)
     return frozenset(out)
 
 
 def is_personal(query: str, terms: frozenset[str], known: frozenset[str] = frozenset(), owner_text: str = "") -> bool:
     """`terms` always ask. `known` (any other name in the profile) asks when the model added it and the owner didn't say it."""
-    words, said = (set(_WORD.findall(unicodedata.normalize("NFKC", s).lower())) for s in (query, owner_text))
-    return bool(_PATTERNS.search(query)) or bool(words & terms) or bool((words & known) - said)
+    words, said = ({plain for _, plain in _words(s)} for s in (query, owner_text))
+    return bool(_PATTERNS.search(unicodedata.normalize("NFKC", query))) or bool(words & terms) or bool((words & known) - said)
