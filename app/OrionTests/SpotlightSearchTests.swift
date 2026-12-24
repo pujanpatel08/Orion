@@ -41,4 +41,14 @@ final class FakeSearch: MetadataSearch {
         #expect(p.predicateFormat.contains("kMDItemFSName"))
         #expect(SystemMetadataSearch.predicate(query: "*", kind: "any", modifiedWithinDays: nil).predicateFormat.contains("kMDItemFSName"))
     }
+
+    /// The real NSMetadataQuery, because it throws on predicates that look fine to NSPredicate.
+    @Test(arguments: ["", "report"], ["any", "pdf", "image", "document", "folder", "app"])
+    func realQueryAcceptsEveryPredicate(query: String, kind: String) async {
+        let s = SystemMetadataSearch()
+        s.timeout = .milliseconds(50)
+        for days in [nil, 7] {
+            _ = await s.search(query: query, kind: kind, modifiedWithinDays: days, scope: URL.homeDirectory, limit: 1)
+        }
+    }
 }

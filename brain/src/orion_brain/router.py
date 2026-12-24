@@ -141,9 +141,14 @@ _NOT_AN_EVENT = re.compile(r"\b(?:flights?|hotels?|uber|lyft|taxi|tickets?|table
 ONE_TIME_ONLY = "I can't set repeating reminders or events yet, only one-time ones."
 
 
+_TO_LIST = re.compile(r"(?:add|put)\s+(?P<rest>.+)", re.I)
+_LIST = re.compile(r"\s+(?:to|on|onto|in|into) (?:my |the |our )(?:(?P<name>[\w'’&-]+(?: [\w'’&-]+){0,2}) )?list\b", re.I)
+_DEFAULT_LIST = {"to-do", "todo", "to do", "reminder", "reminders", "task", "tasks"}
+
+
 def wants_repeat(text: str) -> bool:
     t = _clean(text)
-    return repeats(t) and bool(_REMIND.fullmatch(t) or (_EVENT.fullmatch(t) and _CALENDAR.search(t)))
+    return repeats(t) and bool(_REMIND.fullmatch(t) or (_EVENT.fullmatch(t) and _CALENDAR.search(t)) or (_TO_LIST.fullmatch(t) and _LIST.search(t)))
 
 
 def _title(rest: str) -> str | None:
@@ -175,6 +180,32 @@ def _reminder(t: str, now: datetime) -> Fast | None:
         return None
     args = {"title": title} | ({"due": due.isoformat()} if due else {})
     ok = f"Reminder set for {say(due, now)}: {title}." if due else f"Added to your reminders: {title}."
+    return Fast("create_reminder", args, ok, "I couldn't add that reminder.")
+
+
+def _list_item(t: str, now: datetime) -> Fast | None:
+    """"Add milk to my Errands list", with an optional day or time at either end."""
+    m = _TO_LIST.fullmatch(t)
+    if not m or (c := _LIST.search(m.group("rest"))) is None or not c.group("name"):
+        return None
+    before, tail, due = m.group("rest")[:c.start()], m.group("rest")[c.end():], None
+    rest = before + tail
+    if (w := find(rest, now)) is not None:
+        if w.past or w.minutes is not None or (w.vague and w.start.date() == now.date()):
+            return None
+        rest, due = w.rest, w.start
+    elif tail.strip() or find(f"{rest} tomorrow", now) is None:
+        return None  # "... list in Notes", or a time the rules could not read
+    title = _title(re.sub(rf"^[\s,{MARK}]*(?:(?:an?|some|the)\s+)?", "", rest, flags=re.I))
+    if title is None or title not in before or title.lower() in ("it", "this", "that", "them", "these", "those", "something", "item", "items"):
+        return None
+    name = c.group("name")
+    args: dict = {"title": title} | ({"due": due.isoformat()} if due else {})
+    if name.lower() in _DEFAULT_LIST:
+        where = "reminders"
+    else:
+        args["list"], where = name, f"{name} list"
+    ok = f"Added to your {where}{f' for {say(due, now)}' if due else ''}: {title}."
     return Fast("create_reminder", args, ok, "I couldn't add that reminder.")
 
 
@@ -448,7 +479,7 @@ def _everyday(t: str, low: str, now: datetime | None) -> Fast | None:
 
 def _single(t: str, now: datetime | None = None) -> Fast | None:
     low = t.lower()
-    if now is not None and len(t) <= 200 and (dated := _reminder(t, now) or _event(t, now)) is not None:
+    if now is not None and len(t) <= 200 and (dated := _reminder(t, now) or _list_item(t, now) or _event(t, now)) is not None:
         return dated
     if not t or len(t) > 120:
         return None

@@ -64,6 +64,7 @@ class ChatService:
         self._first_token_timeout = first_token_timeout
         self._task: asyncio.Task | None = None
         self._rid: str | None = None
+        self._found: dict[str, list[str]] = {}  # the last search's files, by session, for the next message only
 
     async def send(self, params: dict) -> Deferred:
         text = params["text"]
@@ -142,7 +143,7 @@ class ChatService:
                 tz=self._tz, client=self._client, gate=self._gate, sessions=self._sessions, bridge=self._bridge,
                 notify=self._notify, tools=self._tools, first_token_timeout=self._first_token_timeout,
                 emitted=emitted, remember=self._remember, private_terms=self._private_terms(),
-                known_terms=self._known_terms()))
+                known_terms=self._known_terms(), found=self._found))
         except OllamaError:
             log.warning("model unavailable for request %s", rid)
             await self._notify("chat.error", {"request_id": rid, "message": MODEL_DOWN_MESSAGE})

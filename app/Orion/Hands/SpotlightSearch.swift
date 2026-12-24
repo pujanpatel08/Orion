@@ -100,7 +100,8 @@ final class SystemMetadataSearch: MetadataSearch {
             parts.append(NSPredicate(format: "%K >= %@", NSMetadataItemFSContentChangeDateKey, since as NSDate))
         }
         if parts.isEmpty { parts.append(NSPredicate(format: "%K LIKE %@", NSMetadataItemFSNameKey, "*")) }
-        return NSCompoundPredicate(andPredicateWithSubpredicates: parts)
+        // NSMetadataQuery throws on an "and" of one condition, and AppKit swallows that: the action would never end.
+        return parts.count == 1 ? parts[0] : NSCompoundPredicate(andPredicateWithSubpredicates: parts)
     }
 }
 

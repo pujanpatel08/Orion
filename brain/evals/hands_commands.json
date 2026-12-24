@@ -717,7 +717,7 @@
   "id": 31,
   "text": "add milk to my Errands list",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "create_reminder",
    "args_subset": {

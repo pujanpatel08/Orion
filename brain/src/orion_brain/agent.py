@@ -6,12 +6,14 @@ import json
 import logging
 import re
 from collections.abc import AsyncIterator, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
+from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
 from . import reports
 from .dates import fix
+from .followup import follow_up, paths, same_list
 from .gate import ModelGate
 from .honesty import unbacked
 from .ollama import Delta, OllamaClient, OllamaError, ToolCall, ToolCalls
@@ -70,6 +72,7 @@ class TurnCtx:
     remember: Callable[[str], bool] | None = None
     private_terms: frozenset[str] = frozenset()
     known_terms: frozenset[str] = frozenset()
+    found: dict[str, list[str]] = field(default_factory=dict)
 
 
 @dataclass
@@ -207,6 +210,9 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         if taints and _nonempty(result):
             ctx.sessions.taint(ctx.sid)
             out["untrusted_data"] = result
+            if call.name == "find_files":
+                ctx.found.clear()
+                ctx.found[ctx.sid] = paths(result)
             if call.name == "look_up":
                 out["note"] = "Say only what these results say. If they don't answer the question, say you couldn't find it. Add no facts of your own."
         else:
@@ -334,6 +340,8 @@ async def _brief(ctx: TurnCtx, now: datetime) -> list[str]:
 async def _try_fast(ctx: TurnCtx) -> bool:
     """T0: a rule-matched command skips the model. Same policy, same bridge, a fixed reply."""
     now = ctx.local.astimezone(ZoneInfo(ctx.tz))
+    if await _try_follow_up(ctx):
+        return True
     if await _try_brain_only(ctx, now):
         return True
     if wants_repeat(ctx.text):
@@ -356,6 +364,15 @@ async def _try_fast(ctx: TurnCtx) -> bool:
             reply = f"I won't quit {name}." if fast.tool == "quit_app" and name else "I can't do that."
             break
         out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False, owner=owner, exact=exact)
+        if fast.tool == "create_reminder" and fast.args.get("list") and not out.get("ok"):
+            why = out.get("untrusted_data") or {}
+            if why.get("error") == "no such list":
+                wanted, there = fast.args["list"], (why.get("details") or {}).get("available") or []
+                if (real := same_list(wanted, there)) is None:
+                    reply = f"You don't have a list called {wanted}."
+                    break
+                fast = replace(fast, args={**fast.args, "list": real})
+                out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False, owner=owner, exact=exact)
         ok = bool(out.get("ok"))
         hint = out.get("error") if out.get("error") in PERMISSION_HINTS else None
         reply = hint or _fast_reply(fast, ok, out.get("result", out.get("untrusted_data")), owner, now)
@@ -365,6 +382,29 @@ async def _try_fast(ctx: TurnCtx) -> bool:
             said.append(reply)  # "Opening Chrome. Opening YouTube." says one thing twice
         fast = fast.after
     await _finish_fast(ctx, [*said, reply])
+    return True
+
+
+async def _try_follow_up(ctx: TurnCtx) -> bool:
+    """"Open the first one" after a file search. The rule picks the file; its name came from outside, so the card still asks."""
+    found = ctx.found.pop(ctx.sid, [])
+    if (f := follow_up(_clean(ctx.text), found)) is None:
+        return False
+    ctx.found[ctx.sid] = found  # "now open the second one"
+    if f.path is None:
+        await _finish_fast(ctx, [f"I only found {len(found)} file{'' if len(found) == 1 else 's'}."])
+        return True
+    out = await _run_call(ctx, _State(), ToolCall(f.tool, {"path": f.path}), announce=False)
+    name, opening = PurePosixPath(f.path).name, f.tool == "open_file"
+    if out.get("ok"):
+        reply = f"Opening {name}." if opening else f"Here's {name} in Finder."
+    elif out.get("error") in ("declined", "cancelled", "no answer"):
+        reply = "Okay, I left it."
+    elif out.get("error") == "not allowed" and opening:
+        reply = f"I don't open that kind of file: {name}."
+    else:
+        reply = f"I couldn't {'open' if opening else 'show'} {name}."
+    await _finish_fast(ctx, [reply])
     return True
 
 
