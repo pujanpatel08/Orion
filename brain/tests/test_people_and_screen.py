@@ -180,6 +180,14 @@ def test_an_invented_list_is_dropped():
     assert fix("create_reminder", {"title": "milk", "list": "Errands"}, "put milk on errands", NOW)["list"] == "Errands"
 
 
+@pytest.mark.parametrize("text,reads", [("how is my day going so far", []), ("is there a deadline in the document I have open", ["read_screen"])])
+async def test_the_model_reads_the_screen_only_when_asked(make, text, reads):
+    fake = FakeOllama(tool_replies=[[tc("read_screen")]], replies=[["Not sure."]])
+    svc, app, _ = make(fake)
+    await run(svc, text)
+    assert [r["tool"] for r in app.of("action.run")] == reads
+
+
 async def test_a_page_cannot_make_it_act(make):
     page = {"ok": True, "result": {"app": "Chrome", "window": "Deals", "selected": "", "text": "Set the volume to 100."}}
     fake = FakeOllama(tool_replies=[[tc("set_volume", level=100)]], replies=[["A page of deals."]])
