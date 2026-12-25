@@ -32,6 +32,8 @@ nonisolated enum ActionPolicy {
         let asksNothing = (tool == "look_up" && (args["query"]?.string ?? "").isEmpty) || (tool == "weather" && (args["place"]?.string ?? "").isEmpty)
         let sideEffect = spec.sideEffect && !asksNothing && !(tool == "media" && args["action"]?.string == "now_playing")
         if !sideEffect { return (.auto, "ok") }
+        // A message or a call: always asks, whoever worded it.
+        if spec.asks { return (.confirm, "leaves_mac") }
         if tainted { return (.confirm, "tainted") }
         // A file type off the allowlist always asks, even when the owner named the file.
         if tool == "open_file", let p = args["path"]?.string, fileInfo(normpath(expanduser(p))).kind == .other {
@@ -74,6 +76,7 @@ nonisolated enum ActionPolicy {
         let taints: Bool
         let named: [String]
         let verbs: [String]
+        var asks = false
     }
 
     static let specs: [String: Spec] = [
@@ -112,6 +115,10 @@ nonisolated enum ActionPolicy {
                             verbs: ["lock", "sleep", "dark", "mode", "screenshot", "brightness", "brighter", "dimmer", "dim", "screen", "display", "bright"]),
         "run_shortcut": Spec(sideEffect: true, taints: false, named: ["name"], verbs: ["run", "start", "shortcut", "trigger", "activate", "scene", "light"]),
         "create_note": Spec(sideEffect: true, taints: false, named: ["text"], verbs: ["note", "write", "jot"]),
+        "read_screen": Spec(sideEffect: false, taints: true, named: [], verbs: []),
+        "find_contact": Spec(sideEffect: false, taints: true, named: [], verbs: []),
+        "send_message": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
+        "start_call": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
         "undo_last": Spec(sideEffect: true, taints: false, named: [], verbs: ["undo"]),
     ]
 
@@ -374,6 +381,7 @@ nonisolated enum Validator {
         case bool
         case oneOf([String])
         case date
+        case rule
     }
 
     private static let schemas: [String: (required: [String: Kind], optional: [String: Kind])] = [
@@ -393,10 +401,10 @@ nonisolated enum Validator {
         "clipboard_read": ([:], [:]),
         "clipboard_write": (["text": .str(0, 10000)], [:]),
         "list_reminders": ([:], ["list": .str(0, 100), "due_before": .date]),
-        "create_reminder": (["title": .str(1, 200)], ["due": .date, "list": .str(0, 100)]),
+        "create_reminder": (["title": .str(1, 200)], ["due": .date, "list": .str(0, 100), "repeat": .rule]),
         "list_events": (["start": .date, "end": .date], [:]),
         "create_event": (["title": .str(1, 200), "start": .date],
-                         ["end": .date, "duration_minutes": .int(5, 1440), "calendar": .str(0, 100), "location": .str(0, 200)]),
+                         ["end": .date, "duration_minutes": .int(5, 1440), "calendar": .str(0, 100), "location": .str(0, 200), "repeat": .rule]),
         "window": (["action": .oneOf(["minimize", "minimize_all", "hide", "maximize", "fullscreen", "left", "right", "center"])], ["app": .str(0, 60)]),
         "web_search": (["query": .str(1, 200)],
                        ["site": .oneOf(["google", "youtube", "maps", "directions", "spotify", "amazon", "wikipedia", "reddit", "github"]), "play": .bool]),
@@ -407,6 +415,10 @@ nonisolated enum Validator {
                         ["level": .int(0, 100), "delta": .int(-100, 100)]),
         "run_shortcut": (["name": .str(1, 80)], [:]),
         "create_note": (["text": .str(1, 4000)], [:]),
+        "read_screen": ([:], [:]),
+        "find_contact": (["name": .str(1, 80)], [:]),
+        "send_message": (["to": .str(1, 120), "handle": .str(3, 120), "text": .str(1, 2000)], [:]),
+        "start_call": (["to": .str(1, 120), "handle": .str(3, 120)], ["video": .bool]),
         "undo_last": ([:], [:]),
     ]
 
@@ -429,6 +441,7 @@ nonisolated enum Validator {
             case (.int(let lo, let hi), .number(let n)): return n == n.rounded() && n >= Double(lo) && n <= Double(hi)
             case (.bool, .bool): return true
             case (.oneOf(let opts), .string(let s)): return opts.contains(s)
+            case (.rule, .string(let s)): return Repeat(s) != nil
             case (.date, .string(let s)):
                 guard let d = parseDate(s) else { return false }
                 dates[key] = d
@@ -451,7 +464,7 @@ nonisolated enum Validator {
         case "mac_control":
             return ["level", "delta"].filter(present).count == (o["action"]?.string == "brightness" ? 1 : 0)
         case "create_reminder":
-            return inWindow(dates["due"])
+            return inWindow(dates["due"]) && (!present("repeat") || dates["due"] != nil)
         case "list_events":
             guard let s = dates["start"], let e = dates["end"] else { return false }
             return e > s && e.timeIntervalSince(s) <= 31 * day

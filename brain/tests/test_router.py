@@ -196,7 +196,7 @@ def test_dated(text, tool, title, when, reply):
     "remind me to buy tickets for Friday's game", "remind me at 2pm today to eat", "remind me tomorrow", "remind me about it tomorrow",
     "remind me to call mom at 5pm and text dad at 6pm", "remind me an hour before my flight to pack",
     "book a flight to Paris on Friday at 5pm", "schedule lunch with Sam on Friday",
-    "add a meeting tomorrow at 3pm", "schedule something tomorrow at 3pm", "remind me every day at 9am to stretch",
+    "add a meeting tomorrow at 3pm", "schedule something tomorrow at 3pm", "remind me every three hours to stretch",
     "did you remind me to call mom at 5pm", "add dinner next week",
 ])
 def test_unclear_dates_go_to_the_model(text):

@@ -26,7 +26,7 @@ final class RemindersActions: ActionRunner {
         let list = try CalendarChoice.resolve(store.reminderLists(), named: req.args["list"]?.string, noun: "list")
         let due = req.args["due"]?.string.flatMap(Validator.parseDate)
         let id: String
-        do { id = try store.createReminder(title: title, due: due, listId: list.id) } catch { throw ActionFailure(message: "failed") }
+        do { id = try store.createReminder(title: title, due: due, listId: list.id, repeats: req.args["repeat"]?.string.flatMap(Repeat.init)) } catch { throw ActionFailure(message: "failed") }
         var result: [String: JSONValue] = ["created": .string(title), "list": .string(list.title)]
         if let due { result["due"] = .string(EventAccess.iso(due)) }
         let undo = UndoRecord(id: UUID().uuidString, summary: "Removed the reminder", kind: .deleteReminder,

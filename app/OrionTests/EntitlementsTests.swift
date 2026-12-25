@@ -10,6 +10,7 @@ import Security
         let all = info.merging(host) { a, _ in a }
         #expect((all["NSRemindersFullAccessUsageDescription"] as? String)?.isEmpty == false)
         #expect((all["NSCalendarsFullAccessUsageDescription"] as? String)?.isEmpty == false)
+        #expect((all["NSContactsUsageDescription"] as? String)?.isEmpty == false)
     }
 
     @Test func entitlementsFileHasTheCalendarsKey() throws {
@@ -22,7 +23,8 @@ import Security
         #expect(plist["com.apple.security.device.audio-input"] as? Bool == true)
         #expect(plist["com.apple.security.automation.apple-events"] as? Bool == true)
         #expect(plist["com.apple.security.personal-information.location"] as? Bool == true)
-        #expect(plist.count == 4)
+        #expect(plist["com.apple.security.personal-information.addressbook"] as? Bool == true)
+        #expect(plist.count == 5)
     }
 
     @Test func signedHostCarriesTheCalendarsKeyWhenSigned() {

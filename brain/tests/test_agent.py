@@ -512,9 +512,9 @@ async def test_the_owners_words_beat_the_models_date(make):
     assert app.text() == "Reminder set for Sunday, January 3 at 12 PM: pay the electric bill."
 
 
-async def test_repeating_is_refused_not_set_once(make):
+async def test_a_rhythm_it_cannot_do_is_refused_not_set_once(make):
     fake = FakeOllama()
     svc, app, _ = make(fake)
-    await run(svc, "remind me every day at 9am to stretch")
+    await run(svc, "remind me every three hours to stretch")
     assert app.of("action.run") == [] and fake.chat_bodies() == []
-    assert app.text() == "I can't set repeating reminders or events yet, only one-time ones."
+    assert app.text().startswith("I can repeat things daily")

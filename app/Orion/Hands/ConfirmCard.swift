@@ -6,6 +6,7 @@ extension ActionRequest {
         switch reason {
         case "not_named": "You didn't ask for this one."
         case "tainted": "This conversation read text from outside Orion."
+        case "leaves_mac": "This leaves your Mac and can't be undone."
         default: nil
         }
     }

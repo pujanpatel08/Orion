@@ -13,6 +13,7 @@ INFOPLIST_KEY_NSMicrophoneUsageDescription = Orion listens when you talk to it.
 INFOPLIST_KEY_NSAppleEventsUsageDescription = Orion controls apps you ask it to.
 INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = Orion reads and adds reminders when you ask it to.
 INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = Orion reads your calendar and adds events when you ask it to.
+INFOPLIST_KEY_NSContactsUsageDescription = Orion looks up the person you ask it to text or call.
 INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = Orion uses your rough location for the weather.
 INFOPLIST_KEY_NSLocationUsageDescription = Orion uses your rough location for the weather.
 MARKETING_VERSION = 0.1

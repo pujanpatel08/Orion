@@ -118,6 +118,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if fakeEvents == nil {
             runners += [WindowActions(system: SystemWindows()), MacControl(mac: RealMac()), ShortcutActions(shortcuts: SystemShortcuts()),
                         NoteActions(notes: SystemNotes()),
+                        PeopleActions(book: SystemContacts(), messages: SystemMessages()),
+                        ScreenActions(screen: SystemScreen()),
                         WebActions(web: WebFetcher(), workspace: SystemWorkspace(), location: SystemLocation())]
         }
         let executor = Executor(

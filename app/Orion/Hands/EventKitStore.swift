@@ -49,7 +49,7 @@ final class EventKitStore: EventStoring {
         }
     }
 
-    func createReminder(title: String, due: Date?, listId: String) throws -> String {
+    func createReminder(title: String, due: Date?, listId: String, repeats: Repeat?) throws -> String {
         let r = EKReminder(eventStore: store)
         r.title = title
         guard let cal = store.calendar(withIdentifier: listId), cal.allowsContentModifications else { throw EventStoreError(message: "no list") }
@@ -58,6 +58,7 @@ final class EventKitStore: EventStoring {
             r.dueDateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: due)
             r.addAlarm(EKAlarm(absoluteDate: due))
         }
+        if let repeats { r.addRecurrenceRule(repeats.rule) }
         try store.save(r, commit: true)
         return r.calendarItemIdentifier
     }
@@ -73,7 +74,7 @@ final class EventKitStore: EventStoring {
             .map { EventInfo(title: $0.title ?? "", start: $0.startDate, end: $0.endDate, calendar: $0.calendar.title, location: $0.location) }
     }
 
-    func createEvent(title: String, start: Date, end: Date, calendarId: String, location: String?) throws -> String {
+    func createEvent(title: String, start: Date, end: Date, calendarId: String, location: String?, repeats: Repeat?) throws -> String {
         let e = EKEvent(eventStore: store)
         e.title = title
         e.startDate = start
@@ -81,12 +82,13 @@ final class EventKitStore: EventStoring {
         e.location = location
         guard let cal = store.calendar(withIdentifier: calendarId), cal.allowsContentModifications else { throw EventStoreError(message: "no calendar") }
         e.calendar = cal
+        if let repeats { e.addRecurrenceRule(repeats.rule) }
         try store.save(e, span: .thisEvent, commit: true)
         return e.eventIdentifier
     }
 
     func deleteEvent(id: String) throws {
         guard let e = store.event(withIdentifier: id) else { throw EventStoreError(message: "gone") }
-        try store.remove(e, span: .thisEvent, commit: true)
+        try store.remove(e, span: e.hasRecurrenceRules ? .futureEvents : .thisEvent, commit: true)  // undo takes back the whole series
     }
 }

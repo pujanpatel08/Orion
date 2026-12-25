@@ -31,7 +31,7 @@ try:
     e = plistlib.loads(d) if d.strip() else {}
 except Exception:
     e = None
-want = {"com.apple.security.device.audio-input": True, "com.apple.security.automation.apple-events": True, "com.apple.security.personal-information.calendars": True, "com.apple.security.personal-information.location": True}
+want = {"com.apple.security.device.audio-input": True, "com.apple.security.automation.apple-events": True, "com.apple.security.personal-information.addressbook": True, "com.apple.security.personal-information.calendars": True, "com.apple.security.personal-information.location": True}
 print("yes" if e == want else "no")' <<<"$ents")"
 [ "$ent_ok" = "yes" ]; result $? "entitlements exact"
 

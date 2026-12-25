@@ -5,7 +5,7 @@ anything it does not fully understand. A wrong date is worse than no date."""
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 
 from .clock import MONTHS, WEEKDAYS
@@ -18,7 +18,7 @@ _DAY = r"(" + "|".join(WEEKDAYS) + r")(?!['’]s)"
 _MONTH = r"(" + "|".join(f"{m[:3]}(?:{m[3:]})?" if len(m) > 3 else m for m in MONTHS) + r"|sept)\.?"
 _ORD = r"(\d{1,2})(?:st|nd|rd|th)"
 # What may follow a bare "at 5" or "on the 3rd", so "at 3 apartments" and "the 3rd chapter" are not times.
-_STOP = r"(?=\s*(?:$|[,.!?\0]|(?:to|on|for|at|in the|tomorrow|today|tonight|this|next|and)\b))"
+_STOP = r"(?=\s*(?:$|[,.!?\0]|(?:to|on|for|at|in the|tomorrow|today|tonight|this|next|and|remind)\b))"
 _ON = r"(?:\b(?:on|for|by|due|this coming)\s+)?"
 _AT = r"(?:\b(?:at|by|around|for|@)\s+)?"
 _AMPM = r"([ap])\.?\s?m\b\.?"
@@ -82,6 +82,7 @@ class When:
     vague: bool            # "next week", "this weekend"
     minutes: int | None    # how long, when said
     rest: str              # the sentence with MARK where the time words were
+    repeat: str = ""       # "daily", "monday,friday", ...: then `start` is the first one
 
 
 class _Unsure(Exception):
@@ -296,7 +297,80 @@ def _find(text: str, now: datetime) -> When | None:
 
 
 def repeats(text: str) -> bool:
-    return bool(_REPEAT.search(text))
+    return bool(_REPEAT.search(text)) or any(rx.search(text) for _, rx in _RULES)
+
+
+_DAYS = "|".join(WEEKDAYS)
+_AND = r"(?:,? and |, )"
+_EVERY = r"\b(?:every|each) (?:single )?"
+_PART_OF = r"(?: (morning|afternoon|evening|night))?"
+_RULES = [
+    ("biweekly", _rx(rf"\b(?:every|each) (?:other|second|two) (?:weeks?|({_DAYS}))\b")),
+    ("days", _rx(rf"(?:{_EVERY}(?=(?:{_DAYS}))|\bon (?=(?:{_DAYS})s\b))((?:{_DAYS})s?(?:{_AND}(?:every |on )?(?:{_DAYS})s?)*)\b{_PART_OF}(?!['’]s)")),
+    ("weekdays", _rx(rf"(?:{_EVERY}weekday|\bon weekdays|\bweekdays(?= at\b)){_PART_OF}\b")),
+    ("weekends", _rx(rf"(?:{_EVERY}weekend|\bon weekends){_PART_OF}\b")),
+    ("daily", _rx(rf"{_EVERY}(?:day\b(?: in the| at)?{_PART_OF}|(morning|afternoon|evening|night))\b|\b(?:every ?day|daily)\b(?=\s*(?:$|[,.]|(?:at|in|to)\b))")),
+    ("weekly", _rx(rf"{_EVERY}week\b|\bweekly\b(?=\s*(?:$|[,.]|(?:at|on|to)\b))")),
+    ("monthly", _rx(rf"(?: of)? {_EVERY.removeprefix(chr(92) + 'b')}month\b|\bmonthly\b(?=\s*(?:$|[,.]|(?:at|on|to)\b))")),
+    ("yearly", _rx(rf"{_EVERY}year\b|\b(?:yearly|annually)\b")),
+]
+
+
+def _recurring(text: str, now: datetime) -> When | None:
+    """"every weekday at 8": the rule, and the first time it is due."""
+    hits = [(k, m) for k, rx in _RULES for m in rx.finditer(text)]
+    if len(hits) != 1:
+        return None
+    rule, m = hits[0]
+    part = next((g.lower() for g in m.groups() if g and g.lower() in _PART_HOUR), None)
+    wanted: set[int] = set()
+    if rule == "days":
+        named = [d.lower() for d in re.findall(_DAYS, m.group(1), re.I)]
+        wanted = {_weekday(d) for d in named}
+        rule = ",".join(WEEKDAYS[i].lower() for i in sorted(wanted))
+    elif rule in ("weekdays", "weekends"):
+        wanted = set(range(5)) if rule == "weekdays" else {5, 6}
+    elif rule == "biweekly" and m.group(1):
+        wanted = {_weekday(m.group(1))}
+    hint = "" if not part else " at night" if part == "night" else f" in the {part}"
+    s = f"{text[:m.start()]}{MARK}{hint}{text[m.end():]}"
+    # Asked as if at midnight, so "at 7" does not depend on when it was said.
+    w = find(s, now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(seconds=1))
+    if w is None:
+        if find(f"{s} tomorrow", now) is None:
+            return None  # a time the rules could not read
+        w = When(now, 1, False, False, False, False, None, s)
+    if w.vague or (wanted and w.has_date) or re.search(r"\b(?:at|by|around) \d", w.rest):
+        return None
+    clock = w.start.time() if w.has_time else time(9)
+    first = datetime.combine(w.start.date() if w.has_date else now.date(), clock, now.tzinfo)
+    if w.has_date and first <= now:
+        return None
+    while first <= now or (wanted and first.weekday() not in wanted):
+        first = datetime.combine(first.date() + timedelta(days=1), clock, now.tzinfo)
+    return replace(w, start=first, has_date=True, has_time=True, past=False, repeat=rule)
+
+
+def when(text: str, now: datetime) -> When | None:
+    """One time, or a repeating one. None when the words are not fully understood."""
+    try:
+        return _recurring(text, now) if repeats(text) else find(text, now)
+    except _Unsure:
+        return None
+
+
+def every(rule: str, first: datetime) -> str:
+    """"every weekday at 8 AM"."""
+    clock = f"{first.hour % 12 or 12}" + (f":{first.minute:02d}" if first.minute else "") + (" AM" if first.hour < 12 else " PM")
+    day = WEEKDAYS[first.weekday()]
+    n = first.day
+    nth = f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+    what = {"daily": "every day", "weekdays": "every weekday", "weekends": "every Saturday and Sunday", "weekly": f"every {day}",
+            "biweekly": f"every other {day}", "monthly": f"on the {nth} of every month", "yearly": f"every {MONTHS[first.month - 1]} {n}"}.get(rule)
+    if what is None:
+        names = [d.capitalize() for d in rule.split(",")]
+        what = "every " + (names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1])
+    return f"{what} at {clock}"
 
 
 def say(d: datetime, now: datetime) -> str:
@@ -320,6 +394,18 @@ def _model_time(raw: object, now: datetime) -> datetime | None:
 
 def fix(tool: str, args: dict, text: str, now: datetime) -> dict:
     """The model's arguments with its dates replaced by the ones in the owner's words, when those are clear."""
+    if tool in ("create_reminder", "create_event"):
+        args = {k: v for k, v in args.items() if k != "repeat"}  # only the owner's words make something repeat
+        if (name := args.get("list")) and not re.search(
+                rf"\b(?:to|on|onto|in|into) (?:my |the |our )?{re.escape(str(name))}\b|\b{re.escape(str(name))} list\b", text, re.I):
+            args = {k: v for k, v in args.items() if k != "list"}  # a list nobody named ("Sundays")
+        if (r := when(text, now)) is not None and r.repeat:
+            out = {**args, "due" if tool == "create_reminder" else "start": r.start.isoformat(), "repeat": r.repeat}
+            if tool == "create_event":
+                out["end"] = None
+                if r.minutes and 5 <= r.minutes <= 1440:
+                    out["duration_minutes"] = r.minutes
+            return out
     if tool not in ("create_reminder", "create_event", "list_events", "list_reminders") or (w := find(text, now)) is None:
         return args
     if tool.startswith("list_"):

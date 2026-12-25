@@ -52,10 +52,10 @@ protocol EventStoring: AnyObject {
     func access(_ e: EntityKind) async -> AccessState
     func request(_ e: EntityKind) async -> Bool
     func reminders(listId: String?, dueBefore: Date?) async throws -> [ReminderInfo]
-    func createReminder(title: String, due: Date?, listId: String) throws -> String
+    func createReminder(title: String, due: Date?, listId: String, repeats: Repeat?) throws -> String
     func deleteReminder(id: String) throws
     func events(from: Date, to: Date) throws -> [EventInfo]
-    func createEvent(title: String, start: Date, end: Date, calendarId: String, location: String?) throws -> String
+    func createEvent(title: String, start: Date, end: Date, calendarId: String, location: String?, repeats: Repeat?) throws -> String
     func deleteEvent(id: String) throws
     func reminderLists() -> [CalendarRef]
     func eventCalendars() -> [CalendarRef]
@@ -114,6 +114,8 @@ final class FakeEventStore: EventStoring {
     var defaultCalendar: String { calendars.first(where: \.isDefault)?.title ?? "" }
     /// The calendar id each created event went to.
     private(set) var eventCalendarIds: [String: String] = [:]
+    /// What each repeating item was given, by id.
+    private(set) var repeating: [String: Repeat] = [:]
 
     func reminders(listId: String?, dueBefore: Date?) async throws -> [ReminderInfo] {
         storedReminders.filter { r in
@@ -121,10 +123,11 @@ final class FakeEventStore: EventStoring {
         }.map { ReminderInfo(title: $0.title, due: $0.due, list: $0.list) }
     }
 
-    func createReminder(title: String, due: Date?, listId: String) throws -> String {
+    func createReminder(title: String, due: Date?, listId: String, repeats: Repeat? = nil) throws -> String {
         let id = UUID().uuidString
         let l = lists.first { $0.id == listId }
         storedReminders.append(StoredReminder(id: id, title: title, due: due, list: l?.title ?? "", listId: listId))
+        repeating[id] = repeats
         return id
     }
 
@@ -138,11 +141,12 @@ final class FakeEventStore: EventStoring {
         return events.map(\.info).filter { $0.start < to && $0.end > from }.sorted { $0.start < $1.start }
     }
 
-    func createEvent(title: String, start: Date, end: Date, calendarId: String, location: String?) throws -> String {
+    func createEvent(title: String, start: Date, end: Date, calendarId: String, location: String?, repeats: Repeat? = nil) throws -> String {
         let id = UUID().uuidString
         let c = calendars.first { $0.id == calendarId }
         events.append(Stored(id: id, info: EventInfo(title: title, start: start, end: end, calendar: c?.title ?? "", location: location)))
         eventCalendarIds[id] = calendarId
+        repeating[id] = repeats
         return id
     }
 

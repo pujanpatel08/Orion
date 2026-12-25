@@ -169,8 +169,8 @@ def test_unbacked(sentence, owner, done, bad):
 
 
 @pytest.mark.parametrize("text,say", [
-    ("text Sam that I'm running late", "I can't send texts yet."), ("send an email to my boss", "I can't send email yet."),
-    ("send Sam a text", "I can't send texts yet."), ("call mom", "I can't make calls yet."), ("order me a pizza", "I can't order things yet."),
+    ("send an email to my boss", "I can't send email yet."),
+    ("send a text", "Tell me who and what, like: text Mom I'm on my way."), ("order me a pizza", "I can't order things yet."),
 ])
 async def test_what_it_cannot_do_is_one_plain_line(make, text, say):
     fake = FakeOllama()

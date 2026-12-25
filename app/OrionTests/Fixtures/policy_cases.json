@@ -1505,5 +1505,139 @@
   "tainted": false,
   "expect_tier": "AUTO",
   "expect_reason": "named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "call the dentist",
+   "due": "2026-12-22T10:00:00+00:00",
+   "repeat": "weekdays"
+  },
+  "owner_text": "remind me to call the dentist tomorrow at 10",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "call the dentist",
+   "due": "2026-12-22T10:00:00+00:00",
+   "repeat": "monday,friday"
+  },
+  "owner_text": "remind me to call the dentist tomorrow at 10",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "call the dentist",
+   "due": "2026-12-22T10:00:00+00:00",
+   "repeat": "hourly"
+  },
+  "owner_text": "remind me to call the dentist tomorrow at 10",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "call the dentist",
+   "due": "2026-12-22T10:00:00+00:00",
+   "repeat": "monday,"
+  },
+  "owner_text": "remind me to call the dentist tomorrow at 10",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "send_message",
+  "args": {
+   "to": "Mom",
+   "handle": "+15550100",
+   "text": "hi"
+  },
+  "owner_text": "text Mom hi",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "leaves_mac"
+ },
+ {
+  "tool": "send_message",
+  "args": {
+   "to": "Mom",
+   "handle": "+15550100",
+   "text": "hi"
+  },
+  "owner_text": "text Mom hi",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "leaves_mac"
+ },
+ {
+  "tool": "send_message",
+  "args": {
+   "to": "Mom",
+   "text": "hi"
+  },
+  "owner_text": "text Mom hi",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "start_call",
+  "args": {
+   "to": "Mom",
+   "handle": "+15550100",
+   "video": true
+  },
+  "owner_text": "facetime Mom",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "leaves_mac"
+ },
+ {
+  "tool": "find_contact",
+  "args": {
+   "name": "Mom"
+  },
+  "owner_text": "text Mom hi",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "read_screen",
+  "args": {},
+  "owner_text": "summarize this",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "read_screen",
+  "args": {
+   "app": "Mail"
+  },
+  "owner_text": "summarize this",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "create_reminder",
+  "args": {
+   "title": "stretch",
+   "repeat": "daily"
+  },
+  "owner_text": "remind me every day to stretch",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
  }
 ]

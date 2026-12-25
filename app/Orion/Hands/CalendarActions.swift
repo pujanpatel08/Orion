@@ -36,7 +36,7 @@ final class CalendarActions: ActionRunner {
         else if case .number(let m)? = req.args["duration_minutes"] { end = start.addingTimeInterval(m * 60) }
         let location = req.args["location"]?.string.flatMap { $0.isEmpty ? nil : $0 }
         let id: String
-        do { id = try store.createEvent(title: title, start: start, end: end, calendarId: chosen.id, location: location) }
+        do { id = try store.createEvent(title: title, start: start, end: end, calendarId: chosen.id, location: location, repeats: req.args["repeat"]?.string.flatMap(Repeat.init)) }
         catch { throw ActionFailure(message: "failed") }
         let result: JSONValue = .object(["created": .string(title), "start": .string(EventAccess.iso(start)),
                                          "end": .string(EventAccess.iso(end)), "calendar": .string(calendar)])

@@ -23,6 +23,10 @@ class _Args(BaseModel):
         return None
 
 
+_DAY = "(monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
+REPEAT = f"^(daily|weekdays|weekends|weekly|biweekly|monthly|yearly|{_DAY}(,{_DAY}){{0,6}})$"
+
+
 def _aware(v: datetime | None) -> datetime | None:
     if v is not None and v.tzinfo is None:
         raise ValueError("datetime needs a UTC offset")
@@ -152,11 +156,38 @@ class CreateReminder(_Args):
     title: str = Field(min_length=1, max_length=200)
     due: datetime | None = None
     list: str | None = Field(default=None, max_length=100)
+    repeat: str | None = Field(default=None, pattern=REPEAT, max_length=80)
 
     _tz = field_validator("due")(lambda cls, v: _aware(v))
 
+    @model_validator(mode="after")
+    def _first(self) -> "CreateReminder":
+        if self.repeat and self.due is None:
+            raise ValueError("repeat needs a due time")
+        return self
+
     def check_time(self, now: datetime) -> str | None:
         return None if _in_window(self.due, now) else "due is out of range"
+
+
+class FindContact(_Args):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class SendMessage(_Args):
+    to: str = Field(min_length=1, max_length=120)
+    handle: str = Field(min_length=3, max_length=120)  # the phone number or email the app found for `to`
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class StartCall(_Args):
+    to: str = Field(min_length=1, max_length=120)
+    handle: str = Field(min_length=3, max_length=120)
+    video: bool = False
+
+
+class ReadScreen(_Args):
+    pass
 
 
 class ListEvents(_Args):
@@ -181,6 +212,7 @@ class CreateEvent(_Args):
     duration_minutes: int | None = Field(default=None, ge=5, le=1440)
     calendar: str | None = Field(default=None, max_length=100)
     location: str | None = Field(default=None, max_length=200)
+    repeat: str | None = Field(default=None, pattern=REPEAT, max_length=80)
 
     _tz = field_validator("start", "end")(lambda cls, v: _aware(v))
 
@@ -269,17 +301,24 @@ _SPECS = [
        named=("name",), verbs=("run", "start", "shortcut", "trigger", "activate", "scene", "light")),
     _t("create_note", "Write a new note in the Notes app.", CreateNote, True,
        named=("text",), verbs=("note", "write", "jot")),
+    _t("read_screen", "Read the text in the window in front, and what is selected in it: a page, email, document or error the owner means by \"this\".",
+       ReadScreen, False, taints=True),
+    _t("find_contact", "Look a person up in Contacts.", FindContact, False, taints=True),
+    _t("send_message", "Send a text with Messages.", SendMessage, True, tier=Tier.CONFIRM),
+    _t("start_call", "Call someone.", StartCall, True, tier=Tier.CONFIRM),
     _t("undo_last", "Undo the newest undoable action of this session.", UndoLast, True,
        verbs=("undo",)),
 ]
 
 REGISTRY: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
+# Started only by a rule on the owner's own sentence. The model never sees these and can't call them.
+RULE_ONLY = frozenset({"find_contact", "send_message", "start_call"})
 
 
 @functools.cache
 def ollama_tools() -> list[dict]:
     out = []
-    for name in sorted(REGISTRY):
+    for name in sorted(REGISTRY.keys() - RULE_ONLY):
         s = REGISTRY[name]
         schema = s.args.model_json_schema()
         schema.pop("title", None)

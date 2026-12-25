@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass, replace
 from datetime import datetime
 
-from .dates import MARK, find, repeats, say
+from .dates import MARK, every, repeats, say, when
 from .reports import day_range
 from .sessions import Msg
 from .tools.summaries import MAC_REPLIES, _dur, search_reply, window_reply
@@ -138,7 +138,7 @@ _EVENT = re.compile(r"(?P<verb>add|schedule|book|put|create)\s+(?P<rest>.+)", re
 _CALENDAR = re.compile(r"\s*\b(?:to|on|in|into) (?:my |the )?(?:(?P<name>[\w'-]+) )?calendar\b", re.I)
 # "Book a flight" asks for a booking, and a timer or a list entry is not an event.
 _NOT_AN_EVENT = re.compile(r"\b(?:flights?|hotels?|uber|lyft|taxi|tickets?|table|rooms?|timer|alarm|reminders?|lists?|files?|folder)\b", re.I)
-ONE_TIME_ONLY = "I can't set repeating reminders or events yet, only one-time ones."
+CANT_REPEAT = "I can repeat things daily, on certain days, every week or every other week, monthly or yearly. Which one?"
 
 
 _TO_LIST = re.compile(r"(?:add|put)\s+(?P<rest>.+)", re.I)
@@ -146,9 +146,10 @@ _LIST = re.compile(r"\s+(?:to|on|onto|in|into) (?:my |the |our )(?:(?P<name>[\w'
 _DEFAULT_LIST = {"to-do", "todo", "to do", "reminder", "reminders", "task", "tasks"}
 
 
-def wants_repeat(text: str) -> bool:
+def wants_repeat(text: str, now: datetime) -> bool:
+    """A repeating reminder or event in a rhythm Orion can't do ("every three hours")."""
     t = _clean(text)
-    return repeats(t) and bool(_REMIND.fullmatch(t) or (_EVENT.fullmatch(t) and _CALENDAR.search(t)) or (_TO_LIST.fullmatch(t) and _LIST.search(t)))
+    return when(t, now) is None and repeats(t) and bool(_REMIND.fullmatch(t) or (_EVENT.fullmatch(t) and _CALENDAR.search(t)) or (_TO_LIST.fullmatch(t) and _LIST.search(t)))
 
 
 def _title(rest: str) -> str | None:
@@ -166,20 +167,20 @@ def _reminder(t: str, now: datetime) -> Fast | None:
     m = _REMIND.fullmatch(t)
     if not m:
         return None
-    rest, due = m.group("rest"), None
-    if (w := find(rest, now)) is not None:
+    rest, due, rule = m.group("rest"), None, ""
+    if (w := when(rest, now)) is not None:
         if w.past or w.minutes is not None or (w.vague and w.start.date() == now.date()):
             return None
-        rest, due = w.rest, w.start
-    elif find(f"{rest} tomorrow", now) is None:
+        rest, due, rule = w.rest, w.start, w.repeat
+    elif when(f"{rest} tomorrow", now) is None:
         return None  # there is a time in it that the rules could not read
     rest = re.sub(rf"^[\s,{MARK}]+", "", rest)
     if not _REMIND_LINK.match(rest) or (title := _title(_REMIND_LINK.sub("", rest))) is None:
         return None
     if title.lower() in ("it", "this", "that", "them"):
         return None
-    args = {"title": title} | ({"due": due.isoformat()} if due else {})
-    ok = f"Reminder set for {say(due, now)}: {title}." if due else f"Added to your reminders: {title}."
+    args = {"title": title} | ({"due": due.isoformat()} if due else {}) | ({"repeat": rule} if rule else {})
+    ok = f"Reminder set {every(rule, due)}: {title}." if rule else f"Reminder set for {say(due, now)}: {title}." if due else f"Added to your reminders: {title}."
     return Fast("create_reminder", args, ok, "I couldn't add that reminder.")
 
 
@@ -188,24 +189,24 @@ def _list_item(t: str, now: datetime) -> Fast | None:
     m = _TO_LIST.fullmatch(t)
     if not m or (c := _LIST.search(m.group("rest"))) is None or not c.group("name"):
         return None
-    before, tail, due = m.group("rest")[:c.start()], m.group("rest")[c.end():], None
+    before, tail, due, rule = m.group("rest")[:c.start()], m.group("rest")[c.end():], None, ""
     rest = before + tail
-    if (w := find(rest, now)) is not None:
+    if (w := when(rest, now)) is not None:
         if w.past or w.minutes is not None or (w.vague and w.start.date() == now.date()):
             return None
-        rest, due = w.rest, w.start
-    elif tail.strip() or find(f"{rest} tomorrow", now) is None:
+        rest, due, rule = w.rest, w.start, w.repeat
+    elif tail.strip() or when(f"{rest} tomorrow", now) is None:
         return None  # "... list in Notes", or a time the rules could not read
     title = _title(re.sub(rf"^[\s,{MARK}]*(?:(?:an?|some|the)\s+)?", "", rest, flags=re.I))
     if title is None or title not in before or title.lower() in ("it", "this", "that", "them", "these", "those", "something", "item", "items"):
         return None
     name = c.group("name")
-    args: dict = {"title": title} | ({"due": due.isoformat()} if due else {})
+    args: dict = {"title": title} | ({"due": due.isoformat()} if due else {}) | ({"repeat": rule} if rule else {})
     if name.lower() in _DEFAULT_LIST:
         where = "reminders"
     else:
         args["list"], where = name, f"{name} list"
-    ok = f"Added to your {where}{f' for {say(due, now)}' if due else ''}: {title}."
+    ok = f"Added to your {where}{f', {every(rule, due)}' if rule else f' for {say(due, now)}' if due else ''}: {title}."
     return Fast("create_reminder", args, ok, "I couldn't add that reminder.")
 
 
@@ -216,7 +217,7 @@ def _event(t: str, now: datetime) -> Fast | None:
     rest, cal = m.group("rest"), None
     if c := _CALENDAR.search(rest):
         cal, rest = c.group("name"), rest[:c.start()] + rest[c.end():]
-    if (w := find(rest, now)) is None or w.past or w.vague or not w.has_time:
+    if (w := when(rest, now)) is None or w.past or w.vague or not w.has_time:
         return None
     if w.minutes is not None and not 5 <= w.minutes <= 1440:
         return None
@@ -231,7 +232,10 @@ def _event(t: str, now: datetime) -> Fast | None:
         args["duration_minutes"] = w.minutes
     if cal:
         args["calendar"] = cal
-    return Fast("create_event", args, f"Added to your calendar for {say(w.start, now)}: {title}.", "I couldn't add that event.")
+    if w.repeat:
+        args["repeat"] = w.repeat
+    when_said = every(w.repeat, w.start) if w.repeat else f"for {say(w.start, now)}"
+    return Fast("create_event", args, f"Added to your calendar {when_said}: {title}.", "I couldn't add that event.")
 
 
 def confirmed(text: str, history: list[Msg], now: datetime | None = None) -> tuple[Fast, str] | None:

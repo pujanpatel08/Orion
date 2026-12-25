@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel
 
-from ..dates import say
+from ..dates import every, say
 
 
 SITE_NAMES = {"google": "Google", "youtube": "YouTube", "maps": "Google Maps", "directions": "Google Maps", "spotify": "Spotify",
@@ -82,11 +82,11 @@ def summary(tool: str, a: BaseModel) -> str:
         case "clipboard_write": return "Copy text to the clipboard"
         case "list_reminders": return "List reminders"
         case "create_reminder":
-            due = f", due {_when(g('due'))}" if g("due") else ""
+            due = f", {every(g('repeat'), g('due'))}" if g("repeat") else f", due {_when(g('due'))}" if g("due") else ""
             return f"Add reminder “{g('title')}”{due}"
         case "list_events": return f"List events {_when(g('start'))} to {_when(g('end'))}"
         case "create_event":
-            return f"Add event “{g('title')}” at {_when(g('start'))}"
+            return f"Add event “{g('title')}” {every(g('repeat'), g('start')) if g('repeat') else 'at ' + _when(g('start'))}"
         case "window":
             app = g("app") or "this window"
             return {"minimize": f"Minimize {app}", "minimize_all": "Clear the desktop", "hide": f"Hide {app}",
@@ -106,6 +106,10 @@ def summary(tool: str, a: BaseModel) -> str:
                     "dark_mode": "Switch to dark mode", "light_mode": "Switch to light mode", "screenshot": "Take a screenshot"}[g("action")]
         case "run_shortcut": return f"Run the shortcut “{g('name')}”"
         case "create_note": return f"Write a note: “{g('text')[:80]}”"
+        case "read_screen": return "Read the window in front"
+        case "find_contact": return f"Look up {g('name')} in Contacts"
+        case "send_message": return f"Text {g('to')}: “{g('text')}”"
+        case "start_call": return f"{'FaceTime' if g('video') else 'Call'} {g('to')}"
         case "undo_last": return "Undo the last action"
     return tool
 
@@ -135,6 +139,9 @@ def done_reply(tool: str, a: BaseModel, now: datetime, result: object = None) ->
         case "create_note": return "Noted."
         case "clipboard_write": return "Copied."
         case "create_reminder":
+            if g("repeat"):
+                return f"Reminder set {every(g('repeat'), g('due').astimezone(now.tzinfo))}: {g('title')}."
             return f"Reminder set for {say(g('due'), now)}: {g('title')}." if g("due") else f"Added to your reminders: {g('title')}."
+        case "create_event" if g("repeat"): return f"Added to your calendar {every(g('repeat'), g('start').astimezone(now.tzinfo))}: {g('title')}."
         case "create_event": return f"Added to your calendar for {say(g('start'), now)}: {g('title')}."
     return None

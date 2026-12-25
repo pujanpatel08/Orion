@@ -13,7 +13,7 @@ from pydantic import BaseModel, ValidationError
 from ..persona.checks import normalize
 from .registry import REGISTRY, Tier, ToolSpec
 
-Reason = Literal["ok", "named", "not_named", "tainted", "never", "invalid", "personal"]
+Reason = Literal["ok", "named", "not_named", "tainted", "never", "invalid", "personal", "leaves_mac"]
 
 EXEC_SUFFIXES = {".app", ".command", ".sh", ".tool", ".pkg", ".dmg", ".workflow", ".scpt", ".terminal",
                  ".webloc", ".jar", ".py", ".fileloc", ".inetloc", ".mpkg", ".mobileconfig", ".prefpane",
@@ -161,6 +161,8 @@ def decide(tool: str, raw_args: dict, owner_text: str, tainted: bool, now: datet
     side_effect = spec.side_effect and not asks_nothing and not (tool == "media" and getattr(args, "action") == "now_playing")
     if not side_effect:
         return Decision(Tier.AUTO, "ok", args)
+    if spec.tier == Tier.CONFIRM:
+        return Decision(Tier.CONFIRM, "leaves_mac", args)  # a message or a call: always asks, whoever worded it
     if tainted:
         return Decision(Tier.CONFIRM, "tainted", args)
     if tool == "close_tab" and not args.site and "tab" not in _words(owner_text):  # type: ignore[attr-defined]

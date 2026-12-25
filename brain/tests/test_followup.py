@@ -5,7 +5,7 @@ from fakes import FakeOllama
 from orion_brain.followup import follow_up, same_list
 from orion_brain.router import wants_repeat
 from test_agent import FakeApp, make, run, tc  # noqa: F401
-from test_everyday import steps
+from test_everyday import NOW, steps
 
 pytestmark = pytest.mark.anyio
 FILES = ["~/Documents/itinerary.pdf", "~/Documents/old itinerary.pdf", "~/Desktop/trip.pdf"]
@@ -80,14 +80,14 @@ def rem(title, **kw):
     ("add milk to my Errands list and open Spotify", rem("milk", list="Errands") + [("open_app", {"name": "Spotify"})]),
     # for the model, or for nobody
     ("add this to my Errands list", []), ("add milk to the list", []), ("add milk to my shopping list in Notes", []),
-    ("add this song to my workout playlist", []), ("add water the plants to my Errands list every day", []),
+    ("add this song to my workout playlist", []), ("add water the plants to my Errands list every three days", []),
 ])
 def test_items_for_a_list(text, expect):
     assert steps(text) == expect
 
 
 def test_a_repeating_item_is_refused():
-    assert wants_repeat("add water the plants to my Errands list every day")
+    assert wants_repeat("add water the plants to my Errands list every three days", NOW)
 
 
 def test_same_list():
