@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let voiceModels = VoiceModels(dir: OrionPaths.current.voiceDir, loader: FluidLoader())
     private var wake: WakeListener?
     private(set) var hands: Hands?
+    private var headsUp: HeadsUp?
     private var confirmation: ConfirmationCenter?
     private var chatStore: ChatStore?
     private var speaker: Speaker?
@@ -86,12 +87,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let timers = Timers()
-        timers.onDone = { [weak self] line in
-            // The chime, the line in the popup, and the spoken line.
+        // The chime, the line in the popup, and the spoken line.
+        let tell = { [weak self] (line: String, aloud: Bool) in
             if self?.popup?.isVisible == true { _ = ActivationSound.shared.play() } else { self?.popup?.showForTimer() }
             confirm.announce(line)
-            self?.speaker?.enqueue(line)
+            if aloud { self?.speaker?.enqueue(line) }
         }
+        timers.onDone = { tell($0, true) }
         var fakeEvents: FakeEventStore?
         var fakeMedia: FakeMediaScripter?
         let eventStore: any EventStoring
@@ -118,9 +120,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if fakeEvents == nil {
             runners += [WindowActions(system: SystemWindows()), MacControl(mac: RealMac()), ShortcutActions(shortcuts: SystemShortcuts()),
                         NoteActions(notes: SystemNotes()),
-                        PeopleActions(book: SystemContacts(), messages: SystemMessages()),
+                        PeopleActions(book: SystemContacts(), messages: SystemMessages(), mail: SystemMail()),
+                        MailActions(mail: SystemMail()),
                         ScreenActions(screen: SystemScreen()),
                         WebActions(web: WebFetcher(), workspace: SystemWorkspace(), location: SystemLocation())]
+        }
+        if fakeEvents == nil {
+            headsUp = HeadsUp(store: eventStore, isBusy: { [weak store] in confirm.pending != nil || store?.activeRequestId != nil }) { tell($0.line, $0.aloud) }
+            headsUp?.start()
         }
         let executor = Executor(
             brain: client, runners: runners, confirm: confirm, audit: audit, undo: undo,

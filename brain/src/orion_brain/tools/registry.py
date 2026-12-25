@@ -180,6 +180,17 @@ class SendMessage(_Args):
     text: str = Field(min_length=1, max_length=2000)
 
 
+class SendEmail(_Args):
+    to: str = Field(min_length=1, max_length=120)
+    handle: str = Field(min_length=3, max_length=120)
+    subject: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=4000)
+
+
+class ListMail(_Args):
+    pass
+
+
 class StartCall(_Args):
     to: str = Field(min_length=1, max_length=120)
     handle: str = Field(min_length=3, max_length=120)
@@ -305,6 +316,8 @@ _SPECS = [
        ReadScreen, False, taints=True),
     _t("find_contact", "Look a person up in Contacts.", FindContact, False, taints=True),
     _t("send_message", "Send a text with Messages.", SendMessage, True, tier=Tier.CONFIRM),
+    _t("send_email", "Send an email with Mail.", SendEmail, True, tier=Tier.CONFIRM),
+    _t("list_mail", "Who the unread emails in Mail are from and their subjects.", ListMail, False, taints=True),
     _t("start_call", "Call someone.", StartCall, True, tier=Tier.CONFIRM),
     _t("undo_last", "Undo the newest undoable action of this session.", UndoLast, True,
        verbs=("undo",)),
@@ -312,7 +325,7 @@ _SPECS = [
 
 REGISTRY: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
 # Started only by a rule on the owner's own sentence. The model never sees these and can't call them.
-RULE_ONLY = frozenset({"find_contact", "send_message", "start_call"})
+RULE_ONLY = frozenset({"find_contact", "send_message", "send_email", "start_call"})
 
 
 @functools.cache

@@ -71,7 +71,7 @@ final class EventKitStore: EventStoring {
     func events(from: Date, to: Date) throws -> [EventInfo] {
         store.events(matching: store.predicateForEvents(withStart: from, end: to, calendars: nil))
             .sorted { $0.startDate < $1.startDate }
-            .map { EventInfo(title: $0.title ?? "", start: $0.startDate, end: $0.endDate, calendar: $0.calendar.title, location: $0.location) }
+            .map { EventInfo(title: $0.title ?? "", start: $0.startDate, end: $0.endDate, calendar: $0.calendar.title, location: $0.location, allDay: $0.isAllDay) }
     }
 
     func createEvent(title: String, start: Date, end: Date, calendarId: String, location: String?, repeats: Repeat?) throws -> String {

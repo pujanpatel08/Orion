@@ -63,7 +63,7 @@ def test_only_the_owners_words_make_it_repeat():
     assert (got["repeat"], got["due"]) == ("daily", "2026-12-23T09:00:00-05:00")
 
 
-BOOK = [{"name": "Mom", "phone": "+15550100"}, {"name": "Alex Kim", "phone": "+15550101"}, {"name": "Alex Reyes", "phone": "+15550102"},
+BOOK = [{"name": "Mom", "phone": "+15550100"}, {"name": "Alex Kim", "phone": "+15550101", "email": "alex@example.com"}, {"name": "Alex Reyes", "phone": "+15550102"},
         {"name": "John Smith", "nickname": "Johnny", "phone": "+15550103"}, {"name": "Alan Poe", "email": "al@example.com"}]
 
 
@@ -210,3 +210,40 @@ async def test_nothing_to_read_is_said(make):
         svc, app, _ = make(FakeOllama(), FakeApp(results=[res]))
         await run(svc, "summarize this")
         assert app.text() == reply
+
+
+@pytest.mark.parametrize("text,to,subject,body", [
+    ("email Alex Kim saying the report is ready. I'll send it tonight", "Alex Kim", "The report is ready", "The report is ready. I'll send it tonight"),
+    ("send an email to Alex Kim about the budget saying can we meet at 4?", "Alex Kim", "The budget", "Can we meet at 4?"),
+    ("send Alex Kim an email saying hello", "Alex Kim", "Hello", "Hello"),
+    ("email dana@example.com saying hi", "dana@example.com", "Hi", "Hi"),
+])
+async def test_an_email_always_asks(make, text, to, subject, body):
+    svc, app, _ = make(FakeOllama(), FakeApp(results=[] if "@" in to else [found("Alex Kim")]))
+    await run(svc, text)
+    sent = app.of("action.run")[-1]
+    assert (sent["tool"], sent["tier"]) == ("send_email", "confirm") and app.text() == f"Sent to {to}."
+    assert sent["args"] == {"to": to, "handle": "dana@example.com" if "@" in to else "alex@example.com", "subject": subject, "text": body}
+
+
+async def test_an_email_needs_an_address_and_words(make):
+    for text, who, reply in (("email Mom saying hi", "Mom", "There's no email for Mom in your contacts."),
+                             ("email Alex Kim about the trip", "Alex Kim", "What should it say? Tell me in one go, like: email Alex Kim saying I'm on my way.")):
+        svc, app, _ = make(FakeOllama(), FakeApp(results=[found(who)]))
+        await run(svc, text)
+        assert app.text() == reply and len(app.of("action.run")) == 1
+
+
+@pytest.mark.parametrize("text", ["any new emails?", "check my email", "do I have any unread emails", "read me my latest emails", "what's in my inbox"])
+async def test_checking_email(make, text):
+    box = {"ok": True, "result": {"unread": 5, "mail": [{"from": n, "subject": f"About {n}"} for n in "ABCDE"]}}
+    svc, app, _ = make(FakeOllama(), FakeApp(results=[box]))
+    await run(svc, text)
+    assert app.of("action.run")[0]["tool"] == "list_mail"
+    assert app.text() == "5 unread. A: About A. B: About B. C: About C. D: About D. And 1 more."
+
+
+async def test_the_model_checks_email_only_when_asked(make):
+    svc, app, _ = make(FakeOllama(tool_replies=[[tc("list_mail")]], replies=[["Fine."]]))
+    await run(svc, "how is my day going so far")
+    assert app.of("action.run") == []

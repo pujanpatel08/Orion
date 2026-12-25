@@ -7,18 +7,21 @@ nonisolated final class ScriptRunner: @unchecked Sendable {
     private let queue = DispatchQueue(label: "dev.pujanpatel08.orion.script")
 
     /// `app` is the name in the message when macOS refuses.
-    func run(_ source: String, app: String, handler: String? = nil, parameters: [String] = []) async throws {
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+    /// Gives back what the script returned, when that is text.
+    @discardableResult
+    func run(_ source: String, app: String, handler: String? = nil, parameters: [String] = []) async throws -> String? {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<String?, Error>) in
             let once = Once(cont)
             queue.async {
                 var err: NSDictionary?
                 let script = NSAppleScript(source: source)
+                let out: NSAppleEventDescriptor?
                 if let handler {
-                    script?.executeAppleEvent(Self.call(handler, parameters), error: &err)
+                    out = script?.executeAppleEvent(Self.call(handler, parameters), error: &err)
                 } else {
-                    script?.executeAndReturnError(&err)
+                    out = script?.executeAndReturnError(&err)
                 }
-                if script != nil, err == nil { once.succeed(()); return }
+                if script != nil, err == nil { once.succeed(out?.stringValue); return }
                 let n = (err?[NSAppleScript.errorNumber] as? Int) ?? 0
                 once.fail(ActionFailure(message: n == -1743
                     ? "Orion isn't allowed to control \(app). Allow it in Privacy & Security → Automation." : "failed"))

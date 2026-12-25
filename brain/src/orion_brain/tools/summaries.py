@@ -109,6 +109,8 @@ def summary(tool: str, a: BaseModel) -> str:
         case "read_screen": return "Read the window in front"
         case "find_contact": return f"Look up {g('name')} in Contacts"
         case "send_message": return f"Text {g('to')}: “{g('text')}”"
+        case "send_email": return f"Email {g('to')}: “{g('text')}”"
+        case "list_mail": return "Check for new email"
         case "start_call": return f"{'FaceTime' if g('video') else 'Call'} {g('to')}"
         case "undo_last": return "Undo the last action"
     return tool

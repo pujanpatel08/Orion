@@ -15,6 +15,7 @@ nonisolated struct EventInfo: Equatable, Sendable {
     let end: Date
     let calendar: String
     let location: String?
+    var allDay = false
 }
 
 /// A calendar or reminder list, by identifier. Titles repeat across accounts, so an action carries the id.

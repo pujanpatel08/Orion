@@ -118,6 +118,8 @@ nonisolated enum ActionPolicy {
         "read_screen": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "find_contact": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "send_message": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
+        "send_email": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
+        "list_mail": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "start_call": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
         "undo_last": Spec(sideEffect: true, taints: false, named: [], verbs: ["undo"]),
     ]
@@ -418,6 +420,8 @@ nonisolated enum Validator {
         "read_screen": ([:], [:]),
         "find_contact": (["name": .str(1, 80)], [:]),
         "send_message": (["to": .str(1, 120), "handle": .str(3, 120), "text": .str(1, 2000)], [:]),
+        "send_email": (["to": .str(1, 120), "handle": .str(3, 120), "subject": .str(1, 200), "text": .str(1, 4000)], [:]),
+        "list_mail": ([:], [:]),
         "start_call": (["to": .str(1, 120), "handle": .str(3, 120)], ["video": .bool]),
         "undo_last": ([:], [:]),
     ]

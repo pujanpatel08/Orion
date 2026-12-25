@@ -362,6 +362,8 @@ _STATUS = re.compile(r"(?:(?:how much|what(?:'s| is|s)) (?:my |the )?battery(?: 
                      r"how much (?:storage|disk space|space|free space)(?: do i have)?(?: left)?(?: on my mac)?|how(?:'s| is) (?:my|the) (?:mac|computer|laptop)(?: doing)?|"
                      r"(?:run |give me )?(?:a |the )?(?:systems?|mac) (?:check|status|report|diagnostics?))", re.I)
 _NOTE = re.compile(r"(?:(?:take|make|write|create|add|leave)(?: me)?(?: down)? (?:a |this )?(?:new |quick )?note(?: down)?(?: that says| saying| that| to self| about)?|note(?: down)? that|jot (?:this |that )?down(?: that)?)[:,]? (?P<q>.+)", re.I | re.S)
+_CHECK_MAIL = re.compile(r"(?:(?:do i have|have i got|got|are there|is there)(?: any)?|any|check|read(?: me)?|show me|what(?:'s| is|s)(?: in)?)(?: (?:for|my|the|new|unread|latest|recent))*"
+                         r" (?:e-?mails?|inbox|mail)(?: today| for me| in my inbox)?", re.I)
 _BRIGHT = {"up": 15, "down": -15}
 
 
@@ -490,6 +492,8 @@ def _single(t: str, now: datetime | None = None) -> Fast | None:
 
     if (x := _everyday(t, low, now)) is not None:
         return x
+    if _CHECK_MAIL.fullmatch(low.replace("’", "'")):
+        return Fast("list_mail", {}, "", "I couldn't check your email.")
     if low in ("undo", "undo that", "undo it"):
         return Fast("undo_last", {}, "Undone: {undone}.", "I couldn't undo that.")
     if low in ("mute", "mute it", "mute the volume"):

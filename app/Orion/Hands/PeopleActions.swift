@@ -62,16 +62,18 @@ final class SystemMessages: MessageSending {
     func call(_ url: URL) -> Bool { NSWorkspace.shared.open(url) }
 }
 
-/// find_contact, send_message, start_call. The policy makes the last two ask every time. What the card showed is
+/// find_contact, send_message, send_email, start_call. The policy makes all but the first ask every time. What the card showed is
 /// checked against Contacts again here, so a number can't be passed off as someone it doesn't belong to.
 final class PeopleActions: ActionRunner {
-    let tools: Set<String> = ["find_contact", "send_message", "start_call"]
+    let tools: Set<String> = ["find_contact", "send_message", "start_call", "send_email"]
     static let denied = "Orion isn't allowed to use Contacts. Allow it in Privacy & Security → Contacts."
     static let cap = 10
     private let book: any ContactBook
     private let messages: any MessageSending
+    private let mail: (any MailApp)?
 
-    init(book: any ContactBook, messages: any MessageSending) {
+    init(book: any ContactBook, messages: any MessageSending, mail: (any MailApp)? = nil) {
+        self.mail = mail
         self.book = book
         self.messages = messages
     }
@@ -84,6 +86,14 @@ final class PeopleActions: ActionRunner {
             return RunOutcome(result: .object(["contacts": .array(Array(found))]), undo: nil)
         }
         let to = req.args["to"]?.string ?? "", handle = req.args["handle"]?.string ?? ""
+        if req.tool == "send_email" {
+            // An address the owner said in full names itself; any other has to be that person's.
+            let theirs = to == handle ? true : try await lookUp(to).contains { $0.name == to && $0.email == handle }
+            guard theirs, handle.contains("@"), let address = Self.address(handle) else { throw ActionFailure(message: "not that contact") }
+            guard let mail, let text = req.args["text"]?.string, !text.isEmpty else { throw ActionFailure(message: "failed") }
+            try await mail.send(to: address, subject: req.args["subject"]?.string ?? "", text: text)
+            return RunOutcome(result: .object(["done": .bool(true)]), undo: nil)
+        }
         let known = try await lookUp(to).contains { $0.name == to && ($0.phone == handle || $0.email == handle) }
         guard known, let address = Self.address(handle) else { throw ActionFailure(message: "not that contact") }
         if req.tool == "send_message" {

@@ -10,8 +10,8 @@ from dataclasses import dataclass
 
 from .router import _LEAD, _WAKE
 
-_NAME = r"(?P<name>[\w'’.-]+(?: [\w'’.-]+){0,3}?)"
-_NOBODY = r"(?!(?:me|us|messages?|box|file|field|size|a|an|the|it|this|that|these|those|you|yourself)\b)"
+_NAME = r"(?P<name>[\w'’.+@-]+(?: [\w'’.-]+){0,3}?)"
+_NOBODY = r"(?!(?:me|us|messages?|box|file|field|size|a|an|the|it|this|that|these|those|you|yourself|address(?:es)?)\b)"
 _SAYS = r"(?:\s*[:,]\s*|\s+)(?:that says|saying|to say|and (?:say|tell (?:him|her|them))|telling (?:him|her|them)|and let (?:him|her|them) know)(?: that)?[\s:,]+"
 _BODY = r"(?P<body>.+)"
 _SEND = r"(?:text|message|imessage|send (?:a |an )?(?:quick )?(?:text|message|imessage) to)"
@@ -28,17 +28,24 @@ _NO_BODY = _rx(rf"{_GIVE}")
 # "Tell Alex I'm late" is a text only when Alex is a contact.
 _TELL = _rx(rf"(?:tell|let) {_NOBODY}(?!him\b|her\b|them\b){_NAME}(?: know)?(?: that)? (?P<body>(?:i|i['’]\w+|we|we['’]\w+|my|happy) .+)")
 _CALL = _rx(rf"(?P<how>call|phone|ring|dial|facetime|video call) {_NOBODY}{_NAME}(?P<on> on facetime| on speaker)?")
+_MAIL = r"(?:e-?mail|(?:send|write) (?:an )?e-?mail to)"
+_GIVE_MAIL = rf"(?:send|write|shoot) {_NOBODY}{_NAME} an e-?mail"
+_ABOUT = r"(?: about (?P<subject>.+?))?"
+_EMAILS = [_rx(rf"{_MAIL} {_NOBODY}{_NAME}{_ABOUT}{_SAYS}{_BODY}"), _rx(rf"{_GIVE_MAIL}{_ABOUT}{_SAYS}{_BODY}"),
+           _rx(rf"{_MAIL} {_NOBODY}{_NAME}(?: that|:) {_BODY}")]
+_EMAIL_WHO = _rx(rf"(?:{_MAIL} {_NOBODY}{_NAME}|(?:send|write|shoot) {_NOBODY}(?P<name2>[\w'’.+@-]+(?: [\w'’.-]+){{0,3}}?) an e-?mail)(?: about .+)?")
 _PRONOUN = {"him", "her", "them", "someone", "somebody", "everyone"}
 
 
 @dataclass(frozen=True)
 class Ask:
     """What the owner asked for. `rest`: name and message run together, to be split once the contact is known."""
-    kind: str  # "text" or "call"
+    kind: str  # "text", "email" or "call"
     name: str
     body: str = ""
     rest: str = ""
     video: bool = False
+    subject: str = ""
     soft: bool = False  # not a contact after all: leave the sentence to the rest of Orion
 
 
@@ -55,6 +62,12 @@ def ask(text: str) -> Ask | None:
     for rx in _SPLIT_OUT:
         if m := rx.fullmatch(t):
             return Ask("text", _bare(m.group("name")), _tidy(m.group("body")))
+    for rx in _EMAILS:
+        if m := rx.fullmatch(t):
+            body, about = _tidy(m.group("body")), m.groupdict().get("subject") or ""
+            return Ask("email", _bare(m.group("name")), body, subject=_tidy(about) or _subject(body))
+    if m := _EMAIL_WHO.fullmatch(t.rstrip(".!?")):
+        return Ask("email", _bare(m.group("name") or m.group("name2")))
     if m := _TELL.fullmatch(t):
         return Ask("text", _bare(m.group("name")), _tidy(m.group("body")), soft=True)
     if m := _NO_BODY.fullmatch(t.rstrip(".!?")):
@@ -77,6 +90,12 @@ def _tidy(body: str) -> str:
     return b[:1].upper() + b[1:]
 
 
+def _subject(body: str) -> str:
+    """The first sentence, cut at a word."""
+    first = re.split(r"(?<=[.!?])\s|\n", body)[0].rstrip(".!?, ")
+    return first if len(first) <= 60 else first[:60].rsplit(" ", 1)[0]
+
+
 def _tokens(s: str) -> list[str]:
     plain = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
     return re.findall(r"\w+", re.sub(r"['’]s\b|['’]", "", plain).lower())
@@ -84,6 +103,8 @@ def _tokens(s: str) -> list[str]:
 
 def choose(a: Ask, contacts: object) -> tuple[list[Person], str]:
     """The people the name can mean, and the message. One person is an answer; more means Orion has to ask."""
+    if a.kind == "email" and re.fullmatch(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", a.name):
+        return [Person(a.name, a.name)], a.body  # an address said in full
     found = [(c, [_tokens(str(c.get(k) or "")) for k in ("name", "nickname")]) for c in contacts or [] if isinstance(c, dict)]
     said = _tokens(a.name)
     # Whole words only: "Al" is not Alan.
@@ -99,7 +120,7 @@ def choose(a: Ask, contacts: object) -> tuple[list[Person], str]:
         body = _tidy(re.sub(r"^(?:that|saying) ", "", " ".join(words[used:]), flags=re.I))
     if len(fits) > 1 and (exact := [(c, names) for c, names in fits if said in names]):
         fits = exact
-    people = {(str(c.get("name")), str(c.get("phone") or c.get("email") or "")) for c, _ in fits}
+    people = {(str(c.get("name")), str((c.get("email") if a.kind == "email" else c.get("phone") or c.get("email")) or "")) for c, _ in fits}
     return [Person(n, h) for n, h in sorted(people)], body
 
 

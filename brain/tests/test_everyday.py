@@ -169,7 +169,7 @@ def test_unbacked(sentence, owner, done, bad):
 
 
 @pytest.mark.parametrize("text,say", [
-    ("send an email to my boss", "I can't send email yet."),
+    ("send an email", "Tell me who and what, like: email Alex saying the report is ready."),
     ("send a text", "Tell me who and what, like: text Mom I'm on my way."), ("order me a pizza", "I can't order things yet."),
 ])
 async def test_what_it_cannot_do_is_one_plain_line(make, text, say):

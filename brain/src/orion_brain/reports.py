@@ -132,3 +132,14 @@ def mac(result: dict, text: str = "") -> str:
         heat = result.get("heat")
         out.append("Running hot." if heat in ("serious", "critical") else "Everything's running normally.")
     return " ".join(out) or "I couldn't check that."
+
+
+def mail(res: dict) -> str:
+    """"3 unread. Dana Lee: Thursday. ..." The names and subjects are other people's words, so they are only read out."""
+    items = [m for m in res.get("mail") or [] if isinstance(m, dict)]
+    n = int(res.get("unread") or 0)
+    if not n or not items:
+        return "Nothing unread among your latest emails."
+    said = ". ".join(f"{m.get('from') or 'Someone'}: {str(m.get('subject') or 'no subject').strip().rstrip('.')}" for m in items[:4])
+    more = f". And {n - 4} more" if n > 4 else ""
+    return f"{n} unread. {said}{more}."
