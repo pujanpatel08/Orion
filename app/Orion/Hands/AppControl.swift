@@ -20,7 +20,7 @@ final class AppControl: ActionRunner {
     nonisolated static let limit = 200
     nonisolated static let menuLimit = 1500
     static let verbs = ["show": ["show", "reveal", "open"], "play": ["play"], "duplicate": ["duplicate"], "delete": ["delete"]]
-    static let needsAccessibility = "Orion needs permission to use other apps' menus and windows. Allow it in Privacy & Security → Accessibility."
+    static let needsAccessibility = "Orion needs permission to use other apps' menus and windows. Allow it in \(AppAccess.place)."
 
     private let workspace: any Workspace
     private let windows: any WindowSystem
@@ -176,14 +176,8 @@ final class SystemAppControl: AppControlling {
         try await ScriptRunner.shared.run(source, app: app, handler: "orionrun", parameters: parameters) ?? ""
     }
 
-    private func trusted() throws {
-        guard !AXIsProcessTrusted() else { return }
-        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-        throw WindowError.needsAccessibility
-    }
-
     func windows(pid: Int32) async throws -> [String] {
-        try trusted()
+        try await AppAccess.require(pid: pid)
         return await Task.detached {
             let app = AXUIElementCreateApplication(pid)
             AXUIElementSetMessagingTimeout(app, 2)
@@ -192,12 +186,12 @@ final class SystemAppControl: AppControlling {
     }
 
     func menus(pid: Int32) async throws -> [String] {
-        try trusted()
+        try await AppAccess.require(pid: pid)
         return await Task.detached { Self.walk(pid).map(\.path) }.value
     }
 
     func press(_ path: String, pid: Int32) async throws {
-        try trusted()
+        try await AppAccess.require(pid: pid)
         NSRunningApplication(processIdentifier: pid)?.activate()
         try? await Task.sleep(for: .milliseconds(250))  // a menu command acts on the window in front
         try await Task.detached {

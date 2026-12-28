@@ -1,3 +1,4 @@
+import ApplicationServices
 import Testing
 import Foundation
 @testable import Orion
@@ -50,6 +51,12 @@ import Foundation
         await #expect(throws: ActionFailure(message: "failed")) { _ = try await run("app_items", ["app": "Music", "kind": "playlist"], id: "a\" to quit") }
         await #expect(throws: ActionFailure(message: "that app can't be asked that")) { _ = try await run("app_object", ["app": "Music", "command": "duplicate", "kind": "playlist", "name": "a"]) }
         await #expect(throws: ActionFailure(message: "that app can't be asked that")) { _ = try await run("app_items", ["app": "Music", "kind": "session"]) }
+    }
+
+    @Test func accessIsAskedForOneAppAndNeverTheWholeMac() {
+        let o = AppAccess.options("com.apple.calculator", ask: true)
+        #expect(o["AXTrustedCheckOptionPrompt"] as? Bool == true)
+        if #available(macOS 27.3, *) { #expect(o[kAXTrustedCheckOptionTargetBundleIdentifier as String] as? String == "com.apple.calculator" && o.count == 2) }
     }
 
     @Test func twoWithTheSameNameAreLeftAlone() async throws {

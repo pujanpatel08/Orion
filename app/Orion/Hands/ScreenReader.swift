@@ -17,7 +17,7 @@ protocol ScreenReading: AnyObject {
 /// read_screen: the text of the window in front. It stays on this Mac, and the brain treats it as outside text.
 final class ScreenActions: ActionRunner {
     let tools: Set<String> = ["read_screen"]
-    static let needsAccessibility = "Orion needs permission to read other apps' windows. Allow it in Privacy & Security → Accessibility."
+    static let needsAccessibility = "Orion needs permission to read other apps' windows. Allow it in \(AppAccess.place)."
     private let screen: any ScreenReading
 
     init(screen: any ScreenReading) { self.screen = screen }
@@ -60,12 +60,8 @@ final class SystemScreen: ScreenReading {
     func running() -> [RunningAppInfo] { windows.running() }
 
     func read(_ app: RunningAppInfo) async throws -> ScreenText? {
-        guard AXIsProcessTrusted() else {
-            // Shows macOS's own question once; the reply says where the switch is.
-            _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-            throw WindowError.needsAccessibility
-        }
         let pid = app.pid
+        try await AppAccess.require(pid: pid)
         return await Task.detached { Self.window(pid) }.value
     }
 

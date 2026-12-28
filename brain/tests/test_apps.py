@@ -78,7 +78,7 @@ async def test_two_alike_are_named_and_nothing_runs(make):
 async def test_saying_no_and_no_permission(make):
     _, said, _ = await go(make, "in Preview, click zoom in", items("Preview", *MENUS), {"ok": False, "error": "declined"})
     assert said == "Okay, I left it."
-    hint = "Orion needs permission to use other apps' menus and windows. Allow it in Privacy & Security → Accessibility."
+    hint = "Orion needs permission to use other apps' menus and windows. Allow it in Privacy & Security → System & App Protection Override."
     runs, said, _ = await go(make, "in Preview, click zoom in", {"ok": False, "error": hint})
     assert said.endswith(hint) and len(runs) == 1
 

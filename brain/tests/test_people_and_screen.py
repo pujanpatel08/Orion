@@ -205,7 +205,7 @@ async def test_a_drafted_reply_arrives_whole(make):
 
 
 async def test_nothing_to_read_is_said(make):
-    hint = "Orion needs permission to read other apps' windows. Allow it in Privacy & Security → Accessibility."
+    hint = "Orion needs permission to read other apps' windows. Allow it in Privacy & Security → System & App Protection Override."
     for res, reply in (({"ok": False, "error": hint}, hint), ({"ok": True, "result": {"app": "Preview", "text": "", "selected": ""}}, "I can't see any text in that window.")):
         svc, app, _ = make(FakeOllama(), FakeApp(results=[res]))
         await run(svc, "summarize this")

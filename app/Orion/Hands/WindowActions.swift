@@ -31,7 +31,7 @@ protocol WindowSystem: AnyObject {
 /// window: minimize, hide, fill the screen or half of it. An app that is not running is an error, never launched.
 final class WindowActions: ActionRunner {
     let tools: Set<String> = ["window"]
-    static let needsAccessibility = "Orion needs permission to move windows. Allow it in Privacy & Security → Accessibility."
+    static let needsAccessibility = "Orion needs permission to move windows. Allow it in \(AppAccess.place)."
     private let system: any WindowSystem
 
     init(system: any WindowSystem) { self.system = system }
@@ -95,7 +95,7 @@ final class SystemWindows: WindowSystem {
     }
 
     func move(_ m: WindowMove, app: RunningAppInfo, onlyFront: Bool) async throws -> Bool {
-        if AXIsProcessTrusted() {
+        if await AppAccess.allowed(pid: app.pid) {
             try accessibility(m, pid: app.pid, onlyFront: onlyFront)
             return true
         }
@@ -113,7 +113,7 @@ final class SystemWindows: WindowSystem {
             return false
         }
         // Shows macOS's own question once; the reply says where the switch is.
-        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        AppAccess.ask(pid: app.pid)
         throw WindowError.needsAccessibility
     }
 
