@@ -52,6 +52,14 @@ import Foundation
         await #expect(throws: ActionFailure(message: "that app can't be asked that")) { _ = try await run("app_items", ["app": "Music", "kind": "session"]) }
     }
 
+    @Test func twoWithTheSameNameAreLeftAlone() async throws {
+        #expect(AppControl.object("delete", "note", in: "x", activate: false).contains("if n is not 1 then return \"many\""))
+        control.answer = "many"
+        await #expect(throws: ActionFailure(message: "more than one has that name")) {
+            _ = try await run("app_object", ["app": "Music", "command": "delete", "kind": "playlist", "name": "Gym"])
+        }
+    }
+
     @Test func menusLeaveOutSendAndPrivateApps() async throws {
         #expect(try await run("app_items", ["kind": "menu item"])["names"] == .array([.string("File > New")]))
         _ = try await run("app_menu", ["app": "Music", "item": "File > New"])

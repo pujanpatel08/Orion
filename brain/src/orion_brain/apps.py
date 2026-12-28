@@ -113,6 +113,7 @@ def why_not(error: str | None, a: Ask) -> str:
         case "declined" | "cancelled" | "no answer": return "Okay, I left it."
         case "not allowed": return f"I stay out of {app}." if a.act != "menu" or not a.name.lower().startswith("send") else "I don't press Send from a menu. Tell me who and what instead."
         case "that command is greyed out": return f"{a.name} is greyed out in {app} right now."
+        case "more than one has that name": return f"More than one {a.kind} in {app} has that name, so I left them alone."
         case "that app isn't open": return f"{app} isn't open."
         case "that app can't be asked that": return f"{app} doesn't let other apps {'do that' if a.act else 'see that'}."
         case "automation is off for that app": return f"Orion isn't allowed to control {app}. Allow it in Privacy & Security → Automation."

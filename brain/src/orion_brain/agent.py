@@ -154,7 +154,7 @@ PERMISSION_HINTS = {
 }
 FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "paused", "unavailable",
                 "no such shortcut", "no such place", "no internet", "no window to move", "no window to read", "not that contact", "this screen's brightness can't be changed",
-                "failed", "nothing to undo", "no such app", "no such file", "no such timer", "no such item", "that command is greyed out", "automation is off for that app", "that app isn't open", "that app can't be asked that", "no such tab", "no browser is open", "the browser didn't answer", "too many timers",
+                "failed", "nothing to undo", "no such app", "no such file", "no such timer", "no such item", "more than one has that name", "that command is greyed out", "automation is off for that app", "that app isn't open", "that app can't be asked that", "no such tab", "no browser is open", "the browser didn't answer", "too many timers",
                 "Spotify isn't available", "Music isn't available", "the player didn't answer",
                 "clipboard is private", "range is at most 31 days", *PERMISSION_HINTS}
 
@@ -466,6 +466,8 @@ async def _try_app(ctx: TurnCtx, *, loose: bool = False) -> bool:
         if a.loose:
             return False
         reply = f"I don't see {a.name} in {app}'s menus." if a.act == "menu" else f"I couldn't find a {a.kind} called {a.name} in {app}."
+    elif a.act != "menu" and names.count(hits[0]) > 1 and len(hits) == 1:
+        reply = apps.why_not("more than one has that name", a)
     elif len(hits) > 1:
         ctx.sessions.taint(ctx.sid)  # the reply repeats the app's own words
         reply = f"I found {len(hits)}: {places.said_list(hits, 5)}. Say the whole name of the one you mean."

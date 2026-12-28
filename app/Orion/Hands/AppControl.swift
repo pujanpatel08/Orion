@@ -118,6 +118,8 @@ final class AppControl: ActionRunner {
             throw ActionFailure(message: "that app can't be asked that")
         }
         let out = try await control.script(Self.object(verb, k, in: a.id, activate: command == "show"), app: a.name, parameters: [item])
+        // The card shows only a name, so two alike would leave it to chance which one is deleted.
+        if out == "many" { throw ActionFailure(message: "more than one has that name") }
         guard out == "ok" else { throw ActionFailure(message: "no such item") }
         return RunOutcome(result: .object(["done": .bool(true)]), undo: nil)
     }
@@ -154,7 +156,9 @@ final class AppControl: ActionRunner {
         """
         on orionrun(wanted)
             tell application id "\(id)"
-                if not (exists (first \(kind) whose name is wanted)) then return "none"
+                set n to count of (every \(kind) whose name is wanted)
+                if n is 0 then return "none"
+                if n is not 1 then return "many"
                 \(activate ? "activate" : "")
                 \(verb) (first \(kind) whose name is wanted)
             end tell

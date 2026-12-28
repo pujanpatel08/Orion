@@ -102,3 +102,8 @@ async def test_an_unknown_app_is_said_plainly(make):
 async def test_the_browser_named_first(make):
     runs, _, chats = await go(make, "In Chrome, open youtube.com", {"ok": True, "result": {"opened": "youtube.com"}})
     assert [(t, a) for t, _, a in runs] == [("open_url", {"url": "https://youtube.com"})] and not chats
+
+
+async def test_two_with_the_same_name_are_left_alone(make):
+    runs, said, _ = await go(make, "delete the untitled note in Notes", items("Notes", "Untitled", "Plan", "Untitled"))
+    assert len(runs) == 1 and said == "More than one note in Notes has that name, so I left them alone."
