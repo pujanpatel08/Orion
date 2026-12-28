@@ -33,7 +33,7 @@ nonisolated enum ActionPolicy {
         let sideEffect = spec.sideEffect && !asksNothing && !(tool == "media" && args["action"]?.string == "now_playing")
         if !sideEffect { return (.auto, "ok") }
         // A message or a call: always asks, whoever worded it.
-        if spec.asks { return (.confirm, "leaves_mac") }
+        if spec.asks { return (.confirm, tool.hasPrefix("app_") ? "changes_app" : "leaves_mac") }
         if tainted { return (.confirm, "tainted") }
         // A file type off the allowlist always asks, even when the owner named the file.
         if tool == "open_file", let p = args["path"]?.string, fileInfo(normpath(expanduser(p))).kind == .other {
@@ -61,6 +61,8 @@ nonisolated enum ActionPolicy {
     /// Tools whose non-empty results taint the session.
     static func taints(tool: String, args: JSONValue) -> Bool {
         if tool == "media" { return args["action"]?.string == "now_playing" }
+        // Only a rule reads menus, to find the one command the owner named; the card shows it.
+        if tool == "app_items", args["kind"]?.string == "menu item" { return false }
         return specs[tool]?.taints ?? false
     }
 
@@ -105,6 +107,9 @@ nonisolated enum ActionPolicy {
         "repeat_reminder": Spec(sideEffect: true, taints: false, named: ["text"], verbs: ["remind", "reminder"]),
         "list_repeating": Spec(sideEffect: false, taints: false, named: [], verbs: []),
         "stop_repeating": Spec(sideEffect: true, taints: false, named: [], verbs: ["stop", "quit", "cancel", "delete", "remove", "turn", "clear"]),
+        "app_items": Spec(sideEffect: false, taints: true, named: [], verbs: []),
+        "app_object": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
+        "app_menu": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
         "clipboard_read": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "clipboard_write": Spec(sideEffect: true, taints: false, named: [], verbs: ["copy", "clipboard"]),
         "list_reminders": Spec(sideEffect: false, taints: true, named: [], verbs: []),
@@ -139,6 +144,23 @@ nonisolated enum ActionPolicy {
                                             ".mobileconfig", ".prefpane",
                                             ".ftploc", ".afploc", ".mailloc", ".vncloc", ".url"]
     static let protectedApps: Set<String> = ["orion", "finder", "loginwindow", "dock", "systemuiserver", "system ui server"]
+    /// Secrets, security settings and Orion itself: never read or worked through their menus.
+    static let privateApps: Set<String> = ["passwords", "keychain access", "1password", "bitwarden", "lastpass", "dashlane", "keepassxc", "system settings", "system preferences", "orion"]
+    static let privateBundles = ["com.apple.passwords", "com.apple.keychainaccess", "com.apple.systempreferences", "com.1password", "com.agilebits",
+                                 "com.bitwarden", "com.lastpass", "com.dashlane", "org.keepassxc", "dev.pujanpatel08.orion"]
+
+    static func isPrivateApp(_ name: String) -> Bool {
+        var n = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if n.hasSuffix(".app") { n = String(n.dropLast(4)) }
+        return privateApps.contains(n) || n.hasPrefix("1password")
+    }
+
+    /// Sending has its own tool, whose card shows who gets what.
+    static func isBlockedMenu(_ path: String) -> Bool {
+        guard let last = path.components(separatedBy: " > ").last else { return true }
+        return words(last).first == "send"
+    }
+
     static let stopwords: Set<String> = ["a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", "and", "please",
                                          "can", "you", "could", "would", "i", "it", "that", "this", "some", "up", "app"]
 
@@ -157,6 +179,9 @@ nonisolated enum ActionPolicy {
             var n = normalize(args["name"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if n.hasSuffix(".app") { n = String(n.dropLast(4)) }
             if protectedApps.contains(n) { return "protected app" }
+        case "app_items", "app_object", "app_menu":
+            if isPrivateApp(args["app"]?.string ?? "") { return "private app" }
+            if tool == "app_menu", isBlockedMenu(args["item"]?.string ?? "") { return "sending has its own tool" }
         default: break
         }
         return nil
@@ -412,6 +437,9 @@ nonisolated enum Validator {
         "cancel_timer": ([:], ["id": .str(0, 64)]),
         "repeat_reminder": (["text": .str(1, 120), "minutes": .int(5, 1440)], [:]),
         "list_repeating": ([:], [:]),
+        "app_items": (["kind": .str(1, 40)], ["app": .str(0, 60)]),
+        "app_object": (["app": .str(1, 60), "command": .oneOf(["show", "play", "duplicate", "delete"]), "kind": .str(1, 40), "name": .str(1, 200)], [:]),
+        "app_menu": (["app": .str(1, 60), "item": .str(1, 300)], [:]),
         "stop_repeating": (["id": .str(1, 64)], [:]),
         "clipboard_read": ([:], [:]),
         "clipboard_write": (["text": .str(0, 10000)], [:]),

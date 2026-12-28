@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
-from . import interval, places, reports
+from . import apps, interval, places, reports
 from .dates import fix
 from .followup import follow_up, paths, same_list
 from .gate import ModelGate
@@ -145,6 +145,7 @@ PERMISSION_HINTS = {
     *(f"Orion isn't allowed to control {a}. Allow it in Privacy & Security → Automation." for a in ("Spotify", "Music", "Google Chrome", "Safari")),
     *(f"Orion isn't allowed to use {a}. Allow it in Privacy & Security → {a}." for a in ("Reminders", "Calendar", "Contacts")),
     *(f"Orion isn't allowed to control {a}. Allow it in Privacy & Security → Automation." for a in ("System Events", "Notes", "Messages", "Mail")),
+    "Orion needs permission to use other apps' menus and windows. Allow it in Privacy & Security → Accessibility.",
     "Orion needs permission to move windows. Allow it in Privacy & Security → Accessibility.",
     "Orion needs permission to read other apps' windows. Allow it in Privacy & Security → Accessibility.",
     "Mail has no email account yet. Add yours in System Settings → Internet Accounts.",
@@ -153,7 +154,7 @@ PERMISSION_HINTS = {
 }
 FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "paused", "unavailable",
                 "no such shortcut", "no such place", "no internet", "no window to move", "no window to read", "not that contact", "this screen's brightness can't be changed",
-                "failed", "nothing to undo", "no such app", "no such file", "no such timer", "no such tab", "no browser is open", "the browser didn't answer", "too many timers",
+                "failed", "nothing to undo", "no such app", "no such file", "no such timer", "no such item", "that command is greyed out", "automation is off for that app", "that app isn't open", "that app can't be asked that", "no such tab", "no browser is open", "the browser didn't answer", "too many timers",
                 "Spotify isn't available", "Music isn't available", "the player didn't answer",
                 "clipboard is private", "range is at most 31 days", *PERMISSION_HINTS}
 
@@ -225,7 +226,8 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         return out
     result = res.get("result")
     if result is not None:
-        taints = spec.taints or (call.name == "media" and d.args.action == "now_playing")  # type: ignore[attr-defined]
+        # A menu is only searched by a rule; the model sees it when a name from it is said, and _try_app taints then.
+        taints = (spec.taints and call.arguments.get("kind") != "menu item") or (call.name == "media" and d.args.action == "now_playing")  # type: ignore[attr-defined]
         if taints and _nonempty(result):
             ctx.sessions.taint(ctx.sid)
             out["untrusted_data"] = result
@@ -364,13 +366,17 @@ async def _try_fast(ctx: TurnCtx) -> bool:
     now = ctx.local.astimezone(ZoneInfo(ctx.tz))
     if await _try_follow_up(ctx):
         return True
-    if await _try_person(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
+    if await _try_person(ctx) or await _try_app(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
         return True
     if wants_repeat(ctx.text, now):
         await _finish_fast(ctx, [CANT_REPEAT])
         return True
     fast, owner = route(ctx.text, now), ctx.text
+    if fast is None and (other := apps.turned(_clean(ctx.text))):
+        fast = route(other, now)
     if fast is None:
+        if await _try_app(ctx, loose=True):
+            return True
         yes = confirmed(ctx.text, ctx.history, now)
         if yes is None:
             return False
@@ -426,6 +432,46 @@ async def _try_follow_up(ctx: TurnCtx) -> bool:
         reply = f"I don't open that kind of file: {name}."
     else:
         reply = f"I couldn't {'open' if opening else 'show'} {name}."
+    await _finish_fast(ctx, [reply])
+    return True
+
+
+async def _try_app(ctx: TurnCtx, *, loose: bool = False) -> bool:
+    """"What playlists do I have in Music", "play my chill playlist in Music", "in Preview, export as PDF".
+    It looks first, so the card shows the exact thing or menu command that will run."""
+    if (a := (apps.maybe if loose else apps.ask)(_clean(ctx.text))) is None:
+        return False
+    st = _State()
+
+    async def call(tool: str, **args: str) -> dict:
+        return await _run_call(ctx, st, ToolCall(tool, args), announce=False, exact=True)
+
+    out = await call("app_items", kind=a.kind, app=a.app)
+    err = out.get("error") if not out.get("ok") else None
+    if err == "failed" and (out.get("untrusted_data") or {}).get("error") == "no such app":
+        err = "no such app"
+    if err == "no such app" and a.app and not a.sure:
+        return False  # "in the morning, ..." names no app
+    seen = out.get("untrusted_data") or out.get("result") or {}
+    if not err and not a.loose:
+        ctx.sessions.taint(ctx.sid)
+    names, app = [str(n) for n in seen.get("names") or []], str(seen.get("app") or a.app)
+    if err:
+        if a.loose:
+            return False
+        reply = err if err in PERMISSION_HINTS else apps.why_not(err, a)
+    elif not a.act:
+        reply = apps.listing(a, app, names, int(seen.get("total") or len(names)))
+    elif not (hits := apps.pick(a, names)):
+        if a.loose:
+            return False
+        reply = f"I don't see {a.name} in {app}'s menus." if a.act == "menu" else f"I couldn't find a {a.kind} called {a.name} in {app}."
+    elif len(hits) > 1:
+        ctx.sessions.taint(ctx.sid)  # the reply repeats the app's own words
+        reply = f"I found {len(hits)}: {places.said_list(hits, 5)}. Say the whole name of the one you mean."
+    else:
+        out = await call("app_menu", app=app, item=hits[0]) if a.act == "menu" else await call("app_object", app=app, command=a.act, kind=a.kind, name=hits[0])
+        reply = "Done." if out.get("ok") else out["error"] if out.get("error") in PERMISSION_HINTS else apps.why_not(out.get("error"), a)
     await _finish_fast(ctx, [reply])
     return True
 

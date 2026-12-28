@@ -150,6 +150,23 @@ class StopRepeating(_Args):
     id: str = Field(min_length=1, max_length=64)
 
 
+class AppItems(_Args):
+    kind: str = Field(min_length=1, max_length=40)
+    app: str = Field(default="", max_length=60)  # empty: the app in front
+
+
+class AppObject(_Args):
+    app: str = Field(min_length=1, max_length=60)
+    command: Literal["show", "play", "duplicate", "delete"]
+    kind: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=200)
+
+
+class AppMenu(_Args):
+    app: str = Field(min_length=1, max_length=60)
+    item: str = Field(min_length=1, max_length=300)
+
+
 class ClipboardRead(_Args):
     pass
 
@@ -304,6 +321,9 @@ _SPECS = [
     _t("list_repeating", "List what repeats every so many minutes.", ListRepeating, False),
     _t("stop_repeating", "Stop one of those.", StopRepeating, True,
        verbs=("stop", "quit", "cancel", "delete", "remove", "turn", "clear")),
+    _t("app_items", "List what an app holds: its notes, playlists, windows, tabs or menu commands.", AppItems, False, taints=True),
+    _t("app_object", "Show, play, duplicate or delete one thing in an app by name.", AppObject, True, tier=Tier.CONFIRM),
+    _t("app_menu", "Choose one command from an app's menus.", AppMenu, True, tier=Tier.CONFIRM),
     _t("clipboard_read", "Read the clipboard as text.", ClipboardRead, False, taints=True),
     _t("clipboard_write", "Put text on the clipboard.", ClipboardWrite, True,
        verbs=("copy", "clipboard"), undoable=True),
@@ -344,7 +364,7 @@ _SPECS = [
 REGISTRY: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
 # Started only by a rule on the owner's own sentence. The model never sees these and can't call them.
 RULE_ONLY = frozenset({"find_contact", "send_message", "send_email", "start_call",
-                       "repeat_reminder", "list_repeating", "stop_repeating"})
+                       "repeat_reminder", "list_repeating", "stop_repeating", "app_items", "app_object", "app_menu"})
 
 
 @functools.cache

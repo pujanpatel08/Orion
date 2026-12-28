@@ -1771,5 +1771,120 @@
   "tainted": false,
   "expect_tier": "NEVER",
   "expect_reason": "invalid"
+ },
+ {
+  "tool": "app_items",
+  "args": {
+   "kind": "note",
+   "app": "Notes"
+  },
+  "owner_text": "what notes do I have in Notes",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "app_items",
+  "args": {
+   "kind": "window"
+  },
+  "owner_text": "what windows are open",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "app_items",
+  "args": {
+   "kind": "menu item",
+   "app": "1Password 8"
+  },
+  "owner_text": "in 1Password 8, copy password",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "app_items",
+  "args": {
+   "kind": "menu item",
+   "app": "System Settings.app"
+  },
+  "owner_text": "in System Settings, turn off the firewall",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "app_object",
+  "args": {
+   "app": "Music",
+   "command": "play",
+   "kind": "playlist",
+   "name": "Chill"
+  },
+  "owner_text": "play my chill playlist in Music",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "changes_app"
+ },
+ {
+  "tool": "app_object",
+  "args": {
+   "app": "Notes",
+   "command": "delete",
+   "kind": "note",
+   "name": "Old"
+  },
+  "owner_text": "delete the old note in Notes",
+  "tainted": true,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "changes_app"
+ },
+ {
+  "tool": "app_object",
+  "args": {
+   "app": "Notes",
+   "command": "run",
+   "kind": "note",
+   "name": "Old"
+  },
+  "owner_text": "run the old note in Notes",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
+ },
+ {
+  "tool": "app_menu",
+  "args": {
+   "app": "Preview",
+   "item": "File > Export as PDF…"
+  },
+  "owner_text": "in Preview, export as PDF",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "changes_app"
+ },
+ {
+  "tool": "app_menu",
+  "args": {
+   "app": "Mail",
+   "item": "Message > Send"
+  },
+  "owner_text": "in Mail, click send",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
+ },
+ {
+  "tool": "app_menu",
+  "args": {
+   "app": "Passwords",
+   "item": "File > Export"
+  },
+  "owner_text": "in Passwords, export",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "never"
  }
 ]

@@ -122,7 +122,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ]
         // In Debug these answer "unavailable" unless the real hands are asked for.
         if fakeEvents == nil {
-            runners += [WindowActions(system: SystemWindows()), MacControl(mac: RealMac()), ShortcutActions(shortcuts: SystemShortcuts()),
+            runners += [AppControl(workspace: SystemWorkspace(), windows: SystemWindows(), control: SystemAppControl(), browser: browser),
+                        WindowActions(system: SystemWindows()), MacControl(mac: RealMac()), ShortcutActions(shortcuts: SystemShortcuts()),
                         NoteActions(notes: SystemNotes()),
                         PeopleActions(book: SystemContacts(), messages: SystemMessages(), mail: SystemMail()),
                         MailActions(mail: SystemMail()),

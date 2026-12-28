@@ -13,12 +13,14 @@ from pydantic import BaseModel, ValidationError
 from ..persona.checks import normalize
 from .registry import REGISTRY, Tier, ToolSpec
 
-Reason = Literal["ok", "named", "not_named", "tainted", "never", "invalid", "personal", "leaves_mac"]
+Reason = Literal["ok", "named", "not_named", "tainted", "never", "invalid", "personal", "leaves_mac", "changes_app"]
 
 EXEC_SUFFIXES = {".app", ".command", ".sh", ".tool", ".pkg", ".dmg", ".workflow", ".scpt", ".terminal",
                  ".webloc", ".jar", ".py", ".fileloc", ".inetloc", ".mpkg", ".mobileconfig", ".prefpane",
                  ".ftploc", ".afploc", ".mailloc", ".vncloc", ".url"}
 PROTECTED_APPS = {"orion", "finder", "loginwindow", "dock", "systemuiserver", "system ui server"}
+# Secrets, security settings and Orion itself: never read or worked through their menus.
+PRIVATE_APPS = {"passwords", "keychain access", "1password", "bitwarden", "lastpass", "dashlane", "keepassxc", "system settings", "system preferences", "orion"}
 STOPWORDS = {"a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", "and", "please", "can", "you",
              "could", "would", "i", "it", "that", "this", "some", "up", "app"}
 
@@ -76,6 +78,12 @@ def _never(tool: str, args: BaseModel) -> str | None:
             parts = PurePosixPath(_norm_path(path)).parts
             if any(PurePosixPath(x).suffix.lower() in EXEC_SUFFIXES for x in parts):
                 return "executable file"
+    elif tool in ("app_items", "app_object", "app_menu"):
+        n = args.app.strip().lower().removesuffix(".app")  # type: ignore[attr-defined]
+        if n in PRIVATE_APPS or n.startswith("1password"):
+            return "private app"
+        if tool == "app_menu" and _words(args.item.split(" > ")[-1])[:1] == ["send"]:  # type: ignore[attr-defined]
+            return "sending has its own tool"
     elif tool == "quit_app":
         n = normalize(args.name).strip().lower()  # type: ignore[attr-defined]
         n = n[:-4] if n.endswith(".app") else n
@@ -162,7 +170,7 @@ def decide(tool: str, raw_args: dict, owner_text: str, tainted: bool, now: datet
     if not side_effect:
         return Decision(Tier.AUTO, "ok", args)
     if spec.tier == Tier.CONFIRM:
-        return Decision(Tier.CONFIRM, "leaves_mac", args)  # a message or a call: always asks, whoever worded it
+        return Decision(Tier.CONFIRM, "changes_app" if tool.startswith("app_") else "leaves_mac", args)  # a message or a call: always asks, whoever worded it
     if tainted:
         return Decision(Tier.CONFIRM, "tainted", args)
     if tool == "close_tab" and not args.site and "tab" not in _words(owner_text):  # type: ignore[attr-defined]

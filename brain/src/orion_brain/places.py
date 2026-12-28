@@ -53,10 +53,15 @@ def _key(s: str) -> str:
 def match(name: str, paths: list[str]) -> list[str]:
     """The paths called `name`: the exact ones, else those that start with it or hold it, else close spellings
     (speech mishears names). Several mean the owner has to choose."""
+    return closest(name, [(p, PurePosixPath(p).name) for p in paths])
+
+
+def closest(name: str, options: list[tuple[str, str]]) -> list[str]:
+    """The same for anything with a name: (what to give back, what it is called)."""
     want = _key(name)
     if not want:
         return []
-    keyed = [(p, _key(PurePosixPath(p).name)) for p in paths]
+    keyed = [(p, _key(n)) for p, n in options]
     for rule in (lambda k: k == want, lambda k: k.startswith(want), lambda k: len(want) > 2 and want in k,
                  lambda k: len(want) > 3 and SequenceMatcher(None, k, want).ratio() >= 0.7):
         if hits := [p for p, k in keyed if k and rule(k)]:

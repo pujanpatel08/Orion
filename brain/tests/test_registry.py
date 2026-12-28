@@ -5,7 +5,7 @@ from orion_brain.tools.summaries import summary
 
 
 def test_twenty_seven_tools():
-    assert len(REGISTRY) == 36
+    assert len(REGISTRY) == 39
 
 
 def test_ollama_tools_sorted_and_stable():
