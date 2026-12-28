@@ -176,15 +176,29 @@ def disguised(name: str) -> bool:
         any(c.isascii() and c.isalpha() for c in name) and any(0x370 <= ord(c) <= 0x52F for c in name))
 
 
+def spelled(w: list[str]) -> set[str]:
+    """The words, and what any words in a row spell together: "B U Y now" says buy."""
+    out = set(w)
+    for i in range(len(w)):
+        run = w[i]
+        for nxt in w[i + 1:i + 12]:
+            run += nxt
+            if len(run) > 14:
+                break
+            out.add(_fold(run))
+    return out
+
+
 def blocked_click(name: str) -> bool:
     w = _words(name)
-    return (disguised(name) or bool(BLOCKED_CLICKS & set(w)) or ("check", "out") in zip(w, w[1:])
-            or ("order" in w and (w == ["order"] or bool(ORDER_WORDS & set(w))))
-            or "".join(w) in BLOCKED_CLICKS or has_price(name))  # "B U Y" spells it too
+    said = spelled(w)
+    return (disguised(name) or bool(BLOCKED_CLICKS & said) or ("check", "out") in zip(w, w[1:])
+            or ("order" in said and ("".join(w) == "order" or bool(ORDER_WORDS & said)))
+            or has_price(name))
 
 
 _CODES = "usd|eur|gbp|inr|rs|cad|aud|nzd|jpy|cny|chf|sek|nok|dkk|sgd|hkd|krw|brl|mxn|zar|aed|btc|eth|usdt|usdc"
-_PRICE = re.compile(rf"(\$|\b({_CODES}))\.?\s*[0-9]|[0-9]\s*(\$|({_CODES})\b)")
+_PRICE = re.compile(rf"(\$|\b({_CODES}))\.?\s*\d|\d\s*(\$|({_CODES})\b)")
 
 
 def has_price(name: str) -> bool:
@@ -196,7 +210,7 @@ def has_price(name: str) -> bool:
 
 def blocked_field(name: str) -> bool:
     w = _words(name)
-    return disguised(name) or bool(BLOCKED_FIELDS & set(w)) or bool(BLOCKED_FIELD_PAIRS & set(zip(w, w[1:])))
+    return disguised(name) or bool(BLOCKED_FIELDS & spelled(w)) or bool(BLOCKED_FIELD_PAIRS & set(zip(w, w[1:])))
 
 
 def _names_program(text: str) -> bool:

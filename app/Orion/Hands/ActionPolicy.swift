@@ -188,22 +188,36 @@ nonisolated enum ActionPolicy {
 
     static func isBlockedClick(_ name: String) -> Bool {
         if isDisguised(name) { return true }
-        let w = words(name), all = Set(w)
+        let w = words(name), all = spelled(w)
         if !all.isDisjoint(with: blockedClicks) || zip(w, w.dropFirst()).contains(where: { $0 == "check" && $1 == "out" }) { return true }
-        if all.contains("order"), w == ["order"] || !all.isDisjoint(with: orderWords) { return true }
-        return blockedClicks.contains(w.joined()) || hasPrice(name)  // "B U Y" spells it too
+        if all.contains("order"), w.joined() == "order" || !all.isDisjoint(with: orderWords) { return true }
+        return hasPrice(name)
+    }
+
+    /// The words, and what any words in a row spell together: "B U Y now" says buy.
+    static func spelled(_ w: [String]) -> Set<String> {
+        var out = Set(w)
+        for i in w.indices {
+            var run = w[i]
+            for next in w[(i + 1)...].prefix(11) {
+                run += next
+                if run.count > 14 { break }
+                out.insert(fold(run))
+            }
+        }
+        return out
     }
 
     /// A price on a button is a purchase, in any currency: "$5", "4,99 €", "USD 5".
     static func hasPrice(_ name: String) -> Bool {
         func plain(_ s: String) -> String { String(String.UnicodeScalarView(s.unicodeScalars.map { $0.properties.generalCategory == .currencySymbol ? "$" : $0 })) }
         let s = plain(normalize(plain(name))).lowercased(), codes = "usd|eur|gbp|inr|rs|cad|aud|nzd|jpy|cny|chf|sek|nok|dkk|sgd|hkd|krw|brl|mxn|zar|aed|btc|eth|usdt|usdc"
-        return s.range(of: "(\\$|\\b(\(codes)))\\.?\\s*[0-9]|[0-9]\\s*(\\$|(\(codes))\\b)", options: .regularExpression) != nil
+        return s.range(of: "(\\$|\\b(\(codes)))\\.?\\s*\\d|\\d\\s*(\\$|(\(codes))\\b)", options: .regularExpression) != nil
     }
 
     static func isBlockedField(_ name: String) -> Bool {
         let w = words(name)
-        return isDisguised(name) || !Set(w).isDisjoint(with: blockedFields) || zip(w, w.dropFirst()).contains { blockedFieldPairs.contains([$0, $1]) }
+        return isDisguised(name) || !spelled(w).isDisjoint(with: blockedFields) || zip(w, w.dropFirst()).contains { blockedFieldPairs.contains([$0, $1]) }
     }
 
     /// Hidden characters, or Latin letters mixed with Greek or Cyrillic ones that look the same.
