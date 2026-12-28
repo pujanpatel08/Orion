@@ -632,7 +632,7 @@ async def _try_mail(ctx: TurnCtx) -> bool:
     elif a.kind == "reply" and not a.body:
         reply = f"What should it say? Tell me in one go, like: reply to {sender}'s email saying 4 works."
     elif a.kind == "reply":
-        wrote = str(one.get("sender") or one["address"])
+        wrote = str(one["sender"])
         to = sender if wrote.lower() == str(one["address"]).lower() else f"{sender[:50]}, who wrote from {wrote}"[:120]  # replies go somewhere else
         out = await _run_call(ctx, st, ToolCall("reply_email", {"to": to, "handle": one["address"], "id": str(one["id"]), "subject": str(one.get("subject") or ""),
                                                                 "text": a.body}), announce=False, exact=True)

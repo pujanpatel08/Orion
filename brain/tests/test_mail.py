@@ -27,8 +27,8 @@ def test_what_is_left_alone(text):
     assert mail.ask(text) is None
 
 
-BOX = [{"id": "7", "from": "Dana Lee", "address": "dana@example.com", "subject": "Thursday", "text": "Can we move to 4?\n\nOn Mon, Alex wrote:\n> old words"},
-       {"id": "5", "from": "Alex Kim", "address": "alex@example.com", "subject": "Lunch"}]
+BOX = [{"id": "7", "from": "Dana Lee", "address": "dana@example.com", "sender": "dana@example.com", "subject": "Thursday", "text": "Can we move to 4?\n\nOn Mon, Alex wrote:\n> old words"},
+       {"id": "5", "from": "Alex Kim", "address": "alex@example.com", "sender": "alex@example.com", "subject": "Lunch"}]
 
 
 def found(*items):
@@ -72,6 +72,18 @@ async def test_a_name_that_looks_like_an_address_is_not_believed(make):
     assert said.startswith("evil@example.com")
 
 
+@pytest.mark.parametrize("name", ["dana\uff20example.com", "dana\u200b@example.com", "dana\ufe6bexample.com", "\u200b", ""])
+def test_lookalike_names_give_the_real_address(name):
+    assert mail.label({"from": name, "sender": "evil@example.com", "address": "dana@example.com"}) == "evil@example.com"
+
+
+async def test_an_email_with_no_readable_sender_is_never_used(make):
+    odd = {**BOX[0], "from": "Dana Lee", "sender": "", "address": "dana@example.com"}
+    for who in ("dana@example.com", "Dana"):
+        runs, said, _ = await go(make, f"reply to the last email from {who} saying hi", found(odd))
+        assert len(runs) == 1 and "couldn't find" in said
+
+
 async def test_replies_that_go_elsewhere_say_so(make):
     runs, _, _ = await go(make, "reply to Dana's email saying hi", found({**BOX[0], "sender": "dana@example.com", "address": "other@example.com"}), {"ok": True, "result": {"done": True}})
     assert runs[1][2]["to"] == "Dana Lee, who wrote from dana@example.com" and runs[1][2]["handle"] == "other@example.com"
@@ -93,7 +105,7 @@ async def test_reading_one_email(make):
 
 
 async def test_no_guessing(make):
-    two = found(BOX[0], {**BOX[0], "id": "9", "from": "Dana Cruz", "address": "cruz@example.com"})
+    two = found(BOX[0], {**BOX[0], "id": "9", "from": "Dana Cruz", "address": "cruz@example.com", "sender": "cruz@example.com"})
     for text, res, part in (("reply to Dana's email saying hi", two, "Dana Lee and Dana Cruz"), ("read Zoe's email", found(), "couldn't find an email from Zoe"),
                             ("reply to Dana's email", found(*BOX), "What should it say?"), ("reply to her email saying hi", found(), "Tell me whose email")):
         runs, said, _ = await go(make, text, res)
