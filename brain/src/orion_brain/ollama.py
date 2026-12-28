@@ -114,7 +114,8 @@ class OllamaClient:
         await self._http.aclose()
 
     def _body(self, messages: list[dict], **extra: object) -> dict:
-        options = {"num_ctx": NUM_CTX, **extra.pop("options", {})}  # type: ignore[arg-type]
+        # Without use_mmap, Ollama copies the whole model into memory whenever the Mac is short of it.
+        options = {"num_ctx": NUM_CTX, "use_mmap": True, **extra.pop("options", {})}  # type: ignore[arg-type]
         return {
             "model": self.model,
             "messages": messages,
@@ -176,6 +177,10 @@ class OllamaClient:
         msgs = [*messages, {"role": "user", "content": "hi"}]
         extra: dict = {"tools": tools} if tools else {}
         await self._post(self._body(msgs, stream=False, options={"num_predict": 1}, **extra))
+
+    async def load(self) -> None:
+        """Load the model without a prompt. Same num_ctx as a chat, or Ollama would load it twice."""
+        await self._post(self._body([], stream=False))
 
     async def unload(self) -> None:
         await self._post({"model": self.model, "messages": [], "keep_alive": 0})

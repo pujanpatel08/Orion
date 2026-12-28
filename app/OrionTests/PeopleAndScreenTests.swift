@@ -86,7 +86,9 @@ private func req(_ tool: String, _ args: [String: JSONValue]) -> ActionRequest {
     }
 
     /// The real reader on a window of this process, which needs no permission.
-    @Test func realReaderTakesTextAndSkipsPasswords() async throws {
+    /// macOS hides every window from readers while the screen is locked, so this can only run unlocked.
+    @Test(.enabled(if: (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool != true, "the screen is locked"))
+    func realReaderTakesTextAndSkipsPasswords() async throws {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false
         w.title = "Reader test"

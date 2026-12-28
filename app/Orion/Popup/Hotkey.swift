@@ -20,10 +20,13 @@ final class PopupPresenter {
     private var holdTask: Task<Void, Never>?
     private var listeningBegan = false
     private let onAppear: () -> Void
+    private let onWanted: () -> Void
 
     init(store: ChatStore, controller: ChatController, status: @escaping () -> String,
-         voice: VoiceController? = nil, openWindow: @escaping () -> Void = {}, onAppear: @escaping () -> Void = {}) {
+         voice: VoiceController? = nil, openWindow: @escaping () -> Void = {}, onAppear: @escaping () -> Void = {},
+         onWanted: @escaping () -> Void = {}) {
         self.store = store
+        self.onWanted = onWanted
         self.onAppear = onAppear
         self.voice = voice
         let hider = Hider()
@@ -43,6 +46,7 @@ final class PopupPresenter {
     private func keyDown() {
         guard let voice else { return }
         guard !hold.isDown else { return }
+        onWanted()
         hold.keyDown(at: .now)
         holdTask = Task { [weak self] in
             try? await Task.sleep(for: HoldDetector.threshold)
@@ -73,6 +77,7 @@ final class PopupPresenter {
 
     /// `chime: false` when the caller already chimed (the menu bar menu does on open).
     func show(chime: Bool = true) {
+        onWanted()
         store.prepareForShow(now: .now)
         position()
         panel.makeKeyAndOrderFront(nil)
@@ -82,7 +87,7 @@ final class PopupPresenter {
 
     /// A wake opens the popup with the chime, or leaves an open one alone.
     func showForWake() {
-        if !panel.isVisible { show(chime: true) }
+        if !panel.isVisible { show(chime: true) } else { onWanted() }
     }
 
     /// A finished timer shows the popup without taking focus or typing, and leaves an open one alone.

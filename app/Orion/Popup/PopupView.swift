@@ -15,7 +15,7 @@ struct PopupView: View {
 
     var body: some View {
         let statusText = status()
-        let shownStatus: String? = statusText.hasPrefix("Qwen ready") ? nil : statusText
+        let shownStatus: String? = statusText.hasPrefix("Qwen ready") || statusText == AppStatus.resting ? nil : statusText
         let confirm = chat.confirm
         let cardShown = confirm.map { $0.pending != nil || $0.notice != nil } ?? false
         let used = composerHeight + (cardShown ? cardHeight + 1 : 0)

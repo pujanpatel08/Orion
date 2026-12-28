@@ -104,3 +104,88 @@ async def test_reload_is_dropped_when_a_chat_preempts_it():
         pass
     await asyncio.wait_for(third, 2)
     assert len(unloads) == 1 and fake.chat_bodies() == []
+
+
+# --- giving the memory back while nobody uses Orion ---
+
+def sleeper(ps_seq, **kw):
+    clock = [1000.0]
+    fake, rec, gate = FakeOllama(ps_seq=ps_seq, **kw), Recorder(), ModelGate(monotonic=lambda: clock[0])
+    w = Watchdog(client=make_client(fake), notify=rec, gate=gate, prefix=PrefixHolder(), monotonic=lambda: clock[0])
+    return w, fake, rec, gate, clock
+
+
+async def test_unloads_after_ten_idle_minutes_and_stays_unloaded():
+    w, fake, rec, gate, clock = sleeper([ps(6_000_000_000), ps(6_000_000_000), []])
+    async with gate.chat():
+        pass
+    clock[0] += 599
+    await w.poll_once()
+    assert fake.chat_bodies() == []
+    clock[0] += 1
+    await w.poll_once()
+    assert [b["keep_alive"] for b in fake.chat_bodies()] == [0]
+    for _ in range(3):  # a model put away on purpose is not re-warmed, and not "loading"
+        assert (await w.poll_once())["ollama"] == "asleep"
+    assert len(fake.chat_bodies()) == 1 and rec.calls[-1] == ("status.changed", {"ollama": "asleep", "resident_gb": 0.0})
+
+
+async def test_wake_loads_then_warms_once():
+    w, fake, rec, gate, clock = sleeper([ps(6_000_000_000), []])
+    clock[0] += 700
+    await w.poll_once()
+    await w.wake()
+    await w.wake()  # the hotkey and the wake word can both ask
+    await w._waking
+    load, warm = fake.chat_bodies()[1:]
+    assert load["messages"] == [] and load["keep_alive"] == -1 and load["options"]["num_ctx"] == warm["options"]["num_ctx"]
+    assert warm["options"]["num_predict"] == 1 and not w.asleep
+    assert rec.calls[-1][1]["ollama"] == "loading"
+
+
+async def test_opening_orion_keeps_the_model_loaded():
+    w, fake, _, _, clock = sleeper([ps(6_000_000_000)])
+    clock[0] += 590
+    await w.wake()
+    clock[0] += 100
+    await w.poll_once()
+    assert fake.chat_bodies() == []
+
+
+async def test_a_question_does_not_cancel_the_load():
+    w, fake, _, gate, clock = sleeper([ps(6_000_000_000), []])
+    clock[0] += 700
+    await w.poll_once()
+    fake.delay_s = 0.05
+    await w.wake()
+    await asyncio.sleep(0.01)
+    async with gate.chat():
+        await asyncio.sleep(0.1)
+        assert [len(b["messages"]) for b in fake.chat_bodies()[1:]] == [0]
+    await w._waking
+    assert len(fake.chat_bodies()) == 3
+
+
+async def test_never_unloads_during_a_reply_or_an_import():
+    w, fake, _, gate, clock = sleeper([ps(6_000_000_000)])
+    clock[0] += 700
+    async with gate.chat():
+        await w.poll_once()
+    clock[0] += 700
+    hold = asyncio.Event()
+    job = asyncio.create_task(gate.run_background(hold.wait))
+    await asyncio.sleep(0.01)
+    await w.poll_once()
+    assert fake.chat_bodies() == []
+    hold.set()
+    await job
+
+
+async def test_a_reply_that_loaded_the_model_itself_ends_the_sleep():
+    w, fake, _, gate, clock = sleeper([ps(6_000_000_000), [], ps(6_000_000_000)])
+    clock[0] += 700
+    await w.poll_once()
+    await w.poll_once()
+    async with gate.chat():
+        pass
+    assert (await w.poll_once())["ollama"] == "ready" and not w.asleep

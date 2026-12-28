@@ -82,6 +82,7 @@ class Brain:
             "chat.session.get": self._session_get,
             "chat.session.new": self._session_new,
             "status.get": self._status,
+            "model.wake": self._model_wake,
             "import.start": self.importer.start,
             "memory.pending.list": self._pending_list,
             "memory.pending.resolve": self._pending_resolve,
@@ -94,6 +95,10 @@ class Brain:
 
     async def _status(self, params: dict[str, Any]) -> dict[str, Any]:
         return self.watchdog.status()
+
+    async def _model_wake(self, params: dict[str, Any]) -> dict[str, Any]:
+        await self.watchdog.wake()
+        return {"ok": True}
 
     async def _sessions_list(self, params: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -143,7 +148,7 @@ class Brain:
         card = build_profile_card(active)
         changed = self.prefix.set_card(card)
         log.info("profile card rebuilt: %d facts, %d tokens", len(active), estimate_tokens(card))
-        if changed and warm:
+        if changed and warm and not self.watchdog.asleep:
             self._spawn(self._warm())
 
     def _spawn(self, coro) -> None:
@@ -181,6 +186,7 @@ class Brain:
             t.cancel()
         if tasks:
             await asyncio.wait(tasks)
+        await self.watchdog.shutdown()
         await self.chat.shutdown()
         await self.importer.shutdown()
         await self.client.aclose()

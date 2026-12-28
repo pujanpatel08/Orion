@@ -15,7 +15,7 @@ import httpx
 
 OLLAMA_BIN = "/Applications/Ollama.app/Contents/Resources/ollama"
 # Override with ORION_EVAL_MODEL to try another model before switching the app to it.
-MODEL = os.environ.get("ORION_EVAL_MODEL", "orion-abliterated:9b")
+MODEL = os.environ.get("ORION_EVAL_MODEL", "orion-abliterated-text:9b")
 
 
 def ollama_env(home: str, port: int, kv_dir: str, policy: str = "lean") -> dict[str, str]:
@@ -28,6 +28,8 @@ def ollama_env(home: str, port: int, kv_dir: str, policy: str = "lean") -> dict[
         "OLLAMA_KV_CACHE_DISK_SIZE": "2GiB",
         "OLLAMA_KV_CACHE_DISK_TTL": "24h",
         "OLLAMA_KV_CACHE_POLICY": policy,
+        "OLLAMA_KV_CACHE_TYPE": "q8_0",
+        "LLAMA_ARG_CACHE_RAM": "512",
         "OLLAMA_NOPRUNE": "1",
         "OLLAMA_NO_CLOUD": "1",
         "OLLAMA_KEEP_ALIVE": "-1",

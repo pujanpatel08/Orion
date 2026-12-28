@@ -4,6 +4,9 @@
 # Rebuild (on Orion's private server or Ollama.app):
 #   ollama pull hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M
 #   ollama create orion-abliterated:9b -f scripts/orion-abliterated.Modelfile
+# Orion runs a text-only twin, orion-abliterated-text:9b. It shares the same weights on disk but leaves
+# out the image projector, which saves about 1 GB of memory. To make it, copy this file, point FROM at the
+# first (model) blob path that `ollama show --modelfile orion-abliterated:9b` prints, and create that name.
 FROM hf.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M
 RENDERER qwen3.5
 PARSER qwen3.5

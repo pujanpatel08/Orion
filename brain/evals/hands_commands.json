@@ -326,7 +326,7 @@
   "id": 19,
   "text": "go to github.com/apple",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "open_url",
    "args_subset": {
@@ -350,7 +350,7 @@
   "id": 20,
   "text": "open https://example.com/docs",
   "origin": "typed",
-  "route": "llm",
+  "route": "t0",
   "expect": {
    "tool": "open_url",
    "args_subset": {

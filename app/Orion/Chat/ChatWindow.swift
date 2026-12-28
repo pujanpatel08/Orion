@@ -6,10 +6,12 @@ final class ChatWindow {
     private let store: ChatStore
     private let chat: ChatController
     private let voice: VoiceController?
+    private let onWanted: () -> Void
     private var window: NSWindow?
 
-    init(store: ChatStore, chat: ChatController, voice: VoiceController? = nil) {
+    init(store: ChatStore, chat: ChatController, voice: VoiceController? = nil, onWanted: @escaping () -> Void = {}) {
         self.store = store
+        self.onWanted = onWanted
         self.chat = chat
         self.voice = voice
     }
@@ -17,6 +19,7 @@ final class ChatWindow {
     var isOpen: Bool { window?.isVisible ?? false }
 
     func show() {
+        onWanted()
         NSApp.activate()
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: ChatView(store: store, chat: chat, voice: voice)))

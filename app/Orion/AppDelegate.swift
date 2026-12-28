@@ -61,10 +61,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wake.onWake = { await voice.handleWake($0, endedAt: $1) }
         controller.chatHandler = { chat.handle($0) }
         controller.connectionLostHandlers.append { store.connectionLost(at: .now); confirm.cancelAll() }
-        let window = ChatWindow(store: store, chat: chat, voice: voice)
+        let window = ChatWindow(store: store, chat: chat, voice: voice, onWanted: { [controller] in controller.wakeModel() })
         chatWindow = window
         popup = PopupPresenter(store: store, controller: chat, status: { [controller] in controller.statusLine },
-                               voice: voice, openWindow: { window.show() }, onAppear: { confirm.panelAppeared() })
+                               voice: voice, openWindow: { window.show() }, onAppear: { confirm.panelAppeared() },
+                               onWanted: { [controller] in controller.wakeModel() })
         #if DEBUG
         if let popup { debugProbe = DebugProbe(popup: popup, store: store, chat: chat, chatWindow: window) { [controller] in controller.statusLine } }
         debugProbe?.attachVoice(voiceModels, controller: voice, speaker: speaker, latency: latency, wake: wake, mic: mic)

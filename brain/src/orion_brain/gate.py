@@ -24,6 +24,10 @@ class ModelGate:
     def chat_active(self) -> bool:
         return self._active > 0
 
+    @property
+    def background_active(self) -> bool:
+        return bool(self._bg)
+
     def idle_seconds(self) -> float:
         if self._last_end is None:
             return math.inf

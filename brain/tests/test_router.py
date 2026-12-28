@@ -70,8 +70,8 @@ def tool_args(text):
     ("switch to Visual Studio Code", ("open_app", {"name": "Visual Studio Code"})),
     ("open my resume file", None),
     ("open the Downloads folder", None),
-    ("open https://example.com", None),
-    ("open example.com", None),
+    ("open https://example.com", ("open_url", {"url": "https://example.com"})),
+    ("open example.com", ("open_url", {"url": "https://example.com"})),
     ("quit Xcode", ("quit_app", {"name": "Xcode"})),
     ("close Notes", ("quit_app", {"name": "Notes"})),
     ("close it", None),
@@ -207,3 +207,13 @@ def test_a_reminder_and_a_command():
     for text in ("remind me to call mom at 5pm and open Spotify", "remind me at 5pm to call mom and open Spotify"):
         f = route(text, NOW)
         assert (f.args["title"], f.args["due"], f.after.tool) == ("call mom", "2026-12-21T17:00:00-05:00", "open_app")
+
+
+@pytest.mark.parametrize("text,url", [
+    ("go to github.com/apple", "https://github.com/apple"), ("open example.org", "https://example.org"),
+    ("visit https://docs.example.com/a-b in Chrome", "https://docs.example.com/a-b"), ("open notes.txt", None),
+    ("open setup.command", None), ("go to example.com and log in", None), ("open http://user:pw@example.com", None),
+])
+def test_an_address_said_in_full_opens_at_once(text, url):
+    fast = route(text)
+    assert (fast.args["url"] if fast and fast.tool == "open_url" else None) == url

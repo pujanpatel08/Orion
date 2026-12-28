@@ -32,7 +32,7 @@ struct MenuContent: View {
         Button("Review pending memories (\(controller.review.rows.count))…") { windows()?.showReview() }
         Divider()
         Toggle("Pause actions", isOn: $actionsPaused)
-        Toggle("Calendar heads-ups", isOn: Binding(get: { !headsUpOff }, set: { headsUpOff = !$0 }))
+        Toggle("Calendar heads-ups", isOn: $headsUpOff.inverted)
         Button("Settings…", action: openSettings)
             .keyboardShortcut(",")
         Button("Quit Orion") { NSApplication.shared.terminate(nil) }
@@ -60,5 +60,14 @@ struct MenuContent: View {
                 alert.runModal()
             }
         }
+    }
+}
+
+nonisolated extension Bool {
+    /// `$flag.inverted` for a switch that shows the opposite of a stored value. SwiftUI may read a menu's
+    /// switches off the main thread, where a `Binding(get:set:)` written in a view crashes the app.
+    var inverted: Bool {
+        get { !self }
+        set { self = !newValue }
     }
 }

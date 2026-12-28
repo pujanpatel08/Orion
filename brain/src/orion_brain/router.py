@@ -42,6 +42,8 @@ _BROWSER = r"(?:google )?chrome|safari|firefox|arc|brave|microsoft edge|edge"
 _WHERE = rf"(?: (?:in|on) (?:a new (?:tab|window)|(?:my |the )?browser|{_BROWSER}))*"
 _OPEN_SITE = re.compile(rf"(?:open(?: up)?|go to|pull up|visit) {_SITE}{_WHERE}", re.I)
 _SITE_IN_NEW_TAB = re.compile(rf"(?:in|on) a new (?:tab|window),? (?:open(?: up)?|go to|pull up|visit) {_SITE}", re.I)
+# An address said in full: "go to github.com/apple". Only well-known endings, so a file name is not a site.
+_ADDRESS = re.compile(rf"(?:open(?: up)?|go to|pull up|visit) (?:https?://)?(?P<url>(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|edu|gov|co\.uk)(?:/[\w./~%-]*)?){_WHERE}", re.I)
 _GO_TO_BROWSER = re.compile(rf"go to (?P<app>{_BROWSER})", re.I)
 _BROWSER_END = rf"(?: (?:in|on) (?:my |the )?(?:browser|(?P<browser>{_BROWSER})))?"
 _CLOSE_TAB = re.compile(
@@ -535,6 +537,9 @@ def _single(t: str, now: datetime | None = None) -> Fast | None:
     m = _OPEN_SITE.fullmatch(t) or _SITE_IN_NEW_TAB.fullmatch(t)
     if m:
         return _site(m.group("site"))
+    if m := _ADDRESS.fullmatch(t):
+        url = m.group("url")
+        return Fast("open_url", {"url": f"https://{url}"}, f"Opening {url}.", f"I couldn't open {url}.")
 
     m = _CLOSE_THIS_TAB.fullmatch(t)
     if m:

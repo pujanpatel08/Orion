@@ -88,6 +88,11 @@ final class AppController {
         lock = nil
     }
 
+    /// The owner opened Orion: have the brain start loading the model while they type or talk.
+    func wakeModel() {
+        Task { [client] in _ = try? await client.call("model.wake", EmptyParams(), as: OkResult.self) }
+    }
+
     // MARK: - Internals
 
     private func connectClient(port: Int, token: String) async {
