@@ -172,6 +172,30 @@ class AppObject(_Args):
     name: str = Field(min_length=1, max_length=200)
 
 
+class UiItems(_Args):
+    app: str = Field(default="", max_length=60)
+    kind: Literal["button", "field"]
+
+
+class UiScroll(_Args):
+    app: str = Field(default="", max_length=60)
+    direction: Literal["up", "down", "top", "bottom"]
+
+
+class UiClick(_Args):
+    app: str = Field(min_length=1, max_length=60)
+    window: str = Field(max_length=200)
+    kind: Literal["button", "link", "checkbox", "option", "tab", "menu"]
+    name: str = Field(min_length=1, max_length=150)
+
+
+class UiType(_Args):
+    app: str = Field(min_length=1, max_length=60)
+    window: str = Field(max_length=200)
+    name: str = Field(min_length=1, max_length=150)
+    text: str = Field(min_length=1, max_length=2000)
+
+
 class AppMenu(_Args):
     app: str = Field(min_length=1, max_length=60)
     item: str = Field(min_length=1, max_length=300)
@@ -345,6 +369,10 @@ _SPECS = [
        verbs=("stop", "quit", "cancel", "delete", "remove", "turn", "clear")),
     _t("app_items", "List what an app holds: its notes, playlists, windows, tabs or menu commands.", AppItems, False, taints=True),
     _t("app_read", "Read one thing in an app by name, such as a note.", AppRead, False, taints=True),
+    _t("ui_items", "The buttons or text fields in an app's front window.", UiItems, False, taints=True),
+    _t("ui_scroll", "Scroll the front window.", UiScroll, False),
+    _t("ui_click", "Click one button in an app's front window.", UiClick, True, tier=Tier.CONFIRM),
+    _t("ui_type", "Type into one text field in an app's front window.", UiType, True, tier=Tier.CONFIRM),
     _t("app_object", "Show, play, duplicate or delete one thing in an app by name.", AppObject, True, tier=Tier.CONFIRM),
     _t("app_menu", "Choose one command from an app's menus.", AppMenu, True, tier=Tier.CONFIRM),
     _t("clipboard_read", "Read the clipboard as text.", ClipboardRead, False, taints=True),
@@ -389,7 +417,8 @@ _SPECS = [
 REGISTRY: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
 # Started only by a rule on the owner's own sentence. The model never sees these and can't call them.
 RULE_ONLY = frozenset({"find_contact", "send_message", "send_email", "start_call", "find_mail", "reply_email",
-                       "repeat_reminder", "list_repeating", "stop_repeating", "app_items", "app_read", "app_object", "app_menu"})
+                       "repeat_reminder", "list_repeating", "stop_repeating", "app_items", "app_read", "app_object", "app_menu",
+                       "ui_items", "ui_scroll", "ui_click", "ui_type"})
 
 
 @functools.cache

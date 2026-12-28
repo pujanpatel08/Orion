@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
-from . import apps, interval, mail, places, reports
+from . import apps, clicks, interval, mail, places, reports
 from .dates import fix
 from .followup import follow_up, paths, same_list
 from .gate import ModelGate
@@ -45,7 +45,7 @@ LIMIT_REPLY = "I stopped after six steps."
 CANT_REPLY = "I can't do that yet."
 HERE_REPLY = "I'm here. What do you need?"
 HELP_REPLY = ("I can open and arrange your apps, find or play videos, search the web, check the weather, news, calendar and reminders, "
-              "set timers and reminders, read what's on your screen, text, email or call people, check your email, take notes, run your Shortcuts and control music, volume and the screen. Try: brief me.")
+              "set timers and reminders, read what's on your screen, text, email or call people, check your email, take notes, scroll, click and type in your apps, run your Shortcuts and control music, volume and the screen. Try: brief me.")
 # These act on something the owner has to have asked for in so many words. Without that the model has reached for
 # the wrong tool ("minimize Chrome" became close_tab), and a card would only ask about an action nobody wanted.
 STRICT_TOOLS = {"close_tab", "quit_app", "clipboard_write", "clipboard_read", "cancel_timer", "undo_last", "window", "mac_control", "run_shortcut",
@@ -367,7 +367,7 @@ async def _try_fast(ctx: TurnCtx) -> bool:
     now = ctx.local.astimezone(ZoneInfo(ctx.tz))
     if await _try_follow_up(ctx):
         return True
-    if await _try_mail(ctx) or await _try_person(ctx) or await _try_app(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
+    if await _try_mail(ctx) or await _try_press(ctx) or await _try_person(ctx) or await _try_app(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
         return True
     if wants_repeat(ctx.text, now):
         await _finish_fast(ctx, [CANT_REPEAT])
@@ -468,6 +468,8 @@ async def _try_app(ctx: TurnCtx, *, loose: bool = False) -> bool:
     elif not (hits := apps.pick(a, names)):
         if a.loose:
             return False
+        if a.act == "menu" and not a.menu:
+            return await _press(ctx, st, clicks.Press("click", a.name, app=app), menus=True)
         reply = f"I don't see {a.name} in {app}'s menus." if a.act == "menu" else f"I couldn't find a {a.kind} called {a.name} in {app}."
     elif a.act != "menu" and names.count(hits[0]) > 1 and len(hits) == 1:
         reply = apps.why_not("more than one has that name", a)
@@ -484,6 +486,71 @@ async def _try_app(ctx: TurnCtx, *, loose: bool = False) -> bool:
     else:
         out = await call("app_menu", app=app, item=hits[0]) if a.act == "menu" else await call("app_object", app=app, command=a.act, kind=a.kind, name=hits[0])
         reply = "Done." if out.get("ok") else out["error"] if out.get("error") in PERMISSION_HINTS else apps.why_not(out.get("error"), a)
+    await _finish_fast(ctx, [reply])
+    return True
+
+
+async def _try_press(ctx: TurnCtx) -> bool:
+    """"Scroll down", "click the Save button", "type hello in the search box". Scrolling is free; the other two show a card."""
+    if (a := clicks.ask(ctx.text)) is None:
+        return False
+    st = _State()
+    if a.act != "scroll":
+        return await _press(ctx, st, a)
+    out = await _run_call(ctx, st, ToolCall("ui_scroll", {"app": a.app, "direction": a.name}), announce=False, exact=True)
+    err = out.get("error")
+    await _finish_fast(ctx, ["Okay." if out.get("ok") else err if err in PERMISSION_HINTS else "There's no window to scroll." if err == "no such item"
+                             else apps.why_not(_plain(out), apps.Ask("window", a.app, "menu"))])
+    return True
+
+
+def _plain(out: dict) -> str | None:
+    """The app's own reason, which arrives as outside text when it brought details."""
+    return (out.get("untrusted_data") or {}).get("error") if out.get("error") == "failed" else out.get("error")
+
+
+async def _press(ctx: TurnCtx, st: _State, a: clicks.Press, *, menus: bool = False) -> bool:
+    """Looks for the button or field first, so the card shows the real one and the window it is in."""
+    kind, app, text = "field" if a.act == "type" else "button", a.app, a.text
+
+    async def look(name: str) -> dict:
+        return await _run_call(ctx, st, ToolCall("ui_items", {"app": name, "kind": kind}), announce=False, exact=True)
+
+    out = await look(app)
+    if not out.get("ok") and _plain(out) == "no such app" and a.whole:
+        app, text = "", a.whole  # "type I live in Paris": Paris is no app
+        out = await look(app)
+    seen = out.get("untrusted_data") or {}
+    where, note = str(seen.get("app") or app), " Press Return yourself when it looks right." if a.enter else ""
+    if not out.get("ok"):
+        err = _plain(out)
+        reply = err if err in PERMISSION_HINTS else "There's no window in front." if err == "no window to read" else apps.why_not(err, apps.Ask(kind, app, "show"))
+    elif not (hits := clicks.pick(a.name, "field" if kind == "field" else a.kind, seen.get("items"))):
+        if kind == "field":
+            reply = f"I don't see a field called {a.name} in {where}." if a.name else f"Click where you want it in {where} first, then say it again."
+        else:
+            reply = f"I don't see {a.name} in {where}{chr(39)}s {'menus or its front window' if menus else 'front window'}."
+    elif len(hits) > 1:
+        names = list(dict.fromkeys(str(h["name"]) for h in hits))
+        reply = (f"I found {len(names)}: {places.said_list(names, 5)}. Say the whole name of the one you mean." if len(names) > 1
+                 else f"There's more than one {names[0]} in that window, so I left them alone.")
+    else:
+        one = {"app": where, "window": str(seen.get("window") or ""), "name": hits[0]["name"]}
+        call = ToolCall("ui_type", {**one, "text": text}) if kind == "field" else ToolCall("ui_click", {**one, "kind": hits[0]["kind"]})
+        done = await _run_call(ctx, st, call, announce=False, exact=True)
+        err = _plain(done)
+        if done.get("ok"):
+            reply = f"Typed it.{note}" if kind == "field" else "Done."
+        elif err in PERMISSION_HINTS:
+            reply = err
+        elif err == "not allowed":
+            reply = "I don't type into that. It's yours to fill in." if kind == "field" else "I leave buttons that send, pay or give permission to you."
+        elif err == "no such item":
+            reply = "The window changed, so I left it alone."
+        elif err == "more than one has that name":
+            reply = "More than one thing there has that name, so I left them alone."
+        else:
+            reply = apps.why_not(err, apps.Ask(kind, where, "show", str(hits[0]["name"])))
     await _finish_fast(ctx, [reply])
     return True
 

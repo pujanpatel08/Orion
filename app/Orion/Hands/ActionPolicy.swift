@@ -33,7 +33,7 @@ nonisolated enum ActionPolicy {
         let sideEffect = spec.sideEffect && !asksNothing && !(tool == "media" && args["action"]?.string == "now_playing")
         if !sideEffect { return (.auto, "ok") }
         // A message or a call: always asks, whoever worded it.
-        if spec.asks { return (.confirm, tool.hasPrefix("app_") ? "changes_app" : "leaves_mac") }
+        if spec.asks { return (.confirm, tool.hasPrefix("app_") || tool.hasPrefix("ui_") ? "changes_app" : "leaves_mac") }
         if tainted { return (.confirm, "tainted") }
         // A file type off the allowlist always asks, even when the owner named the file.
         if tool == "open_file", let p = args["path"]?.string, fileInfo(normpath(expanduser(p))).kind == .other {
@@ -117,6 +117,10 @@ nonisolated enum ActionPolicy {
         "stop_repeating": Spec(sideEffect: true, taints: false, named: [], verbs: ["stop", "quit", "cancel", "delete", "remove", "turn", "clear"]),
         "app_items": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "app_read": Spec(sideEffect: false, taints: true, named: [], verbs: []),
+        "ui_items": Spec(sideEffect: false, taints: true, named: [], verbs: []),
+        "ui_scroll": Spec(sideEffect: false, taints: false, named: [], verbs: []),
+        "ui_click": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
+        "ui_type": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
         "app_object": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
         "app_menu": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
         "clipboard_read": Spec(sideEffect: false, taints: true, named: [], verbs: []),
@@ -172,6 +176,48 @@ nonisolated enum ActionPolicy {
         return words(last).first == "send"
     }
 
+    // Money, sending and permissions stay with the owner, whatever the button is in.
+    static let blockedClicks: Set<String> = ["send", "buy", "pay", "payment", "purchase", "checkout", "donate", "subscribe", "transfer", "withdraw", "trade", "sell", "bid",
+                                             "allow", "authorize", "authorise", "grant", "approve"]
+    static let orderWords: Set<String> = ["place", "now", "confirm", "submit", "complete", "my", "your"]
+    static let blockedFields: Set<String> = ["password", "passcode", "passphrase", "pin", "cvv", "cvc", "ssn", "iban", "passport", "otp"]
+    static let blockedFieldPairs = [["card", "number"], ["security", "code"], ["social", "security"], ["routing", "number"], ["account", "number"], ["verification", "code"], ["credit", "card"], ["debit", "card"], ["api", "key"]]
+    static let terminals: Set<String> = ["terminal", "iterm", "iterm2", "ghostty", "warp", "kitty", "alacritty", "wezterm", "hyper", "tabby", "script editor"]
+    static let terminalBundles = ["com.apple.terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "dev.warp", "net.kovidgoyal.kitty", "org.alacritty",
+                                  "com.github.wez.wezterm", "co.zeit.hyper", "org.tabby", "com.apple.scripteditor2"]
+
+    static func isBlockedClick(_ name: String) -> Bool {
+        if isDisguised(name) { return true }
+        let w = words(name), all = Set(w)
+        if !all.isDisjoint(with: blockedClicks) || zip(w, w.dropFirst()).contains(where: { $0 == "check" && $1 == "out" }) { return true }
+        if all.contains("order"), w == ["order"] || !all.isDisjoint(with: orderWords) { return true }
+        // A price on a button is a purchase.
+        let chars = Array(name)
+        return chars.indices.contains { "$€£¥₹".contains(chars[$0]) && (($0 + 1 < chars.count && chars[$0 + 1].isNumber) || ($0 > 0 && chars[$0 - 1].isNumber)) }
+    }
+
+    static func isBlockedField(_ name: String) -> Bool {
+        let w = words(name)
+        return isDisguised(name) || !Set(w).isDisjoint(with: blockedFields) || zip(w, w.dropFirst()).contains { blockedFieldPairs.contains([$0, $1]) }
+    }
+
+    /// Hidden characters, or Latin letters mixed with Greek or Cyrillic ones that look the same.
+    static func isDisguised(_ name: String) -> Bool {
+        let u = name.unicodeScalars
+        if u.contains(where: { $0.properties.generalCategory == .format || $0.properties.generalCategory == .control }) { return true }
+        return u.contains { $0.isASCII && $0.properties.isAlphabetic } && u.contains { (0x370...0x52F).contains($0.value) }
+    }
+
+    static func hasControls(_ text: String) -> Bool {
+        text.unicodeScalars.contains { [.control, .lineSeparator, .paragraphSeparator].contains($0.properties.generalCategory) }
+    }
+
+    static func isTerminal(_ name: String, _ bundleID: String? = nil) -> Bool {
+        var n = normalize(name).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if n.hasSuffix(".app") { n = String(n.dropLast(4)) }
+        return terminals.contains(n) || terminalBundles.contains { bundleID?.lowercased().hasPrefix($0) == true }
+    }
+
     static let stopwords: Set<String> = ["a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", "and", "please",
                                          "can", "you", "could", "would", "i", "it", "that", "this", "some", "up", "app"]
 
@@ -193,6 +239,15 @@ nonisolated enum ActionPolicy {
         case "app_items", "app_read", "app_object", "app_menu":
             if isPrivateApp(args["app"]?.string ?? "") { return "private app" }
             if tool == "app_menu", isBlockedMenu(args["item"]?.string ?? "") { return "sending has its own tool" }
+        case "ui_items", "ui_click", "ui_type", "ui_scroll":
+            if isPrivateApp(args["app"]?.string ?? "") { return "private app" }
+            let name = args["name"]?.string ?? ""
+            if tool == "ui_click", isBlockedClick(name) { return "a button for the owner" }
+            if tool == "ui_type" {
+                if isBlockedField(name) { return "a private field" }
+                if isTerminal(args["app"]?.string ?? "") { return "terminal" }
+                if hasControls(args["text"]?.string ?? "") { return "control character" }
+            }
         default: break
         }
         return nil
@@ -451,6 +506,10 @@ nonisolated enum Validator {
         "list_repeating": ([:], [:]),
         "app_items": (["kind": .str(1, 40)], ["app": .str(0, 60)]),
         "app_read": (["app": .str(1, 60), "kind": .str(1, 40), "name": .str(1, 200)], [:]),
+        "ui_items": (["kind": .oneOf(["button", "field"])], ["app": .str(0, 60)]),
+        "ui_scroll": (["direction": .oneOf(["up", "down", "top", "bottom"])], ["app": .str(0, 60)]),
+        "ui_click": (["app": .str(1, 60), "window": .str(0, 200), "kind": .oneOf(["button", "link", "checkbox", "option", "tab", "menu"]), "name": .str(1, 150)], [:]),
+        "ui_type": (["app": .str(1, 60), "window": .str(0, 200), "name": .str(1, 150), "text": .str(1, 2000)], [:]),
         "app_object": (["app": .str(1, 60), "command": .oneOf(["show", "play", "duplicate", "delete"]), "kind": .str(1, 40), "name": .str(1, 200)], [:]),
         "app_menu": (["app": .str(1, 60), "item": .str(1, 300)], [:]),
         "stop_repeating": (["id": .str(1, 64)], [:]),

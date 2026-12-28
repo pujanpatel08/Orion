@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import PurePosixPath
@@ -20,6 +21,14 @@ EXEC_SUFFIXES = {".app", ".command", ".sh", ".tool", ".pkg", ".dmg", ".workflow"
                  ".ftploc", ".afploc", ".mailloc", ".vncloc", ".url"}
 PROTECTED_APPS = {"orion", "finder", "loginwindow", "dock", "systemuiserver", "system ui server"}
 # Secrets, security settings and Orion itself: never read or worked through their menus.
+# Money, sending and permissions stay with the owner, whatever the button is in. Kept equal to ActionPolicy.swift.
+BLOCKED_CLICKS = {"send", "buy", "pay", "payment", "purchase", "checkout", "donate", "subscribe", "transfer", "withdraw", "trade", "sell", "bid",
+                  "allow", "authorize", "authorise", "grant", "approve"}
+ORDER_WORDS = {"place", "now", "confirm", "submit", "complete", "my", "your"}
+BLOCKED_FIELDS = {"password", "passcode", "passphrase", "pin", "cvv", "cvc", "ssn", "iban", "passport", "otp"}
+BLOCKED_FIELD_PAIRS = {("card", "number"), ("security", "code"), ("social", "security"), ("routing", "number"), ("account", "number"), ("verification", "code"),
+                       ("credit", "card"), ("debit", "card"), ("api", "key")}
+TERMINALS = {"terminal", "iterm", "iterm2", "ghostty", "warp", "kitty", "alacritty", "wezterm", "hyper", "tabby", "script editor"}
 PRIVATE_APPS = {"passwords", "keychain access", "1password", "bitwarden", "lastpass", "dashlane", "keepassxc", "system settings", "system preferences", "orion"}
 STOPWORDS = {"a", "an", "the", "to", "me", "my", "for", "of", "on", "at", "in", "and", "please", "can", "you",
              "could", "would", "i", "it", "that", "this", "some", "up", "app"}
@@ -84,6 +93,19 @@ def _never(tool: str, args: BaseModel) -> str | None:
             return "private app"
         if tool == "app_menu" and _words(args.item.split(" > ")[-1])[:1] == ["send"]:  # type: ignore[attr-defined]
             return "sending has its own tool"
+    elif tool.startswith("ui_"):
+        n = normalize(args.app).strip().lower().removesuffix(".app")  # type: ignore[attr-defined]
+        if n in PRIVATE_APPS or n.startswith("1password"):
+            return "private app"
+        if tool == "ui_click" and blocked_click(args.name):  # type: ignore[attr-defined]
+            return "a button for the owner"
+        if tool == "ui_type":
+            if blocked_field(args.name):  # type: ignore[attr-defined]
+                return "a private field"
+            if n in TERMINALS:
+                return "terminal"
+            if any(unicodedata.category(c) in ("Cc", "Zl", "Zp") for c in args.text):  # type: ignore[attr-defined]
+                return "control character"
     elif tool == "quit_app":
         n = normalize(args.name).strip().lower()  # type: ignore[attr-defined]
         n = n[:-4] if n.endswith(".app") else n
@@ -148,6 +170,24 @@ def named(spec: ToolSpec, args: BaseModel, owner_text: str) -> bool:
     return True
 
 
+def disguised(name: str) -> bool:
+    """Hidden characters, or Latin letters mixed with Greek or Cyrillic ones that look the same."""
+    return any(unicodedata.category(c) in ("Cf", "Cc") for c in name) or (
+        any(c.isascii() and c.isalpha() for c in name) and any(0x370 <= ord(c) <= 0x52F for c in name))
+
+
+def blocked_click(name: str) -> bool:
+    w = _words(name)
+    return (disguised(name) or bool(BLOCKED_CLICKS & set(w)) or ("check", "out") in zip(w, w[1:])
+            or ("order" in w and (w == ["order"] or bool(ORDER_WORDS & set(w))))
+            or bool(re.search(r"[$€£¥₹]\d|\d[$€£¥₹]", name)))  # a price on a button is a purchase
+
+
+def blocked_field(name: str) -> bool:
+    w = _words(name)
+    return disguised(name) or bool(BLOCKED_FIELDS & set(w)) or bool(BLOCKED_FIELD_PAIRS & set(zip(w, w[1:])))
+
+
 def _names_program(text: str) -> bool:
     """A word like setup.pkg or install.sh."""
     return any(PurePosixPath(w.strip("\"'“”‘’()[],;:!?.")).suffix.lower() in EXEC_SUFFIXES for w in text.split())
@@ -175,7 +215,7 @@ def decide(tool: str, raw_args: dict, owner_text: str, tainted: bool, now: datet
     if not side_effect:
         return Decision(Tier.AUTO, "ok", args)
     if spec.tier == Tier.CONFIRM:
-        return Decision(Tier.CONFIRM, "changes_app" if tool.startswith("app_") else "leaves_mac", args)  # a message or a call: always asks, whoever worded it
+        return Decision(Tier.CONFIRM, "changes_app" if tool.startswith(("app_", "ui_")) else "leaves_mac", args)  # a message or a call: always asks, whoever worded it
     if tainted:
         return Decision(Tier.CONFIRM, "tainted", args)
     if tool == "close_tab" and not args.site and "tab" not in _words(owner_text):  # type: ignore[attr-defined]

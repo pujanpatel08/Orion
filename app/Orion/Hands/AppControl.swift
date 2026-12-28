@@ -47,7 +47,7 @@ final class AppControl: ActionRunner {
             case "app_object":
                 return try await object(app: name, command: req.args["command"]?.string ?? "", kind: req.args["kind"]?.string ?? "", name: req.args["name"]?.string ?? "")
             default:
-                let app = try running(name), path = req.args["item"]?.string ?? ""
+                let app = try Self.running(name, windows: windows, workspace: workspace), path = req.args["item"]?.string ?? ""
                 guard !ActionPolicy.isBlockedMenu(path) else { throw ActionFailure(message: "not allowed") }
                 try await control.press(path, pid: app.pid)
                 return RunOutcome(result: .object(["done": .bool(true)]), undo: nil)
@@ -58,7 +58,7 @@ final class AppControl: ActionRunner {
         } catch let e as ActionFailure where e.message.hasPrefix("Orion isn't allowed to control") { throw ActionFailure(message: "automation is off for that app") }
     }
 
-    private func running(_ name: String) throws -> RunningAppInfo {
+    static func running(_ name: String, windows: any WindowSystem, workspace: any Workspace) throws -> RunningAppInfo {
         let apps = windows.running()
         let app: RunningAppInfo
         if name.isEmpty {
@@ -76,7 +76,7 @@ final class AppControl: ActionRunner {
     }
 
     /// The policy saw the name that was asked for. This is the app it turned out to be.
-    private func check(_ name: String, _ id: String?) throws {
+    private static func check(_ name: String, _ id: String?) throws {
         guard !ActionPolicy.isPrivateApp(name), !ActionPolicy.privateBundles.contains(where: { id?.lowercased().hasPrefix($0) == true }) else { throw ActionFailure(message: "not allowed") }
     }
 
@@ -84,7 +84,7 @@ final class AppControl: ActionRunner {
         let apps = workspace.installedApps()
         guard case .found(let i) = AppNameMatch.resolve(name, among: apps.map(\.name)) else { throw ActionFailure(message: "no such app") }
         guard let id = bundleID(apps[i].url), Self.isBundleID(id) else { throw ActionFailure(message: "failed") }
-        try check(apps[i].name, id)
+        try Self.check(apps[i].name, id)
         guard let d = await control.dictionary(apps[i].url) else { throw ActionFailure(message: "that app can't be asked that") }
         return (apps[i].name, id, d)
     }
@@ -99,7 +99,7 @@ final class AppControl: ActionRunner {
             do { found = try await browser.tabs(b).map(\.title) } catch is BrowserScriptError { throw ActionFailure(message: "the browser didn't answer") }
             (app, total) = (b.displayName, found.count)
         case "window", "menu item":
-            let a = try running(name)
+            let a = try Self.running(name, windows: windows, workspace: workspace)
             found = kind == "window" ? try await control.windows(pid: a.pid) : try await control.menus(pid: a.pid).filter { !ActionPolicy.isBlockedMenu($0) }
             (app, total) = (a.name, found.count)
         default:
