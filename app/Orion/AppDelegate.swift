@@ -111,10 +111,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #else
         eventStore = EventKitStore(); scripter = MediaScripter(); browser = BrowserScripter()
         #endif
+        let busy = { [weak store] in confirm.pending != nil || store?.activeRequestId != nil }
+        let repeating = Repeating(file: paths.dataDir.appending(path: "repeating.json"), isBusy: busy) { tell($0.line, $0.aloud) }
+        repeating.start()
         var runners: [any ActionRunner] = [
             MediaControl(scripter: scripter), RemindersActions(store: eventStore), CalendarActions(store: eventStore),
             AppActions(workspace: SystemWorkspace()), SpotlightFiles(search: SystemMetadataSearch()),
-            VolumeControl(audio: CoreAudioOutput()), timers, ClipboardActions(board: SystemPasteboard()),
+            VolumeControl(audio: CoreAudioOutput()), timers, repeating, ClipboardActions(board: SystemPasteboard()),
             BrowserTabs(scripter: browser),
         ]
         // In Debug these answer "unavailable" unless the real hands are asked for.
@@ -127,7 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         WebActions(web: WebFetcher(), workspace: SystemWorkspace(), location: SystemLocation())]
         }
         if fakeEvents == nil {
-            headsUp = HeadsUp(store: eventStore, isBusy: { [weak store] in confirm.pending != nil || store?.activeRequestId != nil }) { tell($0.line, $0.aloud) }
+            headsUp = HeadsUp(store: eventStore, isBusy: busy) { tell($0.line, $0.aloud) }
             headsUp?.start()
         }
         let executor = Executor(

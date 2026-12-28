@@ -149,7 +149,7 @@ _DEFAULT_LIST = {"to-do", "todo", "to do", "reminder", "reminders", "task", "tas
 
 
 def wants_repeat(text: str, now: datetime) -> bool:
-    """A repeating reminder or event in a rhythm Orion can't do ("every three hours")."""
+    """A repeating reminder or event in a rhythm Orion can't do ("every three days")."""
     t = _clean(text)
     return when(t, now) is None and repeats(t) and bool(_REMIND.fullmatch(t) or (_EVENT.fullmatch(t) and _CALENDAR.search(t)) or (_TO_LIST.fullmatch(t) and _LIST.search(t)))
 

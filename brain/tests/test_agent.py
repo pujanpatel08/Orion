@@ -515,6 +515,6 @@ async def test_the_owners_words_beat_the_models_date(make):
 async def test_a_rhythm_it_cannot_do_is_refused_not_set_once(make):
     fake = FakeOllama()
     svc, app, _ = make(fake)
-    await run(svc, "remind me every three hours to stretch")
+    await run(svc, "remind me every three days to stretch")
     assert app.of("action.run") == [] and fake.chat_bodies() == []
     assert app.text().startswith("I can repeat things daily")

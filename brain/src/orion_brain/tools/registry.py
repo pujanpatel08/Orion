@@ -51,7 +51,7 @@ class OpenUrl(_Args):
 
 class FindFiles(_Args):
     query: str = Field(default="", max_length=200)  # empty: by kind and age only ("PDFs from this week")
-    kind: Literal["any", "pdf", "image", "document", "folder", "app"] = "any"
+    kind: Literal["any", "pdf", "image", "document", "folder", "project", "app"] = "any"
     modified_within_days: int | None = Field(default=None, ge=1, le=3650)
 
 
@@ -135,6 +135,19 @@ class CancelTimer(_Args):
 
 class ListTimers(_Args):
     pass
+
+
+class RepeatReminder(_Args):
+    text: str = Field(min_length=1, max_length=120)
+    minutes: int = Field(ge=5, le=1440)
+
+
+class ListRepeating(_Args):
+    pass
+
+
+class StopRepeating(_Args):
+    id: str = Field(min_length=1, max_length=64)
 
 
 class ClipboardRead(_Args):
@@ -273,7 +286,7 @@ _SPECS = [
     _t("find_files", "Search for files by name, kind and age with Spotlight (top 10).", FindFiles, False,
        taints=True),
     _t("open_file", "Open a file under the home folder in its default app.", PathArg, True,
-       named=("path",), verbs=("open", "show", "launch", "pull", "load")),
+       named=("path",), verbs=("open", "show", "launch", "pull", "load", "go", "bring")),
     _t("reveal_file", "Show a file in Finder.", PathArg, True,
        named=("path",), verbs=("reveal", "show", "find", "open")),
     _t("set_volume", "Set the output volume (0-100), change it by a delta, or mute/unmute.", SetVolume, True,
@@ -286,6 +299,11 @@ _SPECS = [
     _t("list_timers", "List the running timers.", ListTimers, False),
     _t("cancel_timer", "Cancel a timer (the newest one if no id).", CancelTimer, True,
        verbs=("cancel", "stop", "clear", "kill", "delete")),
+    _t("repeat_reminder", "Say something every so many minutes.", RepeatReminder, True,
+       named=("text",), verbs=("remind", "reminder"), undoable=True),
+    _t("list_repeating", "List what repeats every so many minutes.", ListRepeating, False),
+    _t("stop_repeating", "Stop one of those.", StopRepeating, True,
+       verbs=("stop", "quit", "cancel", "delete", "remove", "turn", "clear")),
     _t("clipboard_read", "Read the clipboard as text.", ClipboardRead, False, taints=True),
     _t("clipboard_write", "Put text on the clipboard.", ClipboardWrite, True,
        verbs=("copy", "clipboard"), undoable=True),
@@ -325,7 +343,8 @@ _SPECS = [
 
 REGISTRY: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
 # Started only by a rule on the owner's own sentence. The model never sees these and can't call them.
-RULE_ONLY = frozenset({"find_contact", "send_message", "send_email", "start_call"})
+RULE_ONLY = frozenset({"find_contact", "send_message", "send_email", "start_call",
+                       "repeat_reminder", "list_repeating", "stop_repeating"})
 
 
 @functools.cache

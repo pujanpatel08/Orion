@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated struct UndoRecord: Codable, Equatable, Sendable {
-    enum Kind: String, Codable, Sendable { case deleteReminder, deleteEvent, restoreClipboard, restoreVolume, cancelTimer }
+    enum Kind: String, Codable, Sendable { case deleteReminder, deleteEvent, restoreClipboard, restoreVolume, cancelTimer, stopRepeating }
     let id: String
     let summary: String
     let kind: Kind

@@ -60,6 +60,8 @@ def summary(tool: str, a: BaseModel) -> str:
         case "close_tab": return f"Close the {g('site')} tab" if g("site") else "Close the tab in front"
         case "open_url": return f"Open {g('url')}"
         case "find_files":
+            if g("kind") == "project":
+                return "Look through your projects"
             return f"Search files for “{g('query')}”"
         case "open_file": return f"Open {g('path')}"
         case "reveal_file": return f"Show {g('path')} in Finder"
@@ -78,6 +80,9 @@ def summary(tool: str, a: BaseModel) -> str:
             return f"Start a {_dur(g('seconds'))} timer{lab}"
         case "list_timers": return "List timers"
         case "cancel_timer": return "Cancel the timer"
+        case "repeat_reminder": return f"Remind you every {_dur(g('minutes') * 60)}: {g('text')}"
+        case "list_repeating": return "List your repeating reminders"
+        case "stop_repeating": return "Stop a repeating reminder"
         case "clipboard_read": return "Read the clipboard"
         case "clipboard_write": return "Copy text to the clipboard"
         case "list_reminders": return "List reminders"

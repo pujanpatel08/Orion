@@ -49,6 +49,13 @@ nonisolated enum ActionPolicy {
         return (.confirm, "not_named")
     }
 
+    /// "Open my garden project" has to search first, and a search counts as outside text. Showing a folder in
+    /// Finder runs nothing, so one whose whole name the owner said needs no card after that search. Files still do.
+    static func isNamedFolder(tool: String, args: JSONValue, ownerText: String, fileInfo: (String) -> FileFacts) -> Bool {
+        guard tool == "open_file", let spec = specs[tool], let p = args["path"]?.string else { return false }
+        return fileInfo(normpath(expanduser(p))).kind == .folder && named(spec, args, ownerText)
+    }
+
     static func effective(brain: ActionRequest, app: ActionTier) -> ActionTier { max(brain.tier, app) }
 
     /// Tools whose non-empty results taint the session.
@@ -86,7 +93,7 @@ nonisolated enum ActionPolicy {
                          verbs: ["open", "go", "visit", "show", "pull", "launch", "load"]),
         "close_tab": Spec(sideEffect: true, taints: false, named: ["site"], verbs: ["close", "shut", "rid"]),
         "find_files": Spec(sideEffect: false, taints: true, named: [], verbs: []),
-        "open_file": Spec(sideEffect: true, taints: false, named: ["path"], verbs: ["open", "show", "launch", "pull", "load"]),
+        "open_file": Spec(sideEffect: true, taints: false, named: ["path"], verbs: ["open", "show", "launch", "pull", "load", "go", "bring"]),
         "reveal_file": Spec(sideEffect: true, taints: false, named: ["path"], verbs: ["reveal", "show", "find", "open"]),
         "set_volume": Spec(sideEffect: true, taints: false, named: [],
                            verbs: ["volume", "louder", "quieter", "mute", "unmute", "up", "down", "turn", "lower", "raise", "loud", "quiet"]),
@@ -95,6 +102,9 @@ nonisolated enum ActionPolicy {
         "set_timer": Spec(sideEffect: true, taints: false, named: [], verbs: ["timer", "countdown"]),
         "list_timers": Spec(sideEffect: false, taints: false, named: [], verbs: []),
         "cancel_timer": Spec(sideEffect: true, taints: false, named: [], verbs: ["cancel", "stop", "clear", "kill", "delete"]),
+        "repeat_reminder": Spec(sideEffect: true, taints: false, named: ["text"], verbs: ["remind", "reminder"]),
+        "list_repeating": Spec(sideEffect: false, taints: false, named: [], verbs: []),
+        "stop_repeating": Spec(sideEffect: true, taints: false, named: [], verbs: ["stop", "quit", "cancel", "delete", "remove", "turn", "clear"]),
         "clipboard_read": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "clipboard_write": Spec(sideEffect: true, taints: false, named: [], verbs: ["copy", "clipboard"]),
         "list_reminders": Spec(sideEffect: false, taints: true, named: [], verbs: []),
@@ -392,7 +402,7 @@ nonisolated enum Validator {
         "open_url": (["url": .str(1, 2000)], [:]),
         "close_tab": ([:], ["site": .str(0, 60), "browser": .oneOf(["chrome", "safari"])]),
         "find_files": ([:],
-                       ["query": .str(0, 200), "kind": .oneOf(["any", "pdf", "image", "document", "folder", "app"]), "modified_within_days": .int(1, 3650)]),
+                       ["query": .str(0, 200), "kind": .oneOf(["any", "pdf", "image", "document", "folder", "project", "app"]), "modified_within_days": .int(1, 3650)]),
         "open_file": (["path": .str(1, 1024)], [:]),
         "reveal_file": (["path": .str(1, 1024)], [:]),
         "set_volume": ([:], ["level": .int(0, 100), "mute": .bool, "delta": .int(-100, 100)]),
@@ -400,6 +410,9 @@ nonisolated enum Validator {
         "set_timer": (["seconds": .int(1, 86400)], ["label": .str(0, 60)]),
         "list_timers": ([:], [:]),
         "cancel_timer": ([:], ["id": .str(0, 64)]),
+        "repeat_reminder": (["text": .str(1, 120), "minutes": .int(5, 1440)], [:]),
+        "list_repeating": ([:], [:]),
+        "stop_repeating": (["id": .str(1, 64)], [:]),
         "clipboard_read": ([:], [:]),
         "clipboard_write": (["text": .str(0, 10000)], [:]),
         "list_reminders": ([:], ["list": .str(0, 100), "due_before": .date]),

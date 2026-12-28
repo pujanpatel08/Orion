@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
-from . import reports
+from . import interval, places, reports
 from .dates import fix
 from .followup import follow_up, paths, same_list
 from .gate import ModelGate
@@ -364,7 +364,7 @@ async def _try_fast(ctx: TurnCtx) -> bool:
     now = ctx.local.astimezone(ZoneInfo(ctx.tz))
     if await _try_follow_up(ctx):
         return True
-    if await _try_person(ctx) or await _try_brain_only(ctx, now):
+    if await _try_person(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
         return True
     if wants_repeat(ctx.text, now):
         await _finish_fast(ctx, [CANT_REPEAT])
@@ -426,6 +426,80 @@ async def _try_follow_up(ctx: TurnCtx) -> bool:
         reply = f"I don't open that kind of file: {name}."
     else:
         reply = f"I couldn't {'open' if opening else 'show'} {name}."
+    await _finish_fast(ctx, [reply])
+    return True
+
+
+async def _try_interval(ctx: TurnCtx) -> bool:
+    """"Remind me to drink water every two hours", "stop reminding me to drink water"."""
+    if (a := interval.ask(_clean(ctx.text))) is None:
+        return False
+    st = _State()
+
+    async def call(tool: str, args: dict) -> dict:
+        return await _run_call(ctx, st, ToolCall(tool, args), announce=False, exact=True)
+
+    if a.kind == "say":
+        reply = a.text
+    elif a.kind == "set":
+        out = await call("repeat_reminder", {"text": a.text, "minutes": a.minutes})
+        reply = f"I'll remind you {interval.said(a.minutes)}: {a.text}. Say \"stop reminding me\" when you're done." if out.get("ok") else "I couldn't set that reminder."
+    else:
+        out = await call("list_repeating", {})
+        items = (out.get("result") or {}).get("reminders") or []
+        if not out.get("ok"):
+            reply = "I couldn't check those."
+        elif not items:
+            reply = "Nothing's repeating by the hour or minute right now."
+        elif a.kind == "list":
+            reply = "I'm reminding you " + "; ".join(f"{interval.said(int(i['minutes']))}: {i['text']}" for i in items) + "."
+        elif not (hits := interval.pick(a.text, items)):
+            reply = f"I'm not repeating anything about {a.text}."
+        else:
+            done = [i["text"] for i in hits if (await call("stop_repeating", {"id": i["id"]})).get("ok")]
+            reply = f"Okay, no more reminders: {places.said_list(done)}." if done else "I couldn't stop it."
+    await _finish_fast(ctx, [reply])
+    return True
+
+
+async def _try_place(ctx: TurnCtx) -> bool:
+    """"Open my garden project": looks the folder up by the owner's words and opens it in Finder."""
+    if (a := places.ask(_clean(ctx.text))) is None:
+        return False
+    st, found = _State(), []
+
+    async def look(**args: str) -> list[str] | None:
+        out = await _run_call(ctx, st, ToolCall("find_files", args), announce=False, exact=True)
+        ctx.found.pop(ctx.sid, None)
+        return paths(out.get("untrusted_data")) if out.get("ok") else None
+
+    if not a.name:
+        all_ = await look(kind="project")
+        names = [PurePosixPath(p).name for p in all_ or []]
+        await _finish_fast(ctx, ["I couldn't look." if all_ is None else "I didn't find any projects in your usual code folders." if not names
+                                 else f"You have {len(names)} project{'' if len(names) == 1 else 's'}: {places.said_list(names)}."])
+        return True
+    if a.kind == "folder" and (std := places.STANDARD.get(a.name.lower())):
+        found = [std]
+    else:
+        # A project is also a folder, and people say either.
+        found = places.match(a.name, await look(kind="project") or []) if a.kind == "project" else []
+        found = found or places.match(a.name, await look(kind="folder", query=a.name) or [])
+        found = found or (places.match(a.name, await look(kind="project") or []) if a.kind == "folder" else [])
+    if not found:
+        reply = f"I couldn't find a {a.kind} called {a.name}."
+    elif len(found) > 1 and not a.where:
+        ctx.found[ctx.sid] = found[:5]
+        where = [f"{PurePosixPath(p).name} in {PurePosixPath(p).parent}" for p in found[:5]]
+        reply = f"I found {len(found)}: {places.said_list(where)}. Which one? You can say \"open the first one\"."
+    elif a.where:
+        ctx.found[ctx.sid] = found[:5]
+        reply = f"{PurePosixPath(found[0]).name} is in {PurePosixPath(found[0]).parent}."
+    else:
+        name = PurePosixPath(found[0]).name
+        out = await _run_call(ctx, st, ToolCall("open_file", {"path": found[0]}), announce=False, exact=True)
+        reply = (f"Opening {name}." if out.get("ok") else "Okay, I left it." if out.get("error") in ("declined", "cancelled", "no answer")
+                 else f"I couldn't open {name}.")
     await _finish_fast(ctx, [reply])
     return True
 

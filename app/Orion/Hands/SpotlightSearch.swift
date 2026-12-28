@@ -7,6 +7,8 @@ final class SpotlightFiles: ActionRunner {
 
     private let search: any MetadataSearch
     private let home: URL
+    static let folderPool = 400   // ranked, so the owner's own folder is not lost among a project's insides
+    static let projectLimit = 60
 
     init(search: any MetadataSearch, home: URL = FileManager.default.homeDirectoryForCurrentUser) {
         self.search = search
@@ -18,7 +20,17 @@ final class SpotlightFiles: ActionRunner {
         let kind = req.args["kind"]?.string ?? "any"
         var days: Int?
         if case .number(let n)? = req.args["modified_within_days"] { days = Int(n) }
-        let urls = await search.search(query: query, kind: kind, modifiedWithinDays: days, scope: home, limit: Self.limit)
+        if kind == "project" {
+            let all = await Task.detached { [home] in Folders.projects(home: home) }.value
+            let want = Folders.key(query)
+            let hits = all.filter { want.isEmpty || Folders.key($0.lastPathComponent).contains(want) }
+            return RunOutcome(result: .object(["files": .array(hits.prefix(Self.projectLimit).map { Self.describe($0) })]), undo: nil)
+        }
+        let folder = kind == "folder" && !query.isEmpty
+        // "flappy bird" also finds Flappy_Bird.
+        let text = folder ? query.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: "*") : query
+        var urls = await search.search(query: text, kind: kind, modifiedWithinDays: days, scope: home, limit: folder ? Self.folderPool : Self.limit)
+        if folder { urls = Folders.rank(urls, query: query, home: home) }
         let root = ActionPolicy.normpath(home.path)
         let items: [JSONValue] = urls.filter { $0.isFileURL && ActionPolicy.normpath($0.path).hasPrefix(root + "/") }
             .prefix(Self.limit).map { Self.describe($0) }

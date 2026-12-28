@@ -63,9 +63,12 @@ final class Executor {
             await finish(req, ok: false, error: "paused", event: "refused", tier: req.tier)
             return
         }
+        let owner = turn?.text ?? ""
+        let readOutside = taintedRequests.contains(req.requestId)
+            && !ActionPolicy.isNamedFolder(tool: req.tool, args: req.args, ownerText: owner, fileInfo: fileInfo)
         let (appTier, reason) = ActionPolicy.decide(
-            tool: req.tool, args: req.args, ownerText: turn?.text ?? "",
-            tainted: req.tainted || taintedRequests.contains(req.requestId), now: now(), fileInfo: fileInfo)
+            tool: req.tool, args: req.args, ownerText: owner,
+            tainted: req.tainted || readOutside, now: now(), fileInfo: fileInfo)
         let tier = ActionPolicy.effective(brain: req, app: appTier)
         if tier == .never {
             await finish(req, ok: false, error: "not allowed", event: "refused", tier: tier, reason: reason)
