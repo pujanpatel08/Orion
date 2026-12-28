@@ -155,6 +155,12 @@ class AppItems(_Args):
     app: str = Field(default="", max_length=60)  # empty: the app in front
 
 
+class AppRead(_Args):
+    app: str = Field(min_length=1, max_length=60)
+    kind: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=200)
+
+
 class AppObject(_Args):
     app: str = Field(min_length=1, max_length=60)
     command: Literal["show", "play", "duplicate", "delete"]
@@ -322,6 +328,7 @@ _SPECS = [
     _t("stop_repeating", "Stop one of those.", StopRepeating, True,
        verbs=("stop", "quit", "cancel", "delete", "remove", "turn", "clear")),
     _t("app_items", "List what an app holds: its notes, playlists, windows, tabs or menu commands.", AppItems, False, taints=True),
+    _t("app_read", "Read one thing in an app by name, such as a note.", AppRead, False, taints=True),
     _t("app_object", "Show, play, duplicate or delete one thing in an app by name.", AppObject, True, tier=Tier.CONFIRM),
     _t("app_menu", "Choose one command from an app's menus.", AppMenu, True, tier=Tier.CONFIRM),
     _t("clipboard_read", "Read the clipboard as text.", ClipboardRead, False, taints=True),
@@ -364,7 +371,7 @@ _SPECS = [
 REGISTRY: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
 # Started only by a rule on the owner's own sentence. The model never sees these and can't call them.
 RULE_ONLY = frozenset({"find_contact", "send_message", "send_email", "start_call",
-                       "repeat_reminder", "list_repeating", "stop_repeating", "app_items", "app_object", "app_menu"})
+                       "repeat_reminder", "list_repeating", "stop_repeating", "app_items", "app_read", "app_object", "app_menu"})
 
 
 @functools.cache

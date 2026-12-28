@@ -38,13 +38,30 @@ _MINE = re.compile(r"\b(?:do i have|have i got|my)\b", re.I)
 _BROWSER_FIRST = re.compile(r"in (?P<b>(?:google )?chrome|safari),? (?P<rest>(?:open|go to|pull up|close) .+)", re.I)
 _FILLER = re.compile(r"^(?:please )?(?:(?:open|make|create|start|add|go|do|use|turn on|turn off|toggle) )?(?:(?:a|an|the|my) )?", re.I)
 _NOT_NAMES = {"it", "this", "that", "a", "an", "new", "my", "the", "first", "last", "latest"}
+# Where a thing lives when no app is said.
+_HOME = {"note": "Notes", "reminder": "Reminders"}
+_ONE = r"(?P<kind>note|reminder|document|presentation|track|song|person|contact|shortcut|playlist)"
+_THE = r"(?:my |the |our )"
+_WHICH = rf"(?:{_THE}?{_NAME} {_ONE}|{_THE}?{_ONE.replace("kind", "kind2")} (?:called |named |titled |about |on |for ){_NAME.replace("name", "name2")})"
+_OPT_IN = rf"(?: (?:in|from) (?:the )?{_APP}(?: app)?)?"
+_MID_IN = _OPT_IN.replace("<app>", "<app2>")
+_ALOUD = [re.compile(p, re.I) for p in (
+    rf"(?:read me out|read me|read out|read|tell me)(?: what's (?:in|on))? {_WHICH}{_OPT_IN}(?: out loud| aloud| to me)?",
+    rf"what(?:'s| is|s) (?:in|on) {_WHICH}{_OPT_IN}",
+    rf"what (?:does|do) {_WHICH}{_MID_IN} say{_OPT_IN}",
+)]
+_ABOUT = [re.compile(p, re.I) for p in (
+    rf"(?:summari[sz]e|sum up|explain|translate|proofread|review|give me (?:a |the )?(?:summary|gist) of) {_WHICH}{_OPT_IN}(?: (?:to|into|for|as) .{{1,60}})?",
+    rf"what (?:does|do) {_WHICH}{_OPT_IN} say about .{{1,80}}",
+)]
+_TEXT = ("plaintext", "text", "text object", "body", "lyrics")
 
 
 @dataclass(frozen=True)
 class Ask:
     kind: str
     app: str = ""  # empty: the app in front, or the browser for tabs
-    act: str = ""  # empty: only look. Else show, play, duplicate, delete or menu
+    act: str = ""  # empty: only look. Else show, play, duplicate, delete, menu, read (say it) or about (answer from it)
     name: str = ""
     menu: str = ""
     loose: bool = False  # maybe not about an app at all: anything short of an exact menu command falls through
@@ -59,6 +76,13 @@ def maybe(text: str) -> Ask | None:
 
 def ask(text: str) -> Ask | None:
     """What `text` (already cleaned) asks for."""
+    text = text.replace("’", "'")
+    for act, patterns in (("read", _ALOUD), ("about", _ABOUT)):
+        for rx in patterns:
+            if (m := _read(rx, text)) and not set(m[1].lower().split()) <= _NOT_NAMES:
+                kind = _PLURAL[m[0].lower()]
+                if app := m[2] or _HOME.get(kind, ""):
+                    return Ask(kind, app, act, m[1])
     for rx in _READ:
         if m := rx.fullmatch(text):
             return Ask(_PLURAL[m.group("kind").lower()], m.groupdict().get("app") or "", sure=bool(_MINE.search(text)))
@@ -76,6 +100,35 @@ def turned(text: str) -> str | None:
     """"In Chrome, open youtube.com" the usual way round."""
     m = _BROWSER_FIRST.fullmatch(text)
     return f"{m.group('rest')} in {m.group('b')}" if m else None
+
+
+def _read(rx: re.Pattern[str], text: str) -> tuple[str, str, str] | None:
+    if (m := rx.fullmatch(text)) is None:
+        return None
+    g = m.groupdict()
+    return g.get("kind") or g.get("kind2") or "", g.get("name") or g.get("name2") or "", g.get("app") or g.get("app2") or ""
+
+
+def content(fields: dict) -> str:
+    """What was read: the text itself, and whatever short facts came with it."""
+    text = next((str(fields[f]) for f in _TEXT if str(fields.get(f) or "").strip()), "")
+    facts = [f"{k}: {v}" for k, v in fields.items() if k not in _TEXT and str(v).strip() and str(v) != "false"]
+    return "\n".join([*([text] if text else []), *facts])
+
+
+def aloud(name: str, fields: dict, limit: int = 900) -> str:
+    """The text as Orion says it. A note repeats its own title on the first line."""
+    text = content(fields).strip()
+    first, _, rest = text.partition("\n")
+    if first.strip().lower() == name.strip().lower():
+        text = rest.strip()
+    if not text:
+        return f"{name} is empty."
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    said = " ".join(ln if ln[-1] in ".!?:;," else ln + "." for ln in lines)
+    if len(said) > limit:
+        said = said[:limit].rsplit(" ", 1)[0] + "... That's the first part. Ask me to summarize it for the rest."
+    return f"{name}: {said}"
 
 
 def _last(path: str) -> str:
@@ -114,6 +167,7 @@ def why_not(error: str | None, a: Ask) -> str:
         case "not allowed": return f"I stay out of {app}." if a.act != "menu" or not a.name.lower().startswith("send") else "I don't press Send from a menu. Tell me who and what instead."
         case "that command is greyed out": return f"{a.name} is greyed out in {app} right now."
         case "more than one has that name": return f"More than one {a.kind} in {app} has that name, so I left them alone."
+        case "that one is locked": return f"That {a.kind} is locked, so I can't read it."
         case "that app isn't open": return f"{app} isn't open."
         case "that app can't be asked that": return f"{app} doesn't let other apps {'do that' if a.act else 'see that'}."
         case "automation is off for that app": return f"Orion isn't allowed to control {app}. Allow it in Privacy & Security → Automation."

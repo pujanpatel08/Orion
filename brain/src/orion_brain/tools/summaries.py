@@ -81,6 +81,7 @@ def summary(tool: str, a: BaseModel) -> str:
         case "list_timers": return "List timers"
         case "cancel_timer": return "Cancel the timer"
         case "app_items": return f"Look at the {g('kind')}s in {g('app') or 'the app in front'}"
+        case "app_read": return f"Read the {g('kind')} \"{g('name')}\" in {g('app')}"
         case "app_object": return f"{g('command').capitalize()} the {g('kind')} \"{g('name')}\" in {g('app')}"
         case "app_menu": return f"In {g('app')}, choose {g('item')}"
         case "repeat_reminder": return f"Remind you every {_dur(g('minutes') * 60)}: {g('text')}"

@@ -116,6 +116,7 @@ nonisolated enum ActionPolicy {
         "list_repeating": Spec(sideEffect: false, taints: false, named: [], verbs: []),
         "stop_repeating": Spec(sideEffect: true, taints: false, named: [], verbs: ["stop", "quit", "cancel", "delete", "remove", "turn", "clear"]),
         "app_items": Spec(sideEffect: false, taints: true, named: [], verbs: []),
+        "app_read": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "app_object": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
         "app_menu": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
         "clipboard_read": Spec(sideEffect: false, taints: true, named: [], verbs: []),
@@ -187,7 +188,7 @@ nonisolated enum ActionPolicy {
             var n = normalize(args["name"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if n.hasSuffix(".app") { n = String(n.dropLast(4)) }
             if protectedApps.contains(n) { return "protected app" }
-        case "app_items", "app_object", "app_menu":
+        case "app_items", "app_read", "app_object", "app_menu":
             if isPrivateApp(args["app"]?.string ?? "") { return "private app" }
             if tool == "app_menu", isBlockedMenu(args["item"]?.string ?? "") { return "sending has its own tool" }
         default: break
@@ -446,6 +447,7 @@ nonisolated enum Validator {
         "repeat_reminder": (["text": .str(1, 120), "minutes": .int(5, 1440)], [:]),
         "list_repeating": ([:], [:]),
         "app_items": (["kind": .str(1, 40)], ["app": .str(0, 60)]),
+        "app_read": (["app": .str(1, 60), "kind": .str(1, 40), "name": .str(1, 200)], [:]),
         "app_object": (["app": .str(1, 60), "command": .oneOf(["show", "play", "duplicate", "delete"]), "kind": .str(1, 40), "name": .str(1, 200)], [:]),
         "app_menu": (["app": .str(1, 60), "item": .str(1, 300)], [:]),
         "stop_repeating": (["id": .str(1, 64)], [:]),

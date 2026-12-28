@@ -59,6 +59,19 @@ import Foundation
         if #available(macOS 27.3, *) { #expect(o[kAXTrustedCheckOptionTargetBundleIdentifier as String] as? String == "com.apple.calculator" && o.count == 2) }
     }
 
+    @Test func readsOnlyHarmlessFieldsAndLeavesLockedNotesAlone() async throws {
+        let mail = "<dictionary><class name='application'><element type='account'/></class><class name='account' inherits='entry'><property name='password'/><property name='full name'/></class><class name='entry'><property name='note'/></class></dictionary>"
+        #expect(ScriptingDictionary.parse(Data(mail.utf8))?.fields["account"] == ["note"])
+        control.dict = .init(kinds: ["note": "notes", "folder": "folders"], commands: [], fields: ["note": ["plaintext", "password protected"], "folder": []])
+        control.answer = "plaintext\u{1F}Milk\nEggs\u{1E}"
+        let out = try await run("app_read", ["app": "Notes", "kind": "note", "name": "Groceries"])
+        #expect(out["fields"] == .object(["plaintext": .string("Milk\nEggs")]) && out["name"] == .string("Groceries"))
+        #expect(control.scripts[0].1 == ["Groceries"] && !control.scripts[0].0.contains("Groceries") && control.scripts[0].0.contains("then return \"locked\""))
+        control.answer = "locked"
+        await #expect(throws: ActionFailure(message: "that one is locked")) { _ = try await run("app_read", ["app": "Notes", "kind": "note", "name": "Diary"]) }
+        await #expect(throws: ActionFailure(message: "that app can't be asked that")) { _ = try await run("app_read", ["app": "Notes", "kind": "folder", "name": "Work"]) }
+    }
+
     @Test func twoWithTheSameNameAreLeftAlone() async throws {
         #expect(AppControl.object("delete", "note", in: "x", activate: false).contains("if n is not 1 then return \"many\""))
         control.answer = "many"
@@ -80,11 +93,15 @@ import Foundation
         for (app, id, kind, verb) in [("Music", "com.apple.Music", "playlist", "play"), ("Notes", "com.apple.Notes", "note", "show"), ("Reminders", "com.apple.reminders", "list", "show")] {
             let d = try #require(ScriptingDictionary.load(URL(filePath: "/System/Applications/\(app).app")))
             #expect(d.kind(kind + "s") == kind && d.commands.contains(verb), "\(app)")
-            for source in [AppControl.names(of: kind, in: id), AppControl.object(verb, kind, in: id, activate: true)] {
+            for source in [AppControl.read(kind, d.fields[kind] ?? [], in: id), AppControl.names(of: kind, in: id), AppControl.object(verb, kind, in: id, activate: true)] {
                 var err: NSDictionary?
                 #expect(NSAppleScript(source: source)?.compileAndReturnError(&err) == true, "\(app) \(err ?? [:])")
             }
         }
+        let edit = try #require(ScriptingDictionary.load(URL(filePath: "/System/Applications/TextEdit.app")))
+        #expect(edit.fields["document"] == ["text"])
+        let mail = try #require(ScriptingDictionary.load(URL(filePath: "/System/Applications/Mail.app")))
+        #expect(!mail.fields.values.joined().contains("password"))
         #expect(ScriptingDictionary.parse(Data("<dictionary><class name='application'><element type='x\" then'/></class></dictionary>".utf8))?.kinds.isEmpty == true)
     }
 }

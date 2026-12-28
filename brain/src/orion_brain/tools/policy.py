@@ -78,7 +78,7 @@ def _never(tool: str, args: BaseModel) -> str | None:
             parts = PurePosixPath(_norm_path(path)).parts
             if any(PurePosixPath(x).suffix.lower() in EXEC_SUFFIXES for x in parts):
                 return "executable file"
-    elif tool in ("app_items", "app_object", "app_menu"):
+    elif tool in ("app_items", "app_read", "app_object", "app_menu"):
         n = args.app.strip().lower().removesuffix(".app")  # type: ignore[attr-defined]
         if n in PRIVATE_APPS or n.startswith("1password"):
             return "private app"

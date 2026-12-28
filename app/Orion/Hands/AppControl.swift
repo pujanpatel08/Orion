@@ -13,11 +13,12 @@ protocol AppControlling: AnyObject {
 
 nonisolated enum AppControlError: Error, Equatable, Sendable { case noSuchItem, disabled, failed }
 
-/// app_items (list what an app holds, its windows, tabs or menu commands), app_object (show, play, duplicate or
+/// app_items (list what an app holds, its windows, tabs or menu commands), app_read (the text of one thing), app_object (show, play, duplicate or
 /// delete one thing by name) and app_menu (choose one menu command). The last two always show a card.
 final class AppControl: ActionRunner {
-    let tools: Set<String> = ["app_items", "app_object", "app_menu"]
-    nonisolated static let limit = 200
+    let tools: Set<String> = ["app_items", "app_read", "app_object", "app_menu"]
+    nonisolated static let limit = 1000
+    nonisolated static let textLimit = 6000
     nonisolated static let menuLimit = 1500
     static let verbs = ["show": ["show", "reveal", "open"], "play": ["play"], "duplicate": ["duplicate"], "delete": ["delete"]]
     static let needsAccessibility = "Orion needs permission to use other apps' menus and windows. Allow it in \(AppAccess.place)."
@@ -42,6 +43,7 @@ final class AppControl: ActionRunner {
         do {
             switch req.tool {
             case "app_items": return try await items(app: name, kind: req.args["kind"]?.string ?? "")
+            case "app_read": return try await read(app: name, kind: req.args["kind"]?.string ?? "", name: req.args["name"]?.string ?? "")
             case "app_object":
                 return try await object(app: name, command: req.args["command"]?.string ?? "", kind: req.args["kind"]?.string ?? "", name: req.args["name"]?.string ?? "")
             default:
@@ -112,6 +114,27 @@ final class AppControl: ActionRunner {
                                            "names": .array(found.prefix(most).map { .string(String($0.prefix(200))) })]), undo: nil)
     }
 
+    private func read(app name: String, kind: String, name item: String) async throws -> RunOutcome {
+        let a = try await installed(name)
+        let fields = a.dictionary.kind(kind).flatMap { a.dictionary.fields[$0] } ?? []
+        guard let k = a.dictionary.kind(kind), fields.contains(where: { $0 != ScriptingDictionary.lock }) else { throw ActionFailure(message: "that app can't be asked that") }
+        let out = try await control.script(Self.read(k, fields, in: a.id), app: a.name, parameters: [item])
+        switch out {
+        case "none": throw ActionFailure(message: "no such item")
+        case "many": throw ActionFailure(message: "more than one has that name")
+        case "locked": throw ActionFailure(message: "that one is locked")
+        default: break
+        }
+        var left = Self.textLimit, found: [String: JSONValue] = [:]
+        for part in out.components(separatedBy: "\u{1E}") {
+            let bits = part.components(separatedBy: "\u{1F}")
+            guard bits.count == 2, left > 0 else { continue }
+            let text = String(bits[1].trimmingCharacters(in: .whitespacesAndNewlines).prefix(left))
+            if !text.isEmpty { found[bits[0]] = .string(text); left -= text.count }
+        }
+        return RunOutcome(result: .object(["app": .string(a.name), "name": .string(item), "fields": .object(found)]), undo: nil)
+    }
+
     private func object(app name: String, command: String, kind: String, name item: String) async throws -> RunOutcome {
         let a = try await installed(name)
         guard let k = a.dictionary.kind(kind), let verb = Self.verbs[command]?.first(where: a.dictionary.commands.contains) else {
@@ -149,6 +172,35 @@ final class AppControl: ActionRunner {
             return out
         end orionrun
         """
+    }
+
+    /// Reads the listed fields of the one thing with that name. The name goes in as a parameter.
+    nonisolated static func read(_ kind: String, _ fields: [String], in id: String) -> String {
+        let locked = fields.contains(ScriptingDictionary.lock) ? "if \(ScriptingDictionary.lock) of orionItem then return \"locked\"" : ""
+        let reads = fields.filter { $0 != ScriptingDictionary.lock }.map { f in
+            """
+                    try
+                        set orionValue to \(f == "text object" ? "content of text object" : f) of orionItem
+                        if orionValue is not missing value then set orionOut to orionOut & "\(f)" & orionUnit & (orionValue as text) & orionRecord
+                    end try
+            """
+        }.joined(separator: "\n")
+        return """
+            on orionrun(wanted)
+                set orionUnit to character id 31
+                set orionRecord to character id 30
+                set orionOut to ""
+                tell application id "\(id)"
+                    set orionCount to count of (every \(kind) whose name is wanted)
+                    if orionCount is 0 then return "none"
+                    if orionCount is not 1 then return "many"
+                    set orionItem to first \(kind) whose name is wanted
+                    \(locked)
+            \(reads)
+                end tell
+                return orionOut
+            end orionrun
+            """
     }
 
     /// The name goes in as a parameter, never into the source.
