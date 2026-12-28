@@ -104,7 +104,7 @@ final class SystemScreenControl: ScreenControlling {
 
     nonisolated private static func one(_ pid: Int32, kind: String, name: String, window: String) throws -> AXUIElement {
         guard let seen = scan(pid) else { throw AppControlError.noSuchItem }
-        return seen.found[try ScreenControl.only(seen.found.map(\.item), kind: kind, name: name, shown: window, now: seen.window)].element
+        return seen.found[try ScreenControl.only(seen.found.map(\.item), kind: kind, name: name, shown: window, title: seen.window)].element
     }
 
     nonisolated private static let windowButtons: Set<String> = [kAXCloseButtonSubrole, kAXMinimizeButtonSubrole, kAXZoomButtonSubrole, kAXFullScreenButtonSubrole]
@@ -129,25 +129,28 @@ final class SystemScreenControl: ScreenControlling {
         let web = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
         guard let window = front(app) else { return nil }
         let title = string(window, kAXTitleAttribute)
-        var best: (window: String, found: [Found]) = (ScreenControl.label(title: title, site: ""), [])
+        var best: (window: String, found: [Found]) = (title, [])
         repeat {
             let focus = element(app, kAXFocusedUIElementAttribute)
-            var queue = [window], i = 0, found: [Found] = [], site = ""
+            var queue = [(window, "")], i = 0, found: [Found] = [], page = false
             while i < queue.count, i < 6000, found.count < ScreenControl.limit * 2, Date() < end {
-                let e = queue[i]
+                var (e, site) = queue[i]
                 i += 1
                 let role = string(e, kAXRoleAttribute)
-                if role == "AXWebArea", site.isEmpty, let url = value(e, "AXURL") as? URL { site = url.host() ?? "" }
+                // A frame inside a page has its own website, and what is in it belongs to that one.
+                if role == "AXWebArea" { (site, page) = ((value(e, "AXURL") as? URL)?.host().flatMap { $0.isEmpty ? nil : $0 } ?? "unknown site", true) }
                 if let k = kind(role, string(e, kAXSubroleAttribute)) {
                     let labels = Self.labels(e, field: k == "field")
                     let name = labels.first ?? (k == "field" ? "text" : "")
                     found.append(Found(element: e, item: ScreenItem(kind: k, name: name, focused: focus.map { CFEqual($0, e) } ?? false,
-                                                                    enabled: value(e, kAXEnabledAttribute) as? Bool != false, also: Array(labels.dropFirst()))))
+                                                                    enabled: value(e, kAXEnabledAttribute) as? Bool != false, also: Array(labels.dropFirst()), site: site)))
                     if k != "link", k != "tab" { continue }
                 }
-                queue += children(e)
+                queue += children(e).map { ($0, site) }
             }
-            best = (ScreenControl.label(title: title, site: site), found)
+            // The page writes the window's title, so the browser's own buttons say that they are not in it.
+            if page { found = found.map { f in f.item.site.isEmpty ? Found(element: f.element, item: f.item.outside) : f } }
+            best = (title, found)
             if found.count > 5 || !web { break }
             Thread.sleep(forTimeInterval: 0.3)  // a page only just asked for its tree needs a moment
         } while Date() < end

@@ -3,9 +3,9 @@ import Testing
 @testable import Orion
 
 @MainActor private final class FakeScreen: ScreenControlling {
-    var items = [ScreenItem(kind: "button", name: "Save"), ScreenItem(kind: "button", name: ""), ScreenItem(kind: "field", name: "Search", focused: true), ScreenItem(kind: "field", name: "Password")]
+    var items = [ScreenItem(kind: "button", name: "Save", site: "example.com"), ScreenItem(kind: "button", name: ""), ScreenItem(kind: "field", name: "Search", focused: true), ScreenItem(kind: "field", name: "Password")]
     var did: [String] = []
-    func look(pid: Int32) async throws -> (window: String, items: [ScreenItem])? { ("Trip (example.com)", items) }
+    func look(pid: Int32) async throws -> (window: String, items: [ScreenItem])? { ("Trip", items) }
     func press(kind: String, name: String, window: String, pid: Int32) async throws { did.append("press \(name)") }
     func type(_ text: String, field: String, window: String, pid: Int32) async throws { did.append("type \(text) in \(field)") }
     func scroll(_ to: ScrollTo, pid: Int32) async throws { did.append("scroll \(to.rawValue)") }
@@ -21,9 +21,9 @@ import Testing
 
     @Test func listsNamedThingsAndNoPrivateFields() async throws {
         let b = try await run("ui_items", ["kind": "button"])
-        #expect(b["items"] == .array([.object(["kind": .string("button"), "name": .string("Save"), "focused": .bool(false)])]) && b["window"] == .string("Trip (example.com)"))
+        #expect(b["items"] == .array([.object(["kind": .string("button"), "name": .string("Save"), "focused": .bool(false), "window": .string("Trip (example.com)")])]))
         let f = try await run("ui_items", ["app": "Music", "kind": "field"])
-        #expect(f["items"] == .array([.object(["kind": .string("field"), "name": .string("Search"), "focused": .bool(true)])]))
+        #expect(f["items"] == .array([.object(["kind": .string("field"), "name": .string("Search"), "focused": .bool(true), "window": .string("Trip")])]))
     }
 
     @Test func refusesHereToo() async throws {
@@ -47,8 +47,8 @@ import Testing
     }
 
     @Test func onlyTheOneTheCardShowed() throws {
-        func only(_ items: [ScreenItem], _ kind: String = "button", _ name: String = "Save", now: String = "Inbox (4)") throws -> Int {
-            try ScreenControl.only(items, kind: kind, name: name, shown: "Inbox (3)", now: now)
+        func only(_ items: [ScreenItem], _ kind: String = "button", _ name: String = "Save", shown: String = "Inbox (3)", now: String = "Inbox (4)") throws -> Int {
+            try ScreenControl.only(items, kind: kind, name: name, shown: shown, title: now)
         }
         let save = ScreenItem(kind: "button", name: "Save")
         #expect(try only([ScreenItem(kind: "link", name: "Save"), save]) == 1)
@@ -57,6 +57,11 @@ import Testing
         #expect(throws: ActionFailure(message: "more than one has that name")) { try only([save, save]) }
         #expect(throws: AppControlError.disabled) { try only([ScreenItem(kind: "button", name: "Save", enabled: false)]) }
         #expect(throws: ActionFailure(message: "not allowed")) { try only([ScreenItem(kind: "button", name: "Save", also: ["Buy now"])]) }
+        // The same button in a page and in a frame from another website: only the one whose website was on the card.
+        let page = ScreenItem(kind: "button", name: "Save", site: "good.example"), frame = ScreenItem(kind: "button", name: "Save", site: "evil.example")
+        #expect(try only([page, frame], shown: "Inbox (3) (evil.example)") == 1)
+        #expect(throws: AppControlError.noSuchItem) { try only([frame], shown: "Inbox (3) (good.example)") }
+        #expect(throws: AppControlError.noSuchItem) { try only([frame], shown: "Inbox (3)") }
         let a = ScreenItem(kind: "field", name: "text"), b = ScreenItem(kind: "field", name: "text", focused: true)
         #expect(try only([a, b], "field", "text") == 1)
     }

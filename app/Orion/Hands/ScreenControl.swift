@@ -7,12 +7,15 @@ nonisolated struct ScreenItem: Equatable, Sendable {
     var focused = false
     var enabled = true
     var also: [String] = []
+    /// The website of the page or frame it sits in. Empty when the window shows no page.
+    var site = ""
+    var outside: ScreenItem { var i = self; i.site = "outside the page"; return i }
 }
 
 nonisolated enum ScrollTo: String, Sendable { case up, down, top, bottom }
 
 protocol ScreenControlling: AnyObject {
-    /// The window in front in that app, with its website when it shows one. Nil when there is none.
+    /// The title of the window in front in that app, and what is in it. Nil when there is none.
     func look(pid: Int32) async throws -> (window: String, items: [ScreenItem])?
     func press(kind: String, name: String, window: String, pid: Int32) async throws
     func type(_ text: String, field: String, window: String, pid: Int32) async throws
@@ -44,8 +47,9 @@ final class ScreenControl: ActionRunner {
                 guard let seen = try await screen.look(pid: app.pid) else { throw ActionFailure(message: "no window to read") }
                 let fields = req.args["kind"]?.string == "field"
                 let items = seen.items.filter { ($0.kind == "field") == fields && !$0.name.isEmpty && $0.name.count <= Self.longest && !(fields && ActionPolicy.isBlockedField($0.name)) }
-                return RunOutcome(result: .object(["app": .string(app.name), "window": .string(seen.window), "items": .array(items.prefix(Self.limit).map {
-                    .object(["kind": .string($0.kind), "name": .string($0.name), "focused": .bool($0.focused)])
+                return RunOutcome(result: .object(["app": .string(app.name), "items": .array(items.prefix(Self.limit).map {
+                    .object(["kind": .string($0.kind), "name": .string($0.name), "focused": .bool($0.focused),
+                             "window": .string(Self.label(title: seen.window, site: $0.site))])
                 })]), undo: nil)
             case "ui_click":
                 guard !ActionPolicy.isBlockedClick(name) else { throw ActionFailure(message: "not allowed") }
@@ -66,9 +70,8 @@ final class ScreenControl: ActionRunner {
     }
 
     /// The one item the card showed, in the window the card showed. Two alike would leave it to chance, unless the owner's cursor is in one.
-    nonisolated static func only(_ items: [ScreenItem], kind: String, name: String, shown: String, now: String) throws -> Int {
-        guard sameWindow(shown, now) else { throw AppControlError.noSuchItem }
-        var hits = items.indices.filter { items[$0].kind == kind && items[$0].name == name }
+    nonisolated static func only(_ items: [ScreenItem], kind: String, name: String, shown: String, title: String) throws -> Int {
+        var hits = items.indices.filter { items[$0].kind == kind && items[$0].name == name && sameWindow(shown, label(title: title, site: items[$0].site)) }
         if hits.count > 1, kind == "field" { hits = hits.filter { items[$0].focused } }
         guard !hits.isEmpty else { throw AppControlError.noSuchItem }
         guard hits.count == 1 else { throw ActionFailure(message: "more than one has that name") }

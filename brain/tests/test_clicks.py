@@ -30,7 +30,7 @@ def test_what_is_left_alone(text):
 
 
 def items(*names, app="Preview", kind="button", focused=()):
-    return {"ok": True, "result": {"app": app, "window": "Trip", "items": [{"kind": kind, "name": n, "focused": n in focused} for n in names]}}
+    return {"ok": True, "result": {"app": app, "items": [{"kind": kind, "name": n, "focused": n in focused, "window": "Trip"} for n in names]}}
 
 
 async def go(make, text, *results):

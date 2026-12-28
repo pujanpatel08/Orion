@@ -535,7 +535,7 @@ async def _press(ctx: TurnCtx, st: _State, a: clicks.Press, *, menus: bool = Fal
         reply = (f"I found {len(names)}: {places.said_list(names, 5)}. Say the whole name of the one you mean." if len(names) > 1
                  else f"There's more than one {names[0]} in that window, so I left them alone.")
     else:
-        one = {"app": where, "window": str(seen.get("window") or ""), "name": hits[0]["name"]}
+        one = {"app": where, "window": str(hits[0].get("window") or ""), "name": hits[0]["name"]}
         call = ToolCall("ui_type", {**one, "text": text}) if kind == "field" else ToolCall("ui_click", {**one, "kind": hits[0]["kind"]})
         done = await _run_call(ctx, st, call, announce=False, exact=True)
         err = _plain(done)
