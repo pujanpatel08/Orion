@@ -140,6 +140,10 @@ class ListTimers(_Args):
 class RepeatReminder(_Args):
     text: str = Field(min_length=1, max_length=120)
     minutes: int = Field(ge=5, le=1440)
+    start: int | None = Field(default=None, ge=0, le=1439)
+    end: int | None = Field(default=None, ge=0, le=1439)
+    weekdays: bool | None = None
+    for_minutes: int | None = Field(default=None, ge=5, le=1440)
 
 
 class ListRepeating(_Args):
@@ -220,6 +224,18 @@ class SendEmail(_Args):
     to: str = Field(min_length=1, max_length=120)
     handle: str = Field(min_length=3, max_length=120)
     subject: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=4000)
+
+
+class FindMail(_Args):
+    name: str = Field(max_length=120)
+
+
+class ReplyEmail(_Args):
+    to: str = Field(min_length=1, max_length=120)
+    handle: str = Field(min_length=3, max_length=120)
+    id: str = Field(min_length=1, max_length=20)
+    subject: str = Field(max_length=200)
     text: str = Field(min_length=1, max_length=4000)
 
 
@@ -362,6 +378,8 @@ _SPECS = [
     _t("find_contact", "Look a person up in Contacts.", FindContact, False, taints=True),
     _t("send_message", "Send a text with Messages.", SendMessage, True, tier=Tier.CONFIRM),
     _t("send_email", "Send an email with Mail.", SendEmail, True, tier=Tier.CONFIRM),
+    _t("find_mail", "Find the newest emails from someone.", FindMail, False, taints=True),
+    _t("reply_email", "Reply to an email with Mail.", ReplyEmail, True, tier=Tier.CONFIRM),
     _t("list_mail", "Who the unread emails in Mail are from and their subjects.", ListMail, False, taints=True),
     _t("start_call", "Call someone.", StartCall, True, tier=Tier.CONFIRM),
     _t("undo_last", "Undo the newest undoable action of this session.", UndoLast, True,
@@ -370,7 +388,7 @@ _SPECS = [
 
 REGISTRY: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
 # Started only by a rule on the owner's own sentence. The model never sees these and can't call them.
-RULE_ONLY = frozenset({"find_contact", "send_message", "send_email", "start_call",
+RULE_ONLY = frozenset({"find_contact", "send_message", "send_email", "start_call", "find_mail", "reply_email",
                        "repeat_reminder", "list_repeating", "stop_repeating", "app_items", "app_read", "app_object", "app_menu"})
 
 

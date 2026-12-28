@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
-from . import apps, interval, places, reports
+from . import apps, interval, mail, places, reports
 from .dates import fix
 from .followup import follow_up, paths, same_list
 from .gate import ModelGate
@@ -154,7 +154,7 @@ PERMISSION_HINTS = {
 }
 FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "paused", "unavailable",
                 "no such shortcut", "no such place", "no internet", "no window to move", "no window to read", "not that contact", "this screen's brightness can't be changed",
-                "failed", "nothing to undo", "no such app", "no such file", "no such timer", "no such item", "more than one has that name", "that one is locked", "that command is greyed out", "automation is off for that app", "that app isn't open", "that app can't be asked that", "no such tab", "no browser is open", "the browser didn't answer", "too many timers",
+                "failed", "nothing to undo", "no such app", "no such file", "no such timer", "no such item", "more than one has that name", "that one is locked", "that reply would go somewhere else", "that email is gone", "that command is greyed out", "automation is off for that app", "that app isn't open", "that app can't be asked that", "no such tab", "no browser is open", "the browser didn't answer", "too many timers",
                 "Spotify isn't available", "Music isn't available", "the player didn't answer",
                 "clipboard is private", "range is at most 31 days", *PERMISSION_HINTS}
 
@@ -302,7 +302,7 @@ _NOT_A_FACT = re.compile(r"^(?:to|when|how|the time|what|where|who|if|it|this|th
 _CANT = (
     (re.compile(r"(?:text|message) (?!me\b|box|file|field|size)\w+.*|send (?:.+ )?(?:a |an )?(?:text|message|imessage)\b.*", re.I | re.S), "Tell me who and what, like: text Mom I'm on my way."),
     (re.compile(r"e-?mail (?!me\b|address)\w+.*|send (?:.+ )?(?:a |an |the )?e-?mail\b.*", re.I | re.S), "Tell me who and what, like: email Alex saying the report is ready."),
-    (re.compile(r"(?:reply|respond) to .*e-?mail.*", re.I | re.S), "Open that email and say: draft a reply to this email. I can write it, but not send it as a reply yet."),
+    (re.compile(r"(?:reply|respond) to .*e-?mail.*", re.I | re.S), "Tell me whose email and what to say, like: reply to Dana's email saying 4 works. Or open it and say: draft a reply to this email."),
     (re.compile(r"(?:order|buy)(?: me)? .+", re.I), "I can't order things yet."),
 )
 _HELP = re.compile(r"(?:what can you do|what (?:all )?can you help(?: me)? with|help|what are you able to do)", re.I)
@@ -366,7 +366,7 @@ async def _try_fast(ctx: TurnCtx) -> bool:
     now = ctx.local.astimezone(ZoneInfo(ctx.tz))
     if await _try_follow_up(ctx):
         return True
-    if await _try_person(ctx) or await _try_app(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
+    if await _try_mail(ctx) or await _try_person(ctx) or await _try_app(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
         return True
     if wants_repeat(ctx.text, now):
         await _finish_fast(ctx, [CANT_REPEAT])
@@ -403,7 +403,9 @@ async def _try_fast(ctx: TurnCtx) -> bool:
                 out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False, owner=owner, exact=exact)
         ok = bool(out.get("ok"))
         hint = out.get("error") if out.get("error") in PERMISSION_HINTS else None
-        reply = hint or _fast_reply(fast, ok, out.get("result", out.get("untrusted_data")), owner, now)
+        gone = "no such app" in (out.get("error"), (out.get("untrusted_data") or {}).get("error"))
+        closed = f"{fast.args['name']} isn't open." if fast.tool == "quit_app" and gone else None
+        reply = hint or closed or _fast_reply(fast, ok, out.get("result", out.get("untrusted_data")), owner, now)
         if not ok or fast.after is None:
             break
         if not (fast.tool == "open_app" and fast.after.tool == "open_url"):
@@ -487,7 +489,7 @@ async def _try_app(ctx: TurnCtx, *, loose: bool = False) -> bool:
 
 async def _try_interval(ctx: TurnCtx) -> bool:
     """"Remind me to drink water every two hours", "stop reminding me to drink water"."""
-    if (a := interval.ask(_clean(ctx.text))) is None:
+    if (a := interval.ask(_clean(ctx.text), ctx.local.astimezone(ZoneInfo(ctx.tz)))) is None:
         return False
     st = _State()
 
@@ -497,8 +499,12 @@ async def _try_interval(ctx: TurnCtx) -> bool:
     if a.kind == "say":
         reply = a.text
     elif a.kind == "set":
-        out = await call("repeat_reminder", {"text": a.text, "minutes": a.minutes})
-        reply = f"I'll remind you {interval.said(a.minutes)}: {a.text}. Say \"stop reminding me\" when you're done." if out.get("ok") else "I couldn't set that reminder."
+        out = await call("repeat_reminder", {"text": a.text, "minutes": a.minutes, "start": a.start, "end": a.end, "weekdays": a.weekdays, "for_minutes": a.for_minutes})
+        ends = ""
+        if a.for_minutes is not None:
+            here = ctx.local.astimezone(ZoneInfo(ctx.tz)) + timedelta(minutes=a.for_minutes)
+            ends = f" until {interval.clock(here.hour * 60 + here.minute)}"
+        reply = f"I'll remind you {interval.said(a.minutes)}{interval.when(a.start, a.end, a.weekdays)}{ends}: {a.text}." + ("" if ends else " Say \"stop reminding me\" when you're done.") if out.get("ok") else "I couldn't set that reminder."
     else:
         out = await call("list_repeating", {})
         items = (out.get("result") or {}).get("reminders") or []
@@ -507,7 +513,7 @@ async def _try_interval(ctx: TurnCtx) -> bool:
         elif not items:
             reply = "Nothing's repeating by the hour or minute right now."
         elif a.kind == "list":
-            reply = "I'm reminding you " + "; ".join(f"{interval.said(int(i['minutes']))}: {i['text']}" for i in items) + "."
+            reply = "I'm reminding you " + "; ".join(f"{interval.said(int(i['minutes']))}{interval.when(i.get('start'), i.get('end'), bool(i.get('weekdays')))}: {i['text']}" for i in items) + "."
         elif not (hits := interval.pick(a.text, items)):
             reply = f"I'm not repeating anything about {a.text}."
         else:
@@ -600,6 +606,43 @@ async def _try_person(ctx: TurnCtx) -> bool:
             reply = out["error"]
         else:
             reply = "I couldn't send that." if a.kind != "call" else "I couldn't start that call."
+    await _finish_fast(ctx, [reply])
+    return True
+
+
+async def _try_mail(ctx: TurnCtx) -> bool:
+    """"Reply to Dana's email saying 4 works", "read my last email". The card always asks before a reply."""
+    if (a := mail.ask(ctx.text)) is None:
+        return False
+    if is_pronoun(a.name) or a.name.lower() in ("his", "their"):
+        await _finish_fast(ctx, ["Who? Give me the name."])
+        return True
+    st = _State()
+    look = await _run_call(ctx, st, ToolCall("find_mail", {"name": a.name}), announce=False, exact=True)
+    data = look.get("untrusted_data", look.get("result"))
+    one, who = mail.pick(a.name, data.get("mail") if isinstance(data, dict) else None)
+    sender = str((one or {}).get("from") or (one or {}).get("address") or "")
+    if not look.get("ok"):
+        reply = look["error"] if look.get("error") in PERMISSION_HINTS else "I couldn't check your email."
+    elif who:
+        reply = f"More than one person fits: {places.said_list(who, 4)}. Say it again with the full name."
+    elif one is None:
+        reply = f"I couldn't find an email from {a.name} among your latest ones." if a.name else "Your inbox looks empty."
+    elif a.kind == "reply" and not a.body:
+        reply = f"What should it say? Tell me in one go, like: reply to {sender}'s email saying 4 works."
+    elif a.kind == "reply":
+        out = await _run_call(ctx, st, ToolCall("reply_email", {"to": sender, "handle": one["address"], "id": str(one["id"]), "subject": str(one.get("subject") or ""),
+                                                                "text": a.body}), announce=False, exact=True)
+        err = out.get("error")
+        reply = (f"Replied to {sender}." if out.get("ok") else "Okay, I didn't send it." if err in ("declined", "cancelled", "no answer") else err if err in PERMISSION_HINTS
+                 else "I didn't send it: Mail would have sent that reply to someone else." if err == "that reply would go somewhere else" else "I couldn't send that.")
+    elif not (text := mail.newest_part(str(one.get("text") or ""))):
+        reply = f"I can't see any text in that email from {sender}."
+    elif a.kind == "about":
+        await _answer_from(ctx, f"Email from {sender}, subject: {one.get('subject') or 'none'}", text)
+        return True
+    else:
+        reply = apps.aloud(f"{sender}, about {one['subject']}" if one.get("subject") else sender, {"text": text})
     await _finish_fast(ctx, [reply])
     return True
 

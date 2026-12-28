@@ -42,7 +42,8 @@ struct FileMicTests {
         mic.stopStream()
         let result = await withTaskGroup(of: Bool.self) { g in
             g.addTask { await done.value }
-            g.addTask { try? await Task.sleep(for: .seconds(1)); return false }
+            // Long, because tests that compile AppleScript hold the main actor for over a second.
+            g.addTask { try? await Task.sleep(for: .seconds(20)); return false }
             let r = await g.next()!; g.cancelAll(); return r
         }
         #expect(result)

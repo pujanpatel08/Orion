@@ -58,6 +58,28 @@ import Foundation
         #expect(s.calls.first?.query == "garden*plan" && s.calls.first?.limit == SpotlightFiles.folderPool)
     }
 
+    @Test func keepsToItsHoursAndEndsByItself() async throws {
+        let dir = try temp(); defer { try? FileManager.default.removeItem(at: dir) }
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = .gmt
+        func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date { cal.date(from: DateComponents(year: 2026, month: 1, day: day, hour: hour, minute: minute))! }
+        var t = at(9, 16, 30), said = 0   // a Friday
+        let r = Repeating(file: dir.appending(path: "r.json"), now: { t }, calendar: cal) { _ in said += 1 }
+        _ = try await r.run(req("repeat_reminder", ["text": .string("stretch"), "minutes": .number(60), "start": .number(540), "end": .number(1020), "weekdays": .bool(true)]))
+        #expect(r.items[0].next == at(12, 9))   // 17:30 is too late, and then it's the weekend
+        t = at(12, 9); r.check(); #expect(said == 1 && r.items[0].next == at(12, 10))
+        t = at(12, 20); r.check(); #expect(said == 1 && r.items[0].next == at(13, 9))   // missed while asleep
+        _ = try await r.run(req("stop_repeating", ["id": .string(r.items[0].id)]))
+
+        _ = try await r.run(req("repeat_reminder", ["text": .string("oven"), "minutes": .number(10), "start": .null, "for_minutes": .number(20)]))
+        t += 600; r.check(); #expect(said == 2 && r.items.count == 1)
+        t += 600; r.check(); #expect(said == 3 && r.items.isEmpty)
+
+        let night = Repeating.Item(id: "n", text: "x", minutes: 60, next: t, start: 1320, end: 360)
+        #expect(night.isOpen(at(12, 23), cal) && night.isOpen(at(12, 5), cal) && !night.isOpen(at(12, 12), cal))
+        let old = try JSONDecoder().decode([Repeating.Item].self, from: Data(#"[{"id":"A","text":"x","minutes":60,"next":0}]"#.utf8))
+        #expect(old[0].start == nil && old[0].isOpen(t, cal))
+    }
+
     @Test func repeatsUntilStoppedAndSurvivesARestart() async throws {
         let dir = try temp(); defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appending(path: "repeating.json")

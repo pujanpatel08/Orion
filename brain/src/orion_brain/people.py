@@ -55,10 +55,16 @@ class Person:
     handle: str
 
 
-def ask(text: str) -> Ask | None:
+def start(text: str) -> str:
+    """The sentence without the wake word and "can you" in front; its end is left as said."""
     t = _WAKE.sub("", re.sub(r"\s+", " ", text).strip(), count=1).strip()
     while (cut := _LEAD.sub("", t, count=1)) != t:
         t = cut.strip()
+    return t
+
+
+def ask(text: str) -> Ask | None:
+    t = start(text)
     for rx in _SPLIT_OUT:
         if m := rx.fullmatch(t):
             return Ask("text", _bare(m.group("name")), _tidy(m.group("body")))

@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 from fakes import FakeOllama
 from orion_brain import interval, places
@@ -96,11 +98,38 @@ def test_intervals(text, minutes, what):
     assert (a and (a.minutes, a.text)) == (minutes and (minutes, what))
 
 
-@pytest.mark.parametrize("text,has", [("remind me to stretch every minute", "shortest"), ("remind me to drink water every hour until 5", "around the clock"),
-                                      ("remind me every hour to drink water between 9 and 5", "around the clock")])
+@pytest.mark.parametrize("text,has", [("remind me to stretch every minute", "shortest"), ("remind me to drink water every hour until bedtime", "catch the times"),
+                                      ("remind me every hour to drink water between breakfast and lunch", "catch the times"),
+                                      ("remind me to stretch every hour until 12:30", "over before")])
 def test_what_it_cannot_do_is_said(text, has):
-    a = interval.ask(text)
+    a = interval.ask(text, datetime(2026, 1, 5, 12, 10))
     assert a.kind == "say" and has in a.text
+
+
+@pytest.mark.parametrize("text,start,end,weekdays,left", [
+    ("remind me to drink water every hour from 9 to 5", 540, 1020, False, None), ("every 30 minutes between 1 and 4, remind me to stretch", 780, 960, False, None),
+    ("remind me every hour from 9:30 am to noon to stand up", 570, 720, False, None), ("remind me to stretch every hour from 10pm to 6am", 1320, 360, False, None),
+    ("remind me to stretch every hour on weekdays from 9 to 5", 540, 1020, True, None), ("remind me to stretch every hour until 6", None, None, False, 350),
+    ("remind me to check the oven every 10 minutes for the next hour", None, None, False, 60), ("remind me every hour until midnight to stand up", None, None, False, 710),
+    ("remind me to stretch every hour from nine to five on weekdays", 540, 1020, True, None),
+])
+def test_set_hours(text, start, end, weekdays, left):
+    a = interval.ask(text, datetime(2026, 1, 5, 12, 10))
+    assert (a.kind, a.start, a.end, a.weekdays, a.for_minutes) == ("set", start, end, weekdays, left) and a.text in ("drink water", "stretch", "stand up", "check the oven")
+
+
+async def test_set_hours_are_said_back(make):
+    svc, app, _ = make(FakeOllama(), FakeApp(results=[OK, {"ok": True, "result": {"reminders": [{"id": "A", "text": "stretch", "minutes": 60, "start": 540, "end": 1020, "weekdays": True}]}}]))
+    await run(svc, "remind me to stretch every hour from 9 to 5 on weekdays")
+    assert "every hour from 9 am to 5 pm on weekdays: stretch." in app.text()
+    await run(svc, "what are you reminding me about")
+    assert app.text().count("from 9 am to 5 pm on weekdays") == 2
+
+
+async def test_quitting_a_closed_app(make):
+    svc, app, _ = make(FakeOllama(), FakeApp(results=[{"ok": False, "error": "no such app", "result": {"closest": ["Notes"]}}]))
+    await run(svc, "quit Music")
+    assert app.text() == "Music isn't open."
 
 
 REM = {"ok": True, "result": {"reminders": [{"id": "A", "text": "drink water", "minutes": 120}, {"id": "B", "text": "stretch", "minutes": 45}]}}
@@ -113,7 +142,7 @@ async def test_reminders_are_set_listed_and_stopped(make):
               "stop reminding me about the oven", "stop reminding me"):
         await run(svc, t)
     runs = [(r["tool"], r["args"], r["tier"]) for r in app.of("action.run")]
-    assert runs[0] == ("repeat_reminder", {"text": "drink water", "minutes": 120}, "auto")
+    assert runs[0] == ("repeat_reminder", {"text": "drink water", "minutes": 120, "start": None, "end": None, "weekdays": False, "for_minutes": None}, "auto")
     assert [r for r in runs if r[0] == "stop_repeating"] == [("stop_repeating", {"id": i}, "auto") for i in "AAB"]
     assert "every 45 minutes: stretch" in app.text() and "not repeating anything about the oven" in app.text()
     assert not fake.chat_bodies()
