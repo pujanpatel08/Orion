@@ -188,20 +188,21 @@ nonisolated enum ActionPolicy {
 
     static func isBlockedClick(_ name: String) -> Bool {
         if isDisguised(name) { return true }
-        let w = words(name), all = spelled(w)
+        let w = words(name), all = spelled(name)
         if !all.isDisjoint(with: blockedClicks) || zip(w, w.dropFirst()).contains(where: { $0 == "check" && $1 == "out" }) { return true }
         if all.contains("order"), w.joined() == "order" || !all.isDisjoint(with: orderWords) { return true }
         return hasPrice(name)
     }
 
     /// The words, and what any words in a row spell together: "B U Y now" says buy.
-    static func spelled(_ w: [String]) -> Set<String> {
-        var out = Set(w)
-        for i in w.indices {
-            var run = w[i]
-            for next in w[(i + 1)...].prefix(11) {
+    static func spelled(_ name: String) -> Set<String> {
+        let raw = rawWords(name)
+        var out = Set(raw.map(fold))
+        for i in raw.indices {
+            var run = raw[i]
+            for next in raw[(i + 1)...].prefix(23) {
                 run += next
-                if run.count > 14 { break }
+                if run.unicodeScalars.count > 24 { break }
                 out.insert(fold(run))
             }
         }
@@ -216,8 +217,7 @@ nonisolated enum ActionPolicy {
     }
 
     static func isBlockedField(_ name: String) -> Bool {
-        let w = words(name)
-        return isDisguised(name) || !spelled(w).isDisjoint(with: blockedFields) || zip(w, w.dropFirst()).contains { blockedFieldPairs.contains([$0, $1]) }
+        isDisguised(name) || !spelled(name).isDisjoint(with: blockedFields.union(blockedFieldPairs.map { $0.joined() }))
     }
 
     /// Hidden characters, or Latin letters mixed with Greek or Cyrillic ones that look the same.
@@ -408,7 +408,9 @@ nonisolated enum ActionPolicy {
         }
     }
 
-    static func words(_ text: String) -> [String] {
+    static func words(_ text: String) -> [String] { rawWords(text).map(fold) }
+
+    private static func rawWords(_ text: String) -> [String] {
         let s = normalize(text).lowercased().replacingOccurrences(of: "'s", with: "").replacingOccurrences(of: "'", with: "")
         var out: [String] = []
         var cur = ""
@@ -416,10 +418,10 @@ nonisolated enum ActionPolicy {
             if isWordScalar(u) {
                 cur.unicodeScalars.append(u)
             } else if !cur.isEmpty {
-                out.append(fold(cur)); cur = ""
+                out.append(cur); cur = ""
             }
         }
-        if !cur.isEmpty { out.append(fold(cur)) }
+        if !cur.isEmpty { out.append(cur) }
         return out
     }
 

@@ -56,8 +56,12 @@ def _fold(word: str) -> str:
 
 
 def _words(text: str) -> list[str]:
+    return [_fold(w) for w in _raw_words(text)]
+
+
+def _raw_words(text: str) -> list[str]:
     s = normalize(text).lower().replace("'s", "").replace("'", "")
-    return [_fold(w) for w in re.findall(r"[^\W_]+", s)]  # Unicode letters and digits
+    return re.findall(r"[^\W_]+", s)  # Unicode letters and digits
 
 
 def _home() -> str:
@@ -176,14 +180,15 @@ def disguised(name: str) -> bool:
         any(c.isascii() and c.isalpha() for c in name) and any(0x370 <= ord(c) <= 0x52F for c in name))
 
 
-def spelled(w: list[str]) -> set[str]:
+def spelled(name: str) -> set[str]:
     """The words, and what any words in a row spell together: "B U Y now" says buy."""
-    out = set(w)
-    for i in range(len(w)):
-        run = w[i]
-        for nxt in w[i + 1:i + 12]:
+    raw = _raw_words(name)
+    out = {_fold(w) for w in raw}
+    for i in range(len(raw)):
+        run = raw[i]
+        for nxt in raw[i + 1:i + 24]:
             run += nxt
-            if len(run) > 14:
+            if len(run) > 24:
                 break
             out.add(_fold(run))
     return out
@@ -191,7 +196,7 @@ def spelled(w: list[str]) -> set[str]:
 
 def blocked_click(name: str) -> bool:
     w = _words(name)
-    said = spelled(w)
+    said = spelled(name)
     return (disguised(name) or bool(BLOCKED_CLICKS & said) or ("check", "out") in zip(w, w[1:])
             or ("order" in said and ("".join(w) == "order" or bool(ORDER_WORDS & said)))
             or has_price(name))
@@ -209,8 +214,7 @@ def has_price(name: str) -> bool:
 
 
 def blocked_field(name: str) -> bool:
-    w = _words(name)
-    return disguised(name) or bool(BLOCKED_FIELDS & spelled(w)) or bool(BLOCKED_FIELD_PAIRS & set(zip(w, w[1:])))
+    return disguised(name) or bool((BLOCKED_FIELDS | {a + b for a, b in BLOCKED_FIELD_PAIRS}) & spelled(name))
 
 
 def _names_program(text: str) -> bool:
