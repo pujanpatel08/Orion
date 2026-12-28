@@ -23,8 +23,8 @@ ENABLE_HARDENED_RUNTIME = YES
 CODE_SIGN_INJECT_BASE_ENTITLEMENTS[config=Release] = NO
 CODE_SIGN_ENTITLEMENTS = Orion/Orion.entitlements
 CODE_SIGN_STYLE = Automatic
+// Debug too: an ad-hoc build is a new app to macOS after every rebuild, and loses each permission the owner gave it.
 CODE_SIGN_IDENTITY = Apple Development
-CODE_SIGN_IDENTITY[config=Debug] = -
 ALWAYS_SEARCH_USER_PATHS = NO
 ENABLE_USER_SCRIPT_SANDBOXING = YES
 #include? "Signing.local.xcconfig"

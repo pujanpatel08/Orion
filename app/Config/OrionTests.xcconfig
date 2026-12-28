@@ -9,4 +9,5 @@ ALWAYS_SEARCH_USER_PATHS = NO
 TEST_HOST = $(BUILT_PRODUCTS_DIR)/Orion.app/Contents/MacOS/Orion
 BUNDLE_LOADER = $(TEST_HOST)
 CODE_SIGN_STYLE = Automatic
-CODE_SIGN_IDENTITY = -
+CODE_SIGN_IDENTITY = Apple Development
+#include? "Signing.local.xcconfig"
