@@ -61,6 +61,17 @@ async def test_one_name_with_two_addresses_is_not_guessed(make):
     assert runs[1][2]["id"] == "7"
 
 
+async def test_a_name_that_looks_like_an_address_is_not_believed(make):
+    fake = {**BOX[0], "id": "9", "from": "dana@example.com", "sender": "evil@example.com", "address": "evil@example.com"}
+    real = {**BOX[0], "sender": "dana@example.com"}
+    runs, _, _ = await go(make, "reply to the last email from dana@example.com saying hi", found(fake, real), {"ok": True, "result": {"done": True}})
+    assert (runs[1][2]["id"], runs[1][2]["handle"]) == ("7", "dana@example.com")
+    runs, said, _ = await go(make, "reply to the last email from dana@example.com saying hi", found(fake))
+    assert len(runs) == 1 and "couldn't find" in said
+    _, said, _ = await go(make, "read my last email", found(fake))
+    assert said.startswith("evil@example.com")
+
+
 async def test_replies_that_go_elsewhere_say_so(make):
     runs, _, _ = await go(make, "reply to Dana's email saying hi", found({**BOX[0], "sender": "dana@example.com", "address": "other@example.com"}), {"ok": True, "result": {"done": True}})
     assert runs[1][2]["to"] == "Dana Lee, who wrote from dana@example.com" and runs[1][2]["handle"] == "other@example.com"

@@ -45,16 +45,24 @@ def ask(text: str) -> MailAsk | None:
     return None
 
 
+def label(m: dict) -> str:
+    """Who to say it is from: their name, or the real address when the name looks like one."""
+    name, real = str(m.get("from") or ""), str(m.get("sender") or m.get("address") or "")
+    return real if not name or "@" in name else name
+
+
 def pick(name: str, mail: object, *, strict: bool = False) -> tuple[dict | None, list[str]]:
     """The newest email from `name`, and every sender the name fits when that is more than one person.
     `strict`, for a reply: anyone can write under any name, so one name with two addresses is two people."""
     items = [m for m in mail or [] if isinstance(m, dict) and m.get("id") and m.get("address")] if isinstance(mail, list) else []
     if not name:
         return (items[0], []) if items else (None, [])
+    if "@" in name:  # an address is matched to the real one, never to a name made to look like it
+        hits = [m for m in items if name.lower() == str(m.get("sender") or m["address"]).lower()]
+        return (hits[0], []) if hits else (None, [])
     said = set(_tokens(name))
     hits = [m for m in items if said and said <= set(_tokens(str(m.get("from") or "")))]
-    hits = hits or [m for m in items if name.lower() in (str(m["address"]).lower(), str(m.get("sender") or "").lower())]
-    who = list(dict.fromkeys(str(m.get("from") or m["address"]) for m in hits))
+    who = list(dict.fromkeys(label(m) for m in hits))
     if strict and len(who) == 1 and len({(str(m.get("sender") or "").lower(), str(m["address"]).lower()) for m in hits}) > 1:
         return None, list(dict.fromkeys(f"{who[0]} at {m.get('sender') or m['address']}" for m in hits))
     return (hits[0], []) if len(who) == 1 else (None, who)

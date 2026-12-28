@@ -622,7 +622,7 @@ async def _try_mail(ctx: TurnCtx) -> bool:
     look = await _run_call(ctx, st, ToolCall("find_mail", {"name": a.name}), announce=False, exact=True)
     data = look.get("untrusted_data", look.get("result"))
     one, who = mail.pick(a.name, data.get("mail") if isinstance(data, dict) else None, strict=a.kind == "reply")
-    sender = str((one or {}).get("from") or (one or {}).get("address") or "")
+    sender = mail.label(one or {})
     if not look.get("ok"):
         reply = look["error"] if look.get("error") in PERMISSION_HINTS else "I couldn't check your email."
     elif who:
