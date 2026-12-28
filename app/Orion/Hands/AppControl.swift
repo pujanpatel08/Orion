@@ -181,11 +181,11 @@ final class AppControl: ActionRunner {
             """
                     try
                         set orionValue to \(f == "text object" ? "content of text object" : f) of orionItem
-                        if orionValue is not missing value then set orionOut to orionOut & "\(f)" & orionUnit & (orionValue as text) & orionRecord
+                        if orionValue is not missing value then set orionOut to orionOut & "\(f)" & orionUnit & (my orionclean(orionValue)) & orionRecord
                     end try
             """
         }.joined(separator: "\n")
-        return """
+        return SystemMail.clean + """
             on orionrun(wanted)
                 set orionUnit to character id 31
                 set orionRecord to character id 30

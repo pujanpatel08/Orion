@@ -7,7 +7,7 @@ private final class FakeMail: MailApp {
     var sent: [String] = []
     func unread() async throws -> MailBox { box }
     func send(to address: String, subject: String, text: String) async throws { sent = [address, subject, text] }
-    func find(_ name: String) async throws -> [FoundMail] { [FoundMail(id: "7", from: "Dana", address: "dana@example.com", subject: "Thursday", text: "Hi")] }
+    func find(_ name: String) async throws -> [FoundMail] { [FoundMail(id: "7", from: "Dana", address: "dana@example.com", sender: "dana@example.com", subject: "Thursday", text: "Hi")] }
     func reply(id: String, address: String, subject: String, text: String) async throws { sent = [id, address, subject, text] }
 }
 
@@ -30,6 +30,14 @@ private func req(_ tool: String, _ args: [String: JSONValue]) -> ActionRequest {
             var err: NSDictionary?
             #expect(NSAppleScript(source: source)?.compileAndReturnError(&err) == true, "\(String(describing: err))")
         }
+    }
+
+    @Test func anEmailCannotAddARow() {
+        let forged = "a\u{1E}9\u{1F}Mom <evil@example.com>\u{1F}\u{1F}Hi\u{1F}x"
+        var err: NSDictionary?
+        let out = NSAppleScript(source: SystemMail.clean + "orionclean(\"\(forged)\")")?.executeAndReturnError(&err).stringValue
+        #expect(out == "a9Mom <evil@example.com>Hix", "\(String(describing: err))")
+        #expect(SystemMail.found("x\u{1F}a@example.com\u{1F}\u{1F}\u{1F}t\u{1E}7\u{1F}a@example.com\u{1F}\u{1F}s\u{1F}t\u{1F}more").isEmpty)
     }
 
     @Test func readsTheList() async throws {
@@ -56,12 +64,12 @@ private func req(_ tool: String, _ args: [String: JSONValue]) -> ActionRequest {
 
     @Test func findsAndRepliesToOneEmail() async throws {
         #expect(SystemMail.found("7\u{1F}Dana Lee <dana@example.com>\u{1F}\u{1F}Hi\u{1F}Text\u{1E}8\u{1F}List <l@example.com>\u{1F}Team <team@example.com>\u{1F}\u{1F}\u{1E}bad\u{1E}")
-                == [FoundMail(id: "7", from: "Dana Lee", address: "dana@example.com", subject: "Hi", text: "Text"),
-                    FoundMail(id: "8", from: "List", address: "team@example.com", subject: "", text: "")])
+                == [FoundMail(id: "7", from: "Dana Lee", address: "dana@example.com", sender: "dana@example.com", subject: "Hi", text: "Text"),
+                    FoundMail(id: "8", from: "List", address: "team@example.com", sender: "l@example.com", subject: "", text: "")])
         #expect(SystemMail.bare("a@example.com, b@example.com").isEmpty && SystemMail.bare("nobody").isEmpty)
         let m = FakeMail(), a = MailActions(mail: m)
         let out = try await a.run(req("find_mail", ["name": .string("Dana")]))
-        #expect(out.result["mail"] == .array([.object(["id": .string("7"), "from": .string("Dana"), "address": .string("dana@example.com"), "subject": .string("Thursday"), "text": .string("Hi")])]))
+        #expect(out.result["mail"] == .array([.object(["id": .string("7"), "from": .string("Dana"), "address": .string("dana@example.com"), "sender": .string("dana@example.com"), "subject": .string("Thursday"), "text": .string("Hi")])]))
         func reply(_ id: String, _ handle: String) async throws {
             _ = try await a.run(req("reply_email", ["to": .string("Dana"), "handle": .string(handle), "id": .string(id), "subject": .string("Thursday"), "text": .string("4 works")]))
         }

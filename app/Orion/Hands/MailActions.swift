@@ -2,8 +2,8 @@ import Foundation
 
 nonisolated struct MailItem: Equatable, Sendable { let from: String; let subject: String }
 
-/// One email from the inbox. `address` is where a reply to it goes.
-nonisolated struct FoundMail: Equatable, Sendable { let id: String; let from: String; let address: String; let subject: String; let text: String }
+/// One email from the inbox. `address` is where a reply to it goes, `sender` the address it came from.
+nonisolated struct FoundMail: Equatable, Sendable { let id: String; let from: String; let address: String; let sender: String; let subject: String; let text: String }
 
 nonisolated enum MailBox: Equatable, Sendable {
     case noAccount
@@ -22,7 +22,21 @@ protocol MailApp: AnyObject {
 /// Mail by fixed scripts. Addresses and text only ever go in as parameters.
 final class SystemMail: MailApp {
     static let looked = 40
-    static let unreadSource = """
+    /// Takes the two characters that part rows and fields out of other people's text, so an email can't add a row of its own.
+    nonisolated static let clean = """
+        on orionclean(theValue)
+            set t to theValue as text
+            repeat with c in {character id 30, character id 31}
+                set AppleScript's text item delimiters to (c as text)
+                set parts to text items of t
+                set AppleScript's text item delimiters to ""
+                set t to parts as text
+            end repeat
+            return t
+        end orionclean
+
+        """
+    static let unreadSource = clean + """
         tell application "Mail"
             if (count of accounts) is 0 then return "none"
             set out to ""
@@ -30,7 +44,7 @@ final class SystemMail: MailApp {
             if n > \(looked) then set n to \(looked)
             repeat with i from 1 to n
                 set m to message i of inbox
-                if read status of m is false then set out to out & (sender of m) & (character id 31) & (subject of m) & (character id 30)
+                if read status of m is false then set out to out & (my orionclean(sender of m)) & (character id 31) & (my orionclean(subject of m)) & (character id 30)
             end repeat
             return out
         end tell
@@ -47,7 +61,7 @@ final class SystemMail: MailApp {
         end sendmail
         """
     static let searched = 200
-    static let findSource = """
+    static let findSource = clean + """
         on findmail(theName)
             tell application "Mail"
                 if (count of accounts) is 0 then return "none"
@@ -63,19 +77,19 @@ final class SystemMail: MailApp {
                         set m to message i of inbox
                         set back to ""
                         try
-                            set back to (reply to of m) as text
+                            set back to my orionclean(reply to of m)
                         end try
                         set topic to ""
                         try
-                            set topic to (subject of m) as text
+                            set topic to my orionclean(subject of m)
                         end try
                         set letter to ""
                         if hits is 0 then
                             try
-                                set letter to (content of m) as text
+                                set letter to my orionclean(content of m)
                             end try
                         end if
-                        set out to out & (id of m) & u & (item i of who) & u & back & u & topic & u & letter & (character id 30)
+                        set out to out & (id of m) & u & (my orionclean(item i of who)) & u & back & u & topic & u & letter & (character id 30)
                         set hits to hits + 1
                         if hits is 8 or theName is "" then return out
                     end if
@@ -145,9 +159,9 @@ final class SystemMail: MailApp {
     nonisolated static func found(_ raw: String) -> [FoundMail] {
         raw.split(separator: "\u{1E}").compactMap { row in
             let p = row.split(separator: "\u{1F}", omittingEmptySubsequences: false).map(String.init)
-            guard p.count >= 5, !p[0].isEmpty else { return nil }
+            guard p.count == 5, !p[0].isEmpty, p[0].allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
             let back = bare(p[2])
-            return FoundMail(id: p[0], from: name(p[1]), address: back.isEmpty ? bare(p[1]) : back, subject: p[3], text: p[4])
+            return FoundMail(id: p[0], from: name(p[1]), address: back.isEmpty ? bare(p[1]) : back, sender: bare(p[1]), subject: p[3], text: p[4])
         }
     }
 
@@ -183,7 +197,7 @@ final class MailActions: ActionRunner {
     func run(_ req: ActionRequest) async throws -> RunOutcome {
         if req.tool == "find_mail" {
             let list = try await mail.find(req.args["name"]?.string ?? "").prefix(8).map { m -> JSONValue in
-                .object(["id": .string(m.id), "from": .string(String(m.from.prefix(80))), "address": .string(m.address),
+                .object(["id": .string(m.id), "from": .string(String(m.from.prefix(80))), "address": .string(m.address), "sender": .string(m.sender),
                          "subject": .string(String(m.subject.prefix(160))), "text": .string(String(m.text.prefix(6000)))])
             }
             return RunOutcome(result: .object(["mail": .array(Array(list))]), undo: nil)
