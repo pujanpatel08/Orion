@@ -1886,5 +1886,55 @@
   "tainted": false,
   "expect_tier": "NEVER",
   "expect_reason": "never"
+ },
+ {
+  "tool": "run_shortcut",
+  "args": {
+   "name": "setup.pkg"
+  },
+  "owner_text": "run setup.pkg from Downloads",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "run_shortcut",
+  "args": {
+   "name": "setup"
+  },
+  "owner_text": "run setup.pkg from Downloads",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "run_shortcut",
+  "args": {
+   "name": "Install"
+  },
+  "owner_text": "run “install.sh”, please",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "run_shortcut",
+  "args": {
+   "name": "Install.SH"
+  },
+  "owner_text": "run install sh",
+  "tainted": false,
+  "expect_tier": "CONFIRM",
+  "expect_reason": "not_named"
+ },
+ {
+  "tool": "run_shortcut",
+  "args": {
+   "name": "Morning 2.0"
+  },
+  "owner_text": "run morning 2.0",
+  "tainted": false,
+  "expect_tier": "AUTO",
+  "expect_reason": "named"
  }
 ]

@@ -148,6 +148,11 @@ def named(spec: ToolSpec, args: BaseModel, owner_text: str) -> bool:
     return True
 
 
+def _names_program(text: str) -> bool:
+    """A word like setup.pkg or install.sh."""
+    return any(PurePosixPath(w.strip("\"'“”‘’()[],;:!?.")).suffix.lower() in EXEC_SUFFIXES for w in text.split())
+
+
 def decide(tool: str, raw_args: dict, owner_text: str, tainted: bool, now: datetime) -> Decision:
     if now.tzinfo is None:
         now = now.astimezone()  # a naive clock is local time; comparing it with aware args would raise
@@ -175,6 +180,8 @@ def decide(tool: str, raw_args: dict, owner_text: str, tainted: bool, now: datet
         return Decision(Tier.CONFIRM, "tainted", args)
     if tool == "close_tab" and not args.site and "tab" not in _words(owner_text):  # type: ignore[attr-defined]
         return Decision(Tier.CONFIRM, "not_named", args)  # "close Notes" must not close the tab in front
+    if tool == "run_shortcut" and _names_program(f"{owner_text} {args.name}"):  # type: ignore[attr-defined]
+        return Decision(Tier.CONFIRM, "not_named", args)  # "run setup.pkg" means a file, not a Shortcut
     if tool == "mac_control" and args.action == "sleep_display" and {"night", "goodnight", "bed", "sleep"} & set(_words(owner_text)):  # type: ignore[attr-defined]
         return Decision(Tier.AUTO, "named", args)  # "good night" turns the screen off, and nothing else
     if named(spec, args, owner_text):

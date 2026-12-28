@@ -42,6 +42,7 @@ nonisolated enum ActionPolicy {
         // "Close Notes" must not close whatever tab is in front: with no site, the owner has to say "tab".
         if tool == "close_tab", (args["site"]?.string ?? "").isEmpty, !words(ownerText).contains("tab") { return (.confirm, "not_named") }
         // "Good night" turns the screen off, and nothing else.
+        if tool == "run_shortcut", namesProgram(ownerText + " " + (args["name"]?.string ?? "")) { return (.confirm, "not_named") }
         if tool == "mac_control", args["action"]?.string == "sleep_display", !Set(words(ownerText)).isDisjoint(with: ["night", "goodnight", "bed", "sleep"]) {
             return (.auto, "named")
         }
@@ -54,6 +55,13 @@ nonisolated enum ActionPolicy {
     static func isNamedFolder(tool: String, args: JSONValue, ownerText: String, fileInfo: (String) -> FileFacts) -> Bool {
         guard tool == "open_file", let spec = specs[tool], let p = args["path"]?.string else { return false }
         return fileInfo(normpath(expanduser(p))).kind == .folder && named(spec, args, ownerText)
+    }
+
+    /// A word like setup.pkg or install.sh: "run setup.pkg" means a file, not a Shortcut.
+    private static func namesProgram(_ text: String) -> Bool {
+        text.split(whereSeparator: \.isWhitespace).contains {
+            execSuffixes.contains(suffix($0.trimmingCharacters(in: CharacterSet(charactersIn: "\"'“”‘’()[],;:!?."))).lowercased())
+        }
     }
 
     static func effective(brain: ActionRequest, app: ActionTier) -> ActionTier { max(brain.tier, app) }
