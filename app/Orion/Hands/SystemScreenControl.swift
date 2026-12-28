@@ -5,32 +5,32 @@ import ApplicationServices
 final class SystemScreenControl: ScreenControlling {
     nonisolated private struct Found { let element: AXUIElement; let item: ScreenItem }
 
-    func look(pid: Int32) async throws -> (window: String, items: [ScreenItem])? {
+    func look(pid: Int32) async throws -> ScreenLook? {
         try await AppAccess.require(pid: pid)
-        return await Task.detached { Self.scan(pid).map { ($0.window, $0.found.map(\.item)) } }.value
+        return await Task.detached { Self.scan(pid).map(\.look) }.value
     }
 
-    func press(kind: String, name: String, window: String, pid: Int32) async throws {
+    func press(_ target: ScreenTarget, pid: Int32) async throws {
         try await AppAccess.require(pid: pid)
         NSRunningApplication(processIdentifier: pid)?.activate()
         try? await Task.sleep(for: .milliseconds(250))
         try await Task.detached {
-            let e = try Self.one(pid, kind: kind, name: name, window: window)
+            let e = try Self.one(pid, target)
             let r = AXUIElementPerformAction(e, kAXPressAction as CFString)
             // A button that opens a dialog answers only when the dialog closes.
             guard r == .success || r == .cannotComplete else { throw AppControlError.failed }
         }.value
     }
 
-    func type(_ text: String, field: String, window: String, pid: Int32) async throws {
+    func type(_ text: String, into target: ScreenTarget, pid: Int32) async throws {
         try await AppAccess.require(pid: pid)
         NSRunningApplication(processIdentifier: pid)?.activate()
         try? await Task.sleep(for: .milliseconds(250))
-        try await Task.detached { try Self.enter(text, field: field, window: window, pid: pid) }.value
+        try await Task.detached { try Self.enter(text, target, pid: pid) }.value
     }
 
-    nonisolated private static func enter(_ text: String, field: String, window: String, pid: Int32) throws {
-        let e = try Self.one(pid, kind: "field", name: field, window: window)
+    nonisolated private static func enter(_ text: String, _ target: ScreenTarget, pid: Int32) throws {
+        let e = try Self.one(pid, target)
         AXUIElementSetAttributeValue(e, kAXFocusedAttribute as CFString, kCFBooleanTrue)
         Thread.sleep(forTimeInterval: 0.15)
         let before = Self.string(e, kAXValueAttribute)
@@ -102,9 +102,9 @@ final class SystemScreenControl: ScreenControlling {
         element(app, kAXFocusedWindowAttribute) ?? element(app, kAXMainWindowAttribute) ?? (value(app, kAXWindowsAttribute) as? [AXUIElement])?.first
     }
 
-    nonisolated private static func one(_ pid: Int32, kind: String, name: String, window: String) throws -> AXUIElement {
+    nonisolated private static func one(_ pid: Int32, _ target: ScreenTarget) throws -> AXUIElement {
         guard let seen = scan(pid) else { throw AppControlError.noSuchItem }
-        return seen.found[try ScreenControl.only(seen.found.map(\.item), kind: kind, name: name, shown: window, title: seen.window)].element
+        return seen.elements[try ScreenControl.only(target, in: seen.look)]
     }
 
     nonisolated private static let windowButtons: Set<String> = [kAXCloseButtonSubrole, kAXMinimizeButtonSubrole, kAXZoomButtonSubrole, kAXFullScreenButtonSubrole]
@@ -121,57 +121,67 @@ final class SystemScreenControl: ScreenControlling {
         }
     }
 
-    nonisolated private static func scan(_ pid: Int32) -> (window: String, found: [Found])? {
+    nonisolated private static func scan(_ pid: Int32) -> (look: ScreenLook, elements: [AXUIElement])? {
         let end = Date().addingTimeInterval(4)
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 1)
         // Chrome and Electron apps build their page's tree only when a reader asks for it.
         let web = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
         guard let window = front(app) else { return nil }
-        let title = string(window, kAXTitleAttribute)
-        var best: (window: String, found: [Found]) = (title, [])
+        var best = (look: ScreenLook(title: string(window, kAXTitleAttribute), id: CFHash(window)), elements: [AXUIElement]())
         repeat {
             let focus = element(app, kAXFocusedUIElementAttribute)
-            var queue = [(window, "")], i = 0, found: [Found] = [], page = false
+            var queue = [(window, "", "")], i = 0, found: [Found] = [], page = false
             while i < queue.count, i < 6000, found.count < ScreenControl.limit * 2, Date() < end {
-                var (e, site) = queue[i]
+                var (e, site, address) = queue[i]
                 i += 1
                 let role = string(e, kAXRoleAttribute)
                 // A frame inside a page has its own website, and what is in it belongs to that one.
-                if role == "AXWebArea" { (site, page) = ((value(e, "AXURL") as? URL)?.host().flatMap { $0.isEmpty ? nil : $0 } ?? "unknown site", true) }
+                if role == "AXWebArea" {
+                    let url = value(e, "AXURL") as? URL
+                    (site, address, page) = (url?.host().flatMap { $0.isEmpty ? nil : $0 } ?? "unknown site", url?.absoluteString ?? "", true)
+                }
                 if let k = kind(role, string(e, kAXSubroleAttribute)) {
-                    let labels = Self.labels(e, field: k == "field")
+                    let (labels, unsure) = Self.labels(e, field: k == "field")
                     let name = labels.first ?? (k == "field" ? "text" : "")
                     found.append(Found(element: e, item: ScreenItem(kind: k, name: name, focused: focus.map { CFEqual($0, e) } ?? false,
-                                                                    enabled: value(e, kAXEnabledAttribute) as? Bool != false, also: Array(labels.dropFirst()), site: site)))
+                                                                    enabled: value(e, kAXEnabledAttribute) as? Bool != false, also: Array(labels.dropFirst()), site: site,
+                                                                    page: address, unsure: unsure)))
                     if k != "link", k != "tab" { continue }
                 }
-                queue += children(e).map { ($0, site) }
+                queue += children(e).map { ($0, site, address) }
             }
             // The page writes the window's title, so the browser's own buttons say that they are not in it.
             if page { found = found.map { f in f.item.site.isEmpty ? Found(element: f.element, item: f.item.outside) : f } }
-            best = (title, found)
+            best.look.title = string(window, kAXTitleAttribute)
+            (best.look.items, best.elements) = (found.map(\.item), found.map(\.element))
             if found.count > 5 || !web { break }
             Thread.sleep(forTimeInterval: 0.3)  // a page only just asked for its tree needs a moment
         } while Date() < end
         return best
     }
 
-    /// Every label it has, the one to show first.
-    nonisolated private static func labels(_ e: AXUIElement, field: Bool) -> [String] {
-        var out = [string(e, kAXTitleAttribute), string(e, kAXDescriptionAttribute)]
+    /// Every label it has, the one to show first, and whether there was too much inside to check it all.
+    nonisolated private static func labels(_ e: AXUIElement, field: Bool) -> (all: [String], unsure: Bool) {
+        func own(_ e: AXUIElement) -> [String] { [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute].map { string(e, $0) } }
+        var out = field ? [string(e, kAXTitleAttribute), string(e, kAXDescriptionAttribute)] : own(e), unsure = false
         if let t = element(e, kAXTitleUIElementAttribute) { out += [string(t, kAXValueAttribute), string(t, kAXTitleAttribute)] }
         if field { out.append(string(e, kAXPlaceholderValueAttribute)) } else {
-            if let v = value(e, kAXValueAttribute) as? String { out.append(v) }
-            var inside = children(e), i = 0
-            while i < inside.count, i < 20 {
-                if string(inside[i], kAXRoleAttribute) == kAXStaticTextRole { out.append(string(inside[i], kAXValueAttribute)) } else { inside += children(inside[i]) }
-                i += 1
+            // In reading order, so that words split over several pieces join up again.
+            var stack = Array(children(e).reversed()), count = 0, pieces: [String] = []
+            while let next = stack.popLast() {
+                count += 1
+                if count > 80 { unsure = true; break }
+                pieces += own(next).filter { !$0.isEmpty }.prefix(1)
+                out += own(next)
+                // Static text repeats itself in its children.
+                if string(next, kAXRoleAttribute) != kAXStaticTextRole { stack += children(next).reversed() }
             }
+            if pieces.count > 1 { out += [pieces.joined(separator: " "), pieces.joined()] }
         }
         out.append(string(e, kAXHelpAttribute))
         var seen: Set<String> = []
-        return out.map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }.filter { !$0.isEmpty && seen.insert($0).inserted }
+        return (out.map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }.filter { !$0.isEmpty && seen.insert($0).inserted }, unsure)
     }
 
     /// The one the owner is in, or else the biggest in the window.

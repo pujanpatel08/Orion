@@ -180,7 +180,18 @@ def blocked_click(name: str) -> bool:
     w = _words(name)
     return (disguised(name) or bool(BLOCKED_CLICKS & set(w)) or ("check", "out") in zip(w, w[1:])
             or ("order" in w and (w == ["order"] or bool(ORDER_WORDS & set(w))))
-            or bool(re.search(r"[$€£¥₹]\d|\d[$€£¥₹]", name)))  # a price on a button is a purchase
+            or "".join(w) in BLOCKED_CLICKS or has_price(name))  # "B U Y" spells it too
+
+
+_CODES = "usd|eur|gbp|inr|rs|cad|aud|nzd|jpy|cny|chf|sek|nok|dkk|sgd|hkd|krw|brl|mxn|zar|aed|btc|eth|usdt|usdc"
+_PRICE = re.compile(rf"(\$|\b({_CODES}))\.?\s*[0-9]|[0-9]\s*(\$|({_CODES})\b)")
+
+
+def has_price(name: str) -> bool:
+    """A price on a button is a purchase, in any currency: "$5", "4,99 €", "USD 5"."""
+    def plain(s: str) -> str:
+        return "".join("$" if unicodedata.category(c) == "Sc" else c for c in s)
+    return bool(_PRICE.search(plain(normalize(plain(name))).lower()))
 
 
 def blocked_field(name: str) -> bool:

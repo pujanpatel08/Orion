@@ -191,9 +191,14 @@ nonisolated enum ActionPolicy {
         let w = words(name), all = Set(w)
         if !all.isDisjoint(with: blockedClicks) || zip(w, w.dropFirst()).contains(where: { $0 == "check" && $1 == "out" }) { return true }
         if all.contains("order"), w == ["order"] || !all.isDisjoint(with: orderWords) { return true }
-        // A price on a button is a purchase.
-        let chars = Array(name)
-        return chars.indices.contains { "$€£¥₹".contains(chars[$0]) && (($0 + 1 < chars.count && chars[$0 + 1].isNumber) || ($0 > 0 && chars[$0 - 1].isNumber)) }
+        return blockedClicks.contains(w.joined()) || hasPrice(name)  // "B U Y" spells it too
+    }
+
+    /// A price on a button is a purchase, in any currency: "$5", "4,99 €", "USD 5".
+    static func hasPrice(_ name: String) -> Bool {
+        func plain(_ s: String) -> String { String(String.UnicodeScalarView(s.unicodeScalars.map { $0.properties.generalCategory == .currencySymbol ? "$" : $0 })) }
+        let s = plain(normalize(plain(name))).lowercased(), codes = "usd|eur|gbp|inr|rs|cad|aud|nzd|jpy|cny|chf|sek|nok|dkk|sgd|hkd|krw|brl|mxn|zar|aed|btc|eth|usdt|usdc"
+        return s.range(of: "(\\$|\\b(\(codes)))\\.?\\s*[0-9]|[0-9]\\s*(\\$|(\(codes))\\b)", options: .regularExpression) != nil
     }
 
     static func isBlockedField(_ name: String) -> Bool {
