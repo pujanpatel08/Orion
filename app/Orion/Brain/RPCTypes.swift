@@ -82,7 +82,8 @@ nonisolated struct ResolveParams: Codable, Equatable { let decisions: [Decision]
 nonisolated struct ResolveResult: Codable, Equatable { let kept, dropped: Int }
 
 nonisolated enum BrainNotification: Equatable {
-    case chatDelta(requestId: String, text: String)
+    /// `cloudOK`: the brain cleared this text for an online voice. Missing means no.
+    case chatDelta(requestId: String, text: String, cloudOK: Bool = false)
     case chatDone(requestId: String, droppedSentences: Int)
     case chatError(requestId: String, message: String)
     case importProgress(jobId: String, done: Int, total: Int)
@@ -93,7 +94,7 @@ nonisolated enum BrainNotification: Equatable {
     case actionCancel(callId: String)
     case unknown(String)
 
-    private struct Delta: Decodable { let requestId, text: String }
+    private struct Delta: Decodable { let requestId, text: String; let cloudOk: Bool? }
     private struct Done: Decodable { let requestId: String; let droppedSentences: Int }
     private struct Err: Decodable { let requestId, message: String }
     private struct Progress: Decodable { let jobId: String; let done, total: Int }
@@ -109,7 +110,7 @@ nonisolated enum BrainNotification: Equatable {
         let d = RPCCoding.decoder
         switch method {
         case "chat.delta":
-            let p = try d.decode(Delta.self, from: params); return .chatDelta(requestId: p.requestId, text: p.text)
+            let p = try d.decode(Delta.self, from: params); return .chatDelta(requestId: p.requestId, text: p.text, cloudOK: p.cloudOk ?? false)
         case "chat.done":
             let p = try d.decode(Done.self, from: params); return .chatDone(requestId: p.requestId, droppedSentences: p.droppedSentences)
         case "chat.error":

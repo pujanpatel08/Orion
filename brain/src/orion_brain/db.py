@@ -7,7 +7,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 _SCHEMA_V1 = """
 CREATE TABLE sessions (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, last_activity_at TEXT NOT NULL);
@@ -52,6 +52,12 @@ CREATE TABLE IF NOT EXISTS tainted_sessions (session_id TEXT PRIMARY KEY REFEREN
 INSERT OR IGNORE INTO tainted_sessions SELECT DISTINCT session_id FROM messages;
 """
 
+# v3: conversations no online voice may read from. Older ones all count as private: nobody checked them.
+_MIGRATION_V3 = """
+CREATE TABLE IF NOT EXISTS private_sessions (session_id TEXT PRIMARY KEY REFERENCES sessions(id));
+INSERT OR IGNORE INTO private_sessions SELECT DISTINCT session_id FROM messages;
+"""
+
 
 def iso(dt: datetime) -> str:
     """UTC ISO-8601 with millisecond precision."""
@@ -78,9 +84,10 @@ def connect(path: Path) -> sqlite3.Connection:
                 for stmt in _SCHEMA_V1.split(";\n"):
                     if stmt.strip():
                         conn.execute(stmt)
-            for stmt in _MIGRATION_V2.split(";\n"):
-                if stmt.strip():
-                    conn.execute(stmt)
+            for script in (*((_MIGRATION_V2,) if version < 2 else ()), _MIGRATION_V3):
+                for stmt in script.split(";\n"):
+                    if stmt.strip():
+                        conn.execute(stmt)
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             conn.execute("COMMIT")
         except BaseException:

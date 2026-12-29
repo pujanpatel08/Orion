@@ -134,7 +134,7 @@ class ChatService:
             self._sessions.add(sid, "user", text, request_id=rid)
             clock = answer_clock(text, local)
             if clock is not None:
-                await self._notify("chat.delta", {"request_id": rid, "text": clock})
+                await self._notify("chat.delta", {"request_id": rid, "text": clock, "cloud_ok": True})
                 await self._notify("chat.done", {"request_id": rid, "dropped_sentences": 0})
                 self._sessions.add(sid, "assistant", clock, request_id=rid, source="clock")
                 return

@@ -5,10 +5,10 @@ import SwiftUI
 /// activates itself first or the window would open behind the frontmost app.
 final class SettingsWindow {
     private var window: NSWindow?
-    private var voice: (speaker: Speaker, models: VoiceModels, wake: WakeListener)?
+    private var voice: (speaker: Speaker, models: VoiceModels, wake: WakeListener, cloud: CloudVoice)?
 
     /// Gives the Voice section its speaker and models (call before the window first opens).
-    func configureVoice(speaker: Speaker, models: VoiceModels, wake: WakeListener) { voice = (speaker, models, wake) }
+    func configureVoice(speaker: Speaker, models: VoiceModels, wake: WakeListener, cloud: CloudVoice) { voice = (speaker, models, wake, cloud) }
 
     var isOpen: Bool { window?.isVisible ?? false }
 

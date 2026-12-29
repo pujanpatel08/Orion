@@ -56,7 +56,7 @@ async def run(service, text, session_id=None):
 async def test_clock_question_skips_the_model(svc):
     s, rec, conn = svc(fake := FakeOllama())
     rid = await run(s, "what time is it in tokyo rn")
-    assert rec.calls == [("chat.delta", {"request_id": rid, "text": "Thursday, December 17, 4:30 AM in Tokyo (tomorrow for you)."}),
+    assert rec.calls == [("chat.delta", {"request_id": rid, "text": "Thursday, December 17, 4:30 AM in Tokyo (tomorrow for you).", "cloud_ok": True}),
                          ("chat.done", {"request_id": rid, "dropped_sentences": 0})]
     assert fake.chat_bodies() == []
     assert [r[0] for r in conn.execute("select source from messages order by id")] == [None, "clock"]

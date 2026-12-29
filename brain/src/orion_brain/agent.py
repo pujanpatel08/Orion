@@ -13,6 +13,7 @@ from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
 from . import apps, clicks, interval, mail, places, reports
+from .aloud import PUBLIC_TOOLS, may_leave, owner_is_personal
 from .dates import fix
 from .followup import follow_up, paths, same_list
 from .gate import ModelGate
@@ -88,6 +89,8 @@ class TurnCtx:
     private_terms: frozenset[str] = frozenset()
     known_terms: frozenset[str] = frozenset()
     found: dict[str, list[str]] = field(default_factory=dict)
+    cleared: bool = False  # only code that knows what a reply can hold sets this
+    private: bool = False  # never goes back to False in a turn
 
 
 @dataclass
@@ -125,11 +128,25 @@ async def _stream(ctx: TurnCtx, messages: list[dict], temperature: float = CHAT_
         await stream.aclose()
 
 
+def _keep_here(ctx: TurnCtx) -> None:
+    """This turn, and the rest of the conversation the model can repeat from, is not for an online voice."""
+    if not ctx.private:
+        ctx.private = True
+        ctx.sessions.mark_private(ctx.sid)
+
+
+async def _say(ctx: TurnCtx, piece: str) -> None:
+    if not ctx.cleared:
+        _keep_here(ctx)
+    elif not ctx.private and not may_leave(piece, ctx.prefix.card, ctx.private_terms | ctx.known_terms):
+        ctx.private = True  # a saved fact: the model has those anyway, so the next turn is judged afresh
+    ctx.emitted.append(piece)
+    await ctx.notify("chat.delta", {"request_id": ctx.rid, "text": piece, **({} if ctx.private else {"cloud_ok": True})})
+
+
 async def _emit(ctx: TurnCtx, sentences: list[str]) -> None:
     for s in sentences:
-        piece = s if not ctx.emitted else " " + s
-        ctx.emitted.append(piece)
-        await ctx.notify("chat.delta", {"request_id": ctx.rid, "text": piece})
+        await _say(ctx, s if not ctx.emitted else " " + s)
 
 
 def _nonempty(value: object) -> bool:
@@ -199,6 +216,8 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         log.info("tool call refused: %s", call.name if call.name in REGISTRY else "unknown")
         return {"ok": False, "error": "not allowed"}
     spec = REGISTRY[call.name]
+    if call.name not in PUBLIC_TOOLS or (call.name == "weather" and not call.arguments.get("place")):  # weather "here" says where here is
+        _keep_here(ctx)
     summ = summary(call.name, d.args)
     if announce and st.calls == 0 and ctx.origin != "typed" and not ctx.emitted:
         await _emit(ctx, [ON_IT])
@@ -222,6 +241,7 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         # Failure text that is not one of ours (names the system listed, runner output) is outside
         # text: the session is tainted and the model sees it only as untrusted data.
         ctx.sessions.taint(ctx.sid)
+        _keep_here(ctx)
         out["error"] = "failed"
         out["untrusted_data"] = {"error": err, "details": details}
         return out
@@ -314,6 +334,8 @@ async def _try_brain_only(ctx: TurnCtx, now: datetime) -> bool:
     """Requests the brain answers itself: sums, the briefing, "remember that ..." and its own name."""
     t = _clean(ctx.text)
     low = t.lower()
+    remembers = ctx.remember and (m := _REMEMBER.fullmatch(t)) and not _NOT_A_FACT.match(m.group("fact")) and len(m.group("fact")) <= 300
+    ctx.cleared = not remembers and not _BRIEF.fullmatch(low.replace("’", "'"))
     if ctx.origin == "wake" and _MISHEARD_WAKE.fullmatch(ctx.text.strip(" .!?,")):
         await _finish_fast(ctx, [HERE_REPLY])
     elif (answer := quick_answer(t)) is not None:
@@ -324,11 +346,12 @@ async def _try_brain_only(ctx: TurnCtx, now: datetime) -> bool:
         await _finish_fast(ctx, [HELP_REPLY])
     elif _BRIEF.fullmatch(low.replace("’", "'")):
         await _finish_fast(ctx, await _brief(ctx, now))
-    elif ctx.remember and (m := _REMEMBER.fullmatch(t)) and not _NOT_A_FACT.match(m.group("fact")) and len(m.group("fact")) <= 300:
+    elif remembers:
         fact = m.group("fact").strip()
         new = ctx.remember(fact[0].upper() + fact[1:])
         await _finish_fast(ctx, ["I'll remember that." if new else "I already knew that one."])
     else:
+        ctx.cleared = False
         return False
     return True
 
@@ -383,6 +406,7 @@ async def _try_fast(ctx: TurnCtx) -> bool:
             return False
         fast, owner = yes
     exact = owner is ctx.text
+    ctx.cleared = True
     st = _State()
     said: list[str] = []
     while True:
@@ -743,8 +767,7 @@ async def _answer_from(ctx: TurnCtx, what: str, text: str) -> None:
         while buf and (m := re.match(r".+?(?:[.!?][\"”']?(?=\s)|\n+|$)" if final else r".+?(?:[.!?][\"”']?(?=\s)|\n+)", buf, re.S)):
             piece, buf = re.sub(r"[*#`]+", "", m.group(0)), buf[m.end():]
             if piece.strip() or ctx.emitted:
-                ctx.emitted.append(piece)
-                await ctx.notify("chat.delta", {"request_id": ctx.rid, "text": piece})
+                await _say(ctx, piece)
 
     async with ctx.gate.chat():
         async for item in _stream(ctx, messages, temperature=READER_TEMPERATURE, num_predict=READER_NUM_PREDICT):
@@ -793,9 +816,12 @@ def _honest(ctx: TurnCtx, st: _State, sentences: list[str]) -> list[str]:
 
 async def run_turn(ctx: TurnCtx) -> None:
     rid, sid = ctx.rid, ctx.sid
+    if owner_is_personal(ctx.text, ctx.private_terms | ctx.known_terms):
+        _keep_here(ctx)
     if await _try_fast(ctx):
         return
     st = _State()
+    ctx.cleared = not ctx.sessions.is_private(sid)  # the model can repeat anything said earlier
     if ctx.tools and about_screen(_clean(ctx.text)):
         await _read_screen(ctx)
         return

@@ -45,10 +45,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let wav = ProcessInfo.processInfo.environment["ORION_FAKE_MIC_WAV"] { mic = FileMic(url: URL(filePath: wav)) }
         #endif
         self.speaker = speaker
+        let cloudVoice = CloudVoice()
+        speaker.cloud = cloudVoice
         let wake = WakeListener(mic: mic, models: voiceModels, isSpeaking: { speaker.isSpeaking })
         self.wake = wake
         systemPauses = SystemPauses(listener: wake)
-        settingsWindow.configureVoice(speaker: speaker, models: voiceModels, wake: wake)
+        settingsWindow.configureVoice(speaker: speaker, models: voiceModels, wake: wake, cloud: cloudVoice)
         let confirm = ConfirmationCenter(speak: { speaker.enqueue($0) })
         confirmation = confirm
         let chat = ChatController(brain: controller.client, store: store, speaker: speaker,

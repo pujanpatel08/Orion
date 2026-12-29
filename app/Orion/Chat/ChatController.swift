@@ -14,6 +14,8 @@ final class ChatController {
     @ObservationIgnored private let speaker: Speaker?
     @ObservationIgnored private let speakSetting: () -> SpeakReplies
     @ObservationIgnored private var sentences = SentenceBuffer()
+    /// Everything in this reply so far may go to an online voice. One private piece keeps the rest here.
+    @ObservationIgnored private var cloudOK = true
     /// A reply the owner talked over: its remaining sentences are not spoken.
     @ObservationIgnored private var mutedRequestId: String?
     /// The finished reply is still being read out; the next end of speech is its end.
@@ -69,6 +71,7 @@ final class ChatController {
     }
 
     private func silence() {
+        cloudOK = true
         replyBeingSpoken = nil
         sentences = SentenceBuffer()
         mutedRequestId = nil
@@ -92,13 +95,14 @@ final class ChatController {
 
     /// Feeds the active reply's text to the speaker, a sentence at a time.
     private func speak(_ n: BrainNotification) {
+        if case .chatDelta(let rid, _, false) = n, rid == store.activeRequestId { cloudOK = false }
         guard let speaker, store.activeRequestId != mutedRequestId,
               SpeechPolicy.shouldSpeak(origin: store.origin, setting: speakSetting()) else { return }
         switch n {
-        case .chatDelta(let rid, let text) where rid == store.activeRequestId:
-            sentences.add(text).forEach { speaker.enqueue($0) }
+        case .chatDelta(let rid, let text, _) where rid == store.activeRequestId:
+            sentences.add(text).forEach { speaker.enqueue($0, cloudOK: cloudOK) }
         case .chatDone(let rid, _) where rid == store.activeRequestId:
-            if let rest = sentences.flush() { speaker.enqueue(rest) }
+            if let rest = sentences.flush() { speaker.enqueue(rest, cloudOK: cloudOK) }
             replyBeingSpoken = speaker.isSpeaking ? speaker.generation : nil
         case .chatError(let rid, _) where rid == store.activeRequestId:
             _ = sentences.flush()

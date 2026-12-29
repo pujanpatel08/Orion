@@ -205,6 +205,21 @@ struct VoiceControllerTests {
         #expect(r.tts.sentences == ["Hello there."])
     }
 
+    @Test func onePrivatePieceKeepsTheRestOfTheReplyOffTheOnlineVoice() async {
+        final class Cloud: CloudSpeech {
+            var said: [String] = []
+            func samples(_ s: String) async -> [Float]? { said.append(s); return nil }
+        }
+        let r = await Rig(), cloud = Cloud()
+        r.speaker.cloud = cloud
+        r.store.input = "hi"; await r.chat.submit(origin: .pushToTalk)
+        r.chat.handle(.chatDelta(requestId: "r1", text: "One.", cloudOK: true))
+        r.chat.handle(.chatDelta(requestId: "r1", text: " Two."))
+        r.chat.handle(.chatDelta(requestId: "r1", text: " Three.", cloudOK: true))
+        for _ in 0..<60 { if r.tts.sentences.count == 3 { break }; r.out.release(); try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(cloud.said == ["One."])
+    }
+
     @Test func eachSentenceIsSpokenAsItArrives() async {
         let r = await Rig()
         r.store.input = "hi"; await r.chat.submit(origin: .pushToTalk)

@@ -59,7 +59,7 @@ final class ChatStore {
 
     func apply(_ n: BrainNotification, at: Date) {
         switch n {
-        case .chatDelta(let rid, let text):
+        case .chatDelta(let rid, let text, _):
             guard rid == activeRequestId else { return }
             if let i = streamingIndex() { turns[i].text += text }
             else { turns.append(Turn(id: UUID(), role: .assistant, text: text, state: .streaming)) }

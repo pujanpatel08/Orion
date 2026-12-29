@@ -16,6 +16,9 @@ final class Speaker {
     /// Everything queued was spoken to the end (not called after `stop()`).
     @ObservationIgnored var onFinished: (() -> Void)?
 
+    /// Optional online voice, asked only for sentences marked `cloudOK`. Nil, or no answer, means the Mac voice.
+    @ObservationIgnored var cloud: (any CloudSpeech)?
+
     @ObservationIgnored private let tts: any TextToSpeech
     @ObservationIgnored private let output: any AudioOutput
     /// Bumped by `stop()`; work from an older generation is discarded.
@@ -30,15 +33,19 @@ final class Speaker {
         self.voice = voice
     }
 
-    func enqueue(_ sentence: String) {
+    /// `cloudOK` is false unless the caller knows the text holds nothing private.
+    func enqueue(_ sentence: String, cloudOK: Bool = false) {
         let text = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         let gen = generation
         let previous = lastSynthesis
         let voice = self.voice
+        let cloud = cloudOK ? self.cloud : nil
         // Synthesis runs one sentence at a time, in order, ahead of playback.
         let task = Task { [tts] () -> [Float]? in
             _ = await previous?.value
+            guard !Task.isCancelled else { return nil }
+            if let cloud, let samples = await cloud.samples(text) { return gen == generation ? samples : nil }
             guard !Task.isCancelled else { return nil }
             let samples = try? await tts.synthesize(text, voice: voice)
             return gen == generation ? samples : nil

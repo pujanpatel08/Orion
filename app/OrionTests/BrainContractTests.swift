@@ -16,7 +16,7 @@ import Foundation
         try await client.connect(port: port, token: token)
         let r = try await client.call("chat.send", ChatSendParams(text: "what time is it in tokyo"), as: ChatSendResult.self)
         try await waitUntil(5) { got.contains(.chatDone(requestId: r.requestId, droppedSentences: 0)) }
-        #expect(got.contains { if case .chatDelta(r.requestId, let t) = $0 { t.contains(" in Tokyo") } else { false } })
+        #expect(got.contains { if case .chatDelta(r.requestId, let t, _) = $0 { t.contains(" in Tokyo") } else { false } })
         let s = try await client.call("status.get", EmptyParams(), as: StatusResult.self)
         #expect(s.ollama == "down" && s.brainVersion == "0.1.0")
         client.disconnect(); await sup.stop()
