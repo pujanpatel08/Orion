@@ -130,9 +130,8 @@ async def _stream(ctx: TurnCtx, messages: list[dict], temperature: float = CHAT_
 
 def _keep_here(ctx: TurnCtx) -> None:
     """This turn, and the rest of the conversation the model can repeat from, is not for an online voice."""
-    if not ctx.private:
-        ctx.private = True
-        ctx.sessions.mark_private(ctx.sid)
+    ctx.private = True  # may already be set by a saved fact, which does not mark the conversation
+    ctx.sessions.mark_private(ctx.sid)
 
 
 async def _say(ctx: TurnCtx, piece: str) -> None:

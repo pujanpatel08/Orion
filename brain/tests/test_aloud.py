@@ -79,3 +79,23 @@ async def test_remember_and_local_weather(make):  # noqa: F811
     await run(svc, "remember that the gate code is 4471")
     await run(svc, "what was that again")
     assert cloud(app) == [False, False]
+
+
+async def test_a_private_read_after_a_saved_fact_still_marks_the_conversation(make):  # noqa: F811
+    from orion_brain.agent import _keep_here, _say
+    from orion_brain.sessions import SessionStore
+
+    class Ctx:
+        cleared, private, rid, sid = True, False, "r", "s"
+        private_terms = known_terms = frozenset()
+        emitted: list[str] = []
+        prefix = type("P", (), {"card": CARD})
+
+    svc, app, conn = make(FakeOllama())
+    ctx = Ctx()
+    ctx.notify, ctx.sessions = app, SessionStore(conn, now=svc._now)
+    ctx.sid = ctx.sessions.new()
+    await _say(ctx, "Peanuts are out.")
+    assert not ctx.sessions.is_private(ctx.sid)
+    _keep_here(ctx)  # what a private tool call does
+    assert ctx.sessions.is_private(ctx.sid)
