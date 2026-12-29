@@ -53,6 +53,11 @@ def test_a_small_number_is_the_same_said_or_written(a, b):
     assert may_leave("It says 38.", f"- Is {b}.", frozenset())
 
 
+def test_numbers_from_two_facts_are_not_only_read_as_one():
+    card = "- Is turning thirty.\n- Seven cats."
+    assert not any(may_leave(f"It's {n}.", card, frozenset()) for n in ("30", "7", "thirty", "seven", "37"))
+
+
 @pytest.mark.parametrize("tool, args, public", [
     ("media", {"action": "now_playing"}, False), ("media", {"action": "pause"}, True), ("cancel_timer", {}, False), ("list_timers", {}, False),
     ("weather", {"place": ""}, False), ("weather", {"place": "Oslo"}, True), ("web_search", {"site": "directions"}, False), ("web_search", {"site": "maps"}, False), ("web_search", {"site": "new"}, False),

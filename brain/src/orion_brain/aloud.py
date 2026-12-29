@@ -73,7 +73,8 @@ def _numbers(text: str) -> tuple[set[str], bool]:
         beside = end is not None and re.fullmatch(r"[\W_]*(?:and|point|oh|o)?[\W_]*", plain[end:m.start()]) is not None
         big = big or beside or w in _BIG or (w.isdigit() and len(w) > 2) or bool(re.match(r"\d+\s?[kmb]\b", plain[m.start():]))
         if m["tens"]:
-            small.add(str(_TENS[m["tens"]] + _VALUE[m["unit"]]))
+            t, u = _TENS[m["tens"]], _VALUE[m["unit"]]
+            small |= {str(t + u), str(t), str(u)}  # one number, or two that happen to stand together
         elif w not in ("one", "first"):  # "that one", "first, boil it"
             small.add(str(int(w)) if w.isdigit() else str(_VALUE.get(w, w)))
         end = m.end()
