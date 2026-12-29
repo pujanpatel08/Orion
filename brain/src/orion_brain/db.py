@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS tainted_sessions (session_id TEXT PRIMARY KEY REFEREN
 INSERT OR IGNORE INTO tainted_sessions SELECT DISTINCT session_id FROM messages;
 """
 
-# v3: conversations no online voice may read from. Older ones all count as private: nobody checked them.
+# v3: unused since build 105, kept because installed databases have it. Conversations no online voice may read from. Older ones all count as private: nobody checked them.
 _MIGRATION_V3 = """
 CREATE TABLE IF NOT EXISTS private_sessions (session_id TEXT PRIMARY KEY REFERENCES sessions(id));
 INSERT OR IGNORE INTO private_sessions SELECT DISTINCT session_id FROM messages;

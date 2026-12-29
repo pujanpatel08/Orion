@@ -13,7 +13,7 @@ from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
 from . import apps, clicks, interval, mail, places, reports
-from .aloud import is_public, may_leave, owner_is_personal
+from .aloud import is_fixed
 from .dates import fix
 from .followup import follow_up, paths, same_list
 from .gate import ModelGate
@@ -89,8 +89,6 @@ class TurnCtx:
     private_terms: frozenset[str] = frozenset()
     known_terms: frozenset[str] = frozenset()
     found: dict[str, list[str]] = field(default_factory=dict)
-    cleared: bool = False  # only code that knows what a reply can hold sets this
-    private: bool = False  # never goes back to False in a turn
 
 
 @dataclass
@@ -128,24 +126,16 @@ async def _stream(ctx: TurnCtx, messages: list[dict], temperature: float = CHAT_
         await stream.aclose()
 
 
-def _keep_here(ctx: TurnCtx) -> None:
-    """This turn, and the rest of the conversation the model can repeat from, is not for an online voice."""
-    ctx.private = True  # may already be set by a saved fact, which does not mark the conversation
-    ctx.sessions.mark_private(ctx.sid)
-
-
-async def _say(ctx: TurnCtx, piece: str) -> None:
-    if not ctx.cleared:
-        _keep_here(ctx)
-    elif not ctx.private and not may_leave(piece, ctx.prefix.card, ctx.private_terms | ctx.known_terms):
-        ctx.private = True  # a saved fact: the model has those anyway, so the next turn is judged afresh
+async def _say(ctx: TurnCtx, piece: str, *, fixed: bool = False) -> None:
+    """`fixed`: Orion's own code wrote this, so an online voice may speak it. Never pass it for anything the model wrote."""
+    ok = fixed and not is_personal(piece, ctx.private_terms | ctx.known_terms)
     ctx.emitted.append(piece)
-    await ctx.notify("chat.delta", {"request_id": ctx.rid, "text": piece, **({} if ctx.private else {"cloud_ok": True})})
+    await ctx.notify("chat.delta", {"request_id": ctx.rid, "text": piece, **({"cloud_ok": True} if ok else {})})
 
 
-async def _emit(ctx: TurnCtx, sentences: list[str]) -> None:
+async def _emit(ctx: TurnCtx, sentences: list[str], *, fixed: bool = False) -> None:
     for s in sentences:
-        await _say(ctx, s if not ctx.emitted else " " + s)
+        await _say(ctx, s if not ctx.emitted else " " + s, fixed=fixed)
 
 
 def _nonempty(value: object) -> bool:
@@ -215,8 +205,6 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         log.info("tool call refused: %s", call.name if call.name in REGISTRY else "unknown")
         return {"ok": False, "error": "not allowed"}
     spec = REGISTRY[call.name]
-    if not is_public(call.name, d.args.model_dump(mode="json")):
-        _keep_here(ctx)
     summ = summary(call.name, d.args)
     if announce and st.calls == 0 and ctx.origin != "typed" and not ctx.emitted:
         await _emit(ctx, [ON_IT])
@@ -240,7 +228,6 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         # Failure text that is not one of ours (names the system listed, runner output) is outside
         # text: the session is tainted and the model sees it only as untrusted data.
         ctx.sessions.taint(ctx.sid)
-        _keep_here(ctx)
         out["error"] = "failed"
         out["untrusted_data"] = {"error": err, "details": details}
         return out
@@ -334,15 +321,14 @@ async def _try_brain_only(ctx: TurnCtx, now: datetime) -> bool:
     t = _clean(ctx.text)
     low = t.lower()
     remembers = ctx.remember and (m := _REMEMBER.fullmatch(t)) and not _NOT_A_FACT.match(m.group("fact")) and len(m.group("fact")) <= 300
-    ctx.cleared = not remembers and not _BRIEF.fullmatch(low.replace("’", "'"))
     if ctx.origin == "wake" and _MISHEARD_WAKE.fullmatch(ctx.text.strip(" .!?,")):
-        await _finish_fast(ctx, [HERE_REPLY])
+        await _finish_fast(ctx, [HERE_REPLY], fixed=True)
     elif (answer := quick_answer(t)) is not None:
-        await _finish_fast(ctx, [answer])
+        await _finish_fast(ctx, [answer], fixed=True)
     elif cant := next((say for rx, say in _CANT if rx.fullmatch(t)), None):
-        await _finish_fast(ctx, [cant])
+        await _finish_fast(ctx, [cant], fixed=True)
     elif _HELP.fullmatch(low):
-        await _finish_fast(ctx, [HELP_REPLY])
+        await _finish_fast(ctx, [HELP_REPLY], fixed=True)
     elif _BRIEF.fullmatch(low.replace("’", "'")):
         await _finish_fast(ctx, await _brief(ctx, now))
     elif remembers:
@@ -350,7 +336,6 @@ async def _try_brain_only(ctx: TurnCtx, now: datetime) -> bool:
         new = ctx.remember(fact[0].upper() + fact[1:])
         await _finish_fast(ctx, ["I'll remember that." if new else "I already knew that one."])
     else:
-        ctx.cleared = False
         return False
     return True
 
@@ -405,10 +390,11 @@ async def _try_fast(ctx: TurnCtx) -> bool:
             return False
         fast, owner = yes
     exact = owner is ctx.text
-    ctx.cleared = True
+    fixed = True
     st = _State()
     said: list[str] = []
     while True:
+        fixed = fixed and is_fixed(fast.tool, fast.args)
         d = decide(fast.tool, fast.args, owner, ctx.sessions.is_tainted(ctx.sid) and not exact, ctx.local)
         if d.tier >= Tier.NEVER or d.args is None:
             log.info("T0 command refused: %s", fast.tool)
@@ -435,7 +421,7 @@ async def _try_fast(ctx: TurnCtx) -> bool:
         if not (fast.tool == "open_app" and fast.after.tool == "open_url"):
             said.append(reply)  # "Opening Chrome. Opening YouTube." says one thing twice
         fast = fast.after
-    await _finish_fast(ctx, [*said, reply])
+    await _finish_fast(ctx, [*said, reply], fixed=fixed)
     return True
 
 
@@ -780,8 +766,8 @@ async def _answer_from(ctx: TurnCtx, what: str, text: str) -> None:
     ctx.sessions.add(ctx.sid, "assistant", "".join(ctx.emitted), request_id=ctx.rid, source="llm")
 
 
-async def _finish_fast(ctx: TurnCtx, replies: list[str]) -> None:
-    await _emit(ctx, replies)
+async def _finish_fast(ctx: TurnCtx, replies: list[str], *, fixed: bool = False) -> None:
+    await _emit(ctx, replies, fixed=fixed)
     await ctx.notify("chat.done", {"request_id": ctx.rid, "dropped_sentences": 0})
     ctx.sessions.add(ctx.sid, "assistant", "".join(ctx.emitted), request_id=ctx.rid, source="clock")
 
@@ -815,12 +801,9 @@ def _honest(ctx: TurnCtx, st: _State, sentences: list[str]) -> list[str]:
 
 async def run_turn(ctx: TurnCtx) -> None:
     rid, sid = ctx.rid, ctx.sid
-    if owner_is_personal(ctx.text, ctx.private_terms | ctx.known_terms):
-        _keep_here(ctx)
     if await _try_fast(ctx):
         return
     st = _State()
-    ctx.cleared = not ctx.sessions.is_private(sid)  # the model can repeat anything said earlier
     if ctx.tools and about_screen(_clean(ctx.text)):
         await _read_screen(ctx)
         return

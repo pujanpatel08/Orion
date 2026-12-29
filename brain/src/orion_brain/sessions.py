@@ -53,13 +53,6 @@ class SessionStore:
         ).fetchone()
         return row is not None
 
-    def mark_private(self, session_id: str) -> None:
-        """Something about the owner was said or read here: the model's replies stay off online voices."""
-        self._conn.execute("INSERT OR IGNORE INTO private_sessions(session_id) VALUES (?)", (session_id,))
-
-    def is_private(self, session_id: str) -> bool:
-        return self._conn.execute("SELECT 1 FROM private_sessions WHERE session_id = ?", (session_id,)).fetchone() is not None
-
     def current(self) -> str:
         now = self._now()
         row = self._conn.execute(

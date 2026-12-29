@@ -32,7 +32,7 @@ struct CloudVoiceSection: View {
                 .disabled(key.isEmpty || cloud.isConnecting)
             }
             if let note = cloud.note { Text(note).font(.caption).foregroundStyle(.secondary) }
-            Text("Sends the text of a reply to ElevenLabs and uses your credits. Replies that touch your email, calendar, messages, screen, files or saved facts keep the Mac voice, as do replies when ElevenLabs is slow or offline.")
+            Text("ElevenLabs speaks only Orion's own set replies, such as \"Volume 40\", sums, the time, and the weather in a city you name. Their text is sent to ElevenLabs and uses your credits. Everything else keeps the Mac voice, as do set replies when ElevenLabs is slow or offline.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .task(id: cloud.hasKey) { await cloud.loadVoices() }
