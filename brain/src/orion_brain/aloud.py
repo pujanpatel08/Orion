@@ -53,7 +53,13 @@ _SMALL = {w: n for n, w in enumerate("zero one two three four five six seven eig
                                      "sixteen seventeen eighteen nineteen".split())}
 _TENS = {w: n * 10 for n, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
 _BIG = frozenset({"hundred", "hundreds", "thousand", "thousands", "million", "millions", "billion", "billions", "dozen", "grand"})
-_NUMBER = re.compile(rf"\d+|\b(?:{'|'.join([*_SMALL, *_TENS, *_BIG])})\b", re.I)
+# "Fourteenth" and "thirty-seventh" are 14 and 37: birthdays and streets are said that way.
+_ORDINALS = {w: n for n, w in enumerate("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth "
+                                        "fifteenth sixteenth seventeenth eighteenth nineteenth".split(), 1)}
+_ORDINALS |= {w[:-1] + "ieth": n for w, n in _TENS.items()}
+_VALUE = _SMALL | _TENS | _ORDINALS
+_UNITS = [w for w, n in (_SMALL | _ORDINALS).items() if 0 < n < 10]
+_NUMBER = re.compile(rf"\d+|\b(?P<tens>{'|'.join(_TENS)})[\W_]*(?P<unit>{'|'.join(_UNITS)})\b|\b(?:{'|'.join([*_VALUE, *_BIG])})\b", re.I)
 
 
 def _numbers(text: str) -> tuple[set[str], bool]:
@@ -66,14 +72,16 @@ def _numbers(text: str) -> tuple[set[str], bool]:
         w = m.group()
         beside = end is not None and re.fullmatch(r"[\W_]*(?:and|point|oh|o)?[\W_]*", plain[end:m.start()]) is not None
         big = big or beside or w in _BIG or (w.isdigit() and len(w) > 2) or bool(re.match(r"\d+\s?[kmb]\b", plain[m.start():]))
-        if w != "one":  # "that one"
-            small.add(str(int(w)) if w.isdigit() else str(_SMALL.get(w, _TENS.get(w, w))))
+        if m["tens"]:
+            small.add(str(_TENS[m["tens"]] + _VALUE[m["unit"]]))
+        elif w not in ("one", "first"):  # "that one", "first, boil it"
+            small.add(str(int(w)) if w.isdigit() else str(_VALUE.get(w, w)))
         end = m.end()
     return small, big
 
 
 def _roots(text: str) -> set[str]:
-    return {w[:_ROOT] for _, w in _words(text) if len(w) > 2 and w not in _COMMON and w not in _SMALL and w not in _TENS and w not in _BIG}
+    return {w[:_ROOT] for _, w in _words(text) if len(w) > 2 and w not in _COMMON and w not in _VALUE and w not in _BIG}
 
 
 def owner_is_personal(text: str, terms: frozenset[str]) -> bool:

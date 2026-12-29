@@ -46,6 +46,13 @@ def test_small_numbers_are_compared_and_big_ones_are_free_without_saved_ones():
     assert may_leave("Everest is 8,849 metres tall.", "- Has a 7 year old.", frozenset())
 
 
+@pytest.mark.parametrize("a, b", [("37", "thirty-seven"), ("37", "thirty seven"), ("37th", "thirty-seventh"), ("14", "fourteenth"), ("30", "thirtieth"),
+                                  ("7", "seven"), ("21", "twentyone")])
+def test_a_small_number_is_the_same_said_or_written(a, b):
+    assert not may_leave(f"It says {b}.", f"- Is {a}.", frozenset()) and not may_leave(f"It says {a}.", f"- Is {b}.", frozenset())
+    assert may_leave("It says 38.", f"- Is {b}.", frozenset())
+
+
 @pytest.mark.parametrize("tool, args, public", [
     ("media", {"action": "now_playing"}, False), ("media", {"action": "pause"}, True), ("cancel_timer", {}, False), ("list_timers", {}, False),
     ("weather", {"place": ""}, False), ("weather", {"place": "Oslo"}, True), ("web_search", {"site": "directions"}, False), ("web_search", {"site": "maps"}, False), ("web_search", {"site": "new"}, False),
