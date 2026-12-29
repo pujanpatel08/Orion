@@ -12,9 +12,9 @@ from datetime import datetime, timedelta
 from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
-from . import apps, clicks, interval, mail, places, reports
+from . import apps, clicks, interval, mail, places, reports, saved
 from .aloud import is_fixed
-from .dates import fix
+from .dates import every, fix, say
 from .followup import follow_up, paths, same_list
 from .gate import ModelGate
 from .honesty import unbacked
@@ -374,7 +374,7 @@ async def _try_fast(ctx: TurnCtx) -> bool:
     now = ctx.local.astimezone(ZoneInfo(ctx.tz))
     if await _try_follow_up(ctx):
         return True
-    if await _try_mail(ctx) or await _try_press(ctx) or await _try_person(ctx) or await _try_app(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
+    if await _try_saved(ctx, now) or await _try_mail(ctx) or await _try_press(ctx) or await _try_person(ctx) or await _try_app(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
         return True
     if wants_repeat(ctx.text, now):
         await _finish_fast(ctx, [CANT_REPEAT])
@@ -562,6 +562,75 @@ async def _press(ctx: TurnCtx, st: _State, a: clicks.Press, *, menus: bool = Fal
             reply = "More than one thing there has that name, so I left them alone."
         else:
             reply = apps.why_not(err, apps.Ask(kind, where, "show", str(hits[0]["name"])))
+    await _finish_fast(ctx, [reply])
+    return True
+
+
+def _is_brief(text: str) -> bool:
+    return bool(_BRIEF.fullmatch(text.lower().replace("’", "'")))
+
+
+async def _try_saved(ctx: TurnCtx, now: datetime) -> bool:
+    """"Pause the music in 20 minutes", "when I say movie time, close Slack". The app keeps the owner's words and says them again when due."""
+    if ctx.origin == "scheduled" or (a := saved.ask(ctx.text, now, _is_brief)) is None:
+        return False
+    st = _State()
+
+    async def call(tool: str, **args: object) -> dict:
+        return await _run_call(ctx, st, ToolCall(tool, args), announce=False, exact=True)
+
+    async def items(tool: str, key: str) -> list[dict] | None:
+        out = await call(tool)
+        return [i for i in (out.get("result") or {}).get(key) or [] if isinstance(i, dict)] if out.get("ok") else None
+
+    def due(i: dict) -> str:
+        at = datetime.fromisoformat(str(i["at"])).astimezone(now.tzinfo)
+        return every(i["repeat"], at) if i.get("repeat") else say(at, now)
+
+    full = "You have as many saved as I can keep. Cancel one first."
+    if a.kind == "say":
+        reply = a.command
+    elif a.kind == "schedule":
+        out = await call("schedule_command", command=a.command, at=a.at.isoformat(), **({"repeat": a.repeat} if a.repeat else {}))
+        # A message, a call or an email shows its card when the time comes.
+        later = " I'll ask you before it goes." if ask(a.command) or mail.ask(a.command) else ""
+        reply = f"Okay, {every(a.repeat, a.at) if a.repeat else say(a.at, now)}: {a.command}.{later}" if out.get("ok") else full if _plain(out) == "too many saved" else "I couldn't schedule that."
+    elif a.kind == "save":
+        out = await call("save_routine", name=a.name, command=a.command)
+        reply = f"Got it. When you say \"{a.name}\", I'll do this: {a.command}." if out.get("ok") else full if _plain(out) == "too many saved" else "I couldn't save that."
+    elif a.kind in ("list", "cancel"):
+        found = await items("list_scheduled", "commands")
+        if found is None:
+            reply = "I couldn't check those."
+        elif not found:
+            reply = "Nothing's scheduled to run."
+        elif a.kind == "list":
+            reply = "I'll run " + "; ".join(f"\"{i['command']}\" {due(i)}" for i in found[:6]) + (f"; and {len(found) - 6} more" if len(found) > 6 else "") + "."
+        else:
+            hits = found if a.everything or (not a.command and len(found) == 1) else saved.pick(a.command, found, "command")
+            if not hits and not a.command:
+                reply = f"There are {len(found)}. Which one? You can say \"what do you have scheduled\"."
+            elif not hits:
+                if not re.search(r"\bscheduled\b", ctx.text, re.I):
+                    return False  # "stop the daily standup" may be about something else
+                reply = f"I don't have {a.command} scheduled."
+            else:
+                done = [i["command"] for i in hits if (await call("cancel_scheduled", id=i["id"])).get("ok")]
+                reply = f"Cancelled: {'; '.join(done)}." if done else "I couldn't cancel it."
+    else:
+        found = await items("list_routines", "routines")
+        if found is None:
+            reply = "I couldn't check your routines."
+        elif a.kind == "routines":
+            reply = "Your routines: " + "; ".join(f"\"{i['name']}\" does this: {i['command']}" for i in found[:8]) + "." if found else "You don't have any routines yet. Say something like: when I say movie time, close Slack and set the volume to 40."
+        elif not (hits := [i for i in found if saved.plain(i["name"]) == saved.plain(a.name)] or saved.pick(a.name, found, "name")):
+            reply = f"I don't have a routine called {a.name}."
+        elif len(hits) > 1:
+            reply = f"I found {len(hits)}: {places.said_list([i['name'] for i in hits])}. Say the whole name."
+        elif a.kind == "tell":
+            reply = f"\"{hits[0]['name']}\" does this: {hits[0]['command']}."
+        else:
+            reply = f"Forgot {hits[0]['name']}." if (await call("delete_routine", id=hits[0]["id"])).get("ok") else "I couldn't delete it."
     await _finish_fast(ctx, [reply])
     return True
 

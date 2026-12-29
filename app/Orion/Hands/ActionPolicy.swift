@@ -115,6 +115,12 @@ nonisolated enum ActionPolicy {
         "repeat_reminder": Spec(sideEffect: true, taints: false, named: ["text"], verbs: ["remind", "reminder"]),
         "list_repeating": Spec(sideEffect: false, taints: false, named: [], verbs: []),
         "stop_repeating": Spec(sideEffect: true, taints: false, named: [], verbs: ["stop", "quit", "cancel", "delete", "remove", "turn", "clear"]),
+        "schedule_command": Spec(sideEffect: true, taints: false, named: ["command"], verbs: []),
+        "list_scheduled": Spec(sideEffect: false, taints: false, named: [], verbs: []),
+        "cancel_scheduled": Spec(sideEffect: true, taints: false, named: [], verbs: ["cancel", "stop", "delete", "remove", "turn", "clear"]),
+        "save_routine": Spec(sideEffect: true, taints: false, named: ["name", "command"], verbs: []),
+        "list_routines": Spec(sideEffect: false, taints: false, named: [], verbs: []),
+        "delete_routine": Spec(sideEffect: true, taints: false, named: [], verbs: ["delete", "remove", "forget", "cancel"]),
         "app_items": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "app_read": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "ui_items": Spec(sideEffect: false, taints: true, named: [], verbs: []),
@@ -525,6 +531,12 @@ nonisolated enum Validator {
         "repeat_reminder": (["text": .str(1, 120), "minutes": .int(5, 1440)],
                             ["start": .int(0, 1439), "end": .int(0, 1439), "weekdays": .bool, "for_minutes": .int(5, 1440)]),
         "list_repeating": ([:], [:]),
+        "schedule_command": (["command": .str(1, 300), "at": .date], ["repeat": .rule]),
+        "list_scheduled": ([:], [:]),
+        "cancel_scheduled": (["id": .str(1, 64)], [:]),
+        "save_routine": (["name": .str(1, 60), "command": .str(1, 300)], [:]),
+        "list_routines": ([:], [:]),
+        "delete_routine": (["id": .str(1, 64)], [:]),
         "app_items": (["kind": .str(1, 40)], ["app": .str(0, 60)]),
         "app_read": (["app": .str(1, 60), "kind": .str(1, 40), "name": .str(1, 200)], [:]),
         "ui_items": (["kind": .oneOf(["button", "field"])], ["app": .str(0, 60)]),
@@ -605,6 +617,8 @@ nonisolated enum Validator {
             return ["level", "delta"].filter(present).count == (o["action"]?.string == "brightness" ? 1 : 0)
         case "create_reminder":
             return inWindow(dates["due"]) && (!present("repeat") || dates["due"] != nil)
+        case "schedule_command":
+            return inWindow(dates["at"])
         case "list_events":
             guard let s = dates["start"], let e = dates["end"] else { return false }
             return e > s && e.timeIntervalSince(s) <= 31 * day

@@ -309,7 +309,7 @@ _RULES = [
     ("days", _rx(rf"(?:{_EVERY}(?=(?:{_DAYS}))|\bon (?=(?:{_DAYS})s\b))((?:{_DAYS})s?(?:{_AND}(?:every |on )?(?:{_DAYS})s?)*)\b{_PART_OF}(?!['’]s)")),
     ("weekdays", _rx(rf"(?:{_EVERY}weekday|\bon weekdays|\bweekdays(?= at\b)){_PART_OF}\b")),
     ("weekends", _rx(rf"(?:{_EVERY}weekend|\bon weekends){_PART_OF}\b")),
-    ("daily", _rx(rf"{_EVERY}(?:day\b(?: in the| at)?{_PART_OF}|(morning|afternoon|evening|night))\b|\b(?:every ?day|daily)\b(?=\s*(?:$|[,.]|(?:at|in|to)\b))")),
+    ("daily", _rx(rf"{_EVERY}(?:day\b(?: in the(?= [mae])| at(?= night))?{_PART_OF}|(morning|afternoon|evening|night))\b|\b(?:every ?day|daily)\b(?=\s*(?:$|[,.]|(?:at|in|to)\b))")),
     ("weekly", _rx(rf"{_EVERY}week\b|\bweekly\b(?=\s*(?:$|[,.]|(?:at|on|to)\b))")),
     ("monthly", _rx(rf"(?: of)? {_EVERY.removeprefix(chr(92) + 'b')}month\b|\bmonthly\b(?=\s*(?:$|[,.]|(?:at|on|to)\b))")),
     ("yearly", _rx(rf"{_EVERY}year\b|\b(?:yearly|annually)\b")),

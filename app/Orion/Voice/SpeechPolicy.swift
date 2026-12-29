@@ -12,8 +12,10 @@ enum SpeakReplies: String {
 }
 
 enum SpeechPolicy {
-    static func shouldSpeak(origin: ChatStore.TurnOrigin, setting: SpeakReplies) -> Bool {
-        switch setting {
+    /// `hour`: a command the owner scheduled earlier answers in text only at night, like Orion's other alerts.
+    static func shouldSpeak(origin: ChatStore.TurnOrigin, setting: SpeakReplies, hour: Int = 12) -> Bool {
+        if origin == .scheduled, !(8..<23).contains(hour) { return false }
+        return switch setting {
         case .always: true
         case .never: false
         case .voiceTurns: origin != .typed

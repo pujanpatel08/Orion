@@ -360,7 +360,7 @@ _REMINDERS = re.compile(r"(?:what(?:'s| is| are|s)? (?:(?:on )?my (?:reminders|t
                         r"do i have any reminders|my reminders)(?P<due> (?:for |due )?today)?", re.I)
 _NEWS = re.compile(r"(?:(?:what(?:'s| is|s) (?:in )?|give me |tell me |read me |any )?(?:the )?(?:latest |top |today's )*(?:news|headlines)(?: today| this morning)?|what(?:'s| is|s) (?:happening|going on) in the world)", re.I)
 _NEWS_ON = re.compile(r"(?:(?:what(?:'s| is|s) |give me |any |tell me )?(?:the )?(?:latest|news|headlines|latest news) (?:on|about|with|from)) (?P<q>.+)", re.I)
-_STATUS = re.compile(r"(?:(?:how much|what(?:'s| is|s)) (?:my |the )?battery(?: life)?(?: do i have)?(?: left| at| level| percentage)?|(?:my |check (?:my |the )?)?battery(?: level| status| life)?|"
+_STATUS = re.compile(r"(?:(?:how much|what(?:'s| is|s)) (?:my |the )?battery(?: life)?(?: do i have)?(?: left| at| level| percentage)?|(?:my |(?:check |tell me |read me |give me |show me )(?:my |the )?)?battery(?: level| status| life| percentage)?|"
                      r"how much (?:storage|disk space|space|free space)(?: do i have)?(?: left)?(?: on my mac)?|how(?:'s| is) (?:my|the) (?:mac|computer|laptop)(?: doing)?|"
                      r"(?:run |give me )?(?:a |the )?(?:systems?|mac) (?:check|status|report|diagnostics?))", re.I)
 _NOTE = re.compile(r"(?:(?:take|make|write|create|add|leave)(?: me)?(?: down)? (?:a |this )?(?:new |quick )?note(?: down)?(?: that says| saying| that| to self| about)?|note(?: down)? that|jot (?:this |that )?down(?: that)?)[:,]? (?P<q>.+)", re.I | re.S)

@@ -17,7 +17,7 @@ final class ChatStore {
     static let lostMessage = "Lost the brain mid-reply. Ask again in a few seconds."
 
     /// How a turn started. Only a push-to-talk turn can answer an action card by voice.
-    nonisolated enum TurnOrigin: String, Codable, Sendable { case typed, pushToTalk = "push_to_talk", wake }
+    nonisolated enum TurnOrigin: String, Codable, Sendable { case typed, pushToTalk = "push_to_talk", wake, scheduled }
 
     var input = ""
     /// nil means "the brain's current conversation".

@@ -181,6 +181,7 @@ final class DebugProbe {
         let f = popup.frame
         let state: [String: Any] = [
             "popupVisible": popup.isVisible,
+            "popupKey": popup.isKey,
             "popupFrame": [f.origin.x, f.origin.y, f.width, f.height],
             "chimeEnabled": ActivationSound.shared.isEnabled,
             "inDock": NSApp.activationPolicy() == .regular,

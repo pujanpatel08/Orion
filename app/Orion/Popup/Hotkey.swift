@@ -101,6 +101,7 @@ final class PopupPresenter {
     func hide() { panel.orderOut(nil) }
 
     var isVisible: Bool { panel.isVisible }
+    var isKey: Bool { panel.isKeyWindow }
     var frame: NSRect { panel.frame }
 
     /// Top edge a fifth of the way down the screen with the mouse, centred horizontally.

@@ -28,7 +28,7 @@ MODEL_DOWN_MESSAGE = "My model isn't responding yet. Give it a few seconds and t
 TOO_LONG_MESSAGE = "That's too long for one message. Keep it under 20,000 characters."
 EMPTY_MESSAGE = "Say something first."
 GONE_MESSAGE = "That conversation is gone."
-ORIGINS = ("typed", "push_to_talk", "wake")
+ORIGINS = ("typed", "push_to_talk", "wake", "scheduled")
 
 
 class ChatService:

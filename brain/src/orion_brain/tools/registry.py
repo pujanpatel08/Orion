@@ -154,6 +154,38 @@ class StopRepeating(_Args):
     id: str = Field(min_length=1, max_length=64)
 
 
+class ScheduleCommand(_Args):
+    command: str = Field(min_length=1, max_length=300)
+    at: datetime
+    repeat: str | None = Field(default=None, pattern=REPEAT, max_length=80)
+
+    _tz = field_validator("at")(lambda cls, v: _aware(v))
+
+    def check_time(self, now: datetime) -> str | None:
+        return None if _in_window(self.at, now) else "at is out of range"
+
+
+class ListScheduled(_Args):
+    pass
+
+
+class CancelScheduled(_Args):
+    id: str = Field(min_length=1, max_length=64)
+
+
+class SaveRoutine(_Args):
+    name: str = Field(min_length=1, max_length=60)
+    command: str = Field(min_length=1, max_length=300)
+
+
+class ListRoutines(_Args):
+    pass
+
+
+class DeleteRoutine(_Args):
+    id: str = Field(min_length=1, max_length=64)
+
+
 class AppItems(_Args):
     kind: str = Field(min_length=1, max_length=40)
     app: str = Field(default="", max_length=60)  # empty: the app in front
@@ -367,6 +399,13 @@ _SPECS = [
     _t("list_repeating", "List what repeats every so many minutes.", ListRepeating, False),
     _t("stop_repeating", "Stop one of those.", StopRepeating, True,
        verbs=("stop", "quit", "cancel", "delete", "remove", "turn", "clear")),
+    _t("schedule_command", "Run one of the owner's commands later.", ScheduleCommand, True, named=("command",), undoable=True),
+    _t("list_scheduled", "List the commands waiting to run.", ListScheduled, False),
+    _t("cancel_scheduled", "Drop a command waiting to run.", CancelScheduled, True,
+       verbs=("cancel", "stop", "delete", "remove", "turn", "clear"), undoable=True),
+    _t("save_routine", "Keep a phrase that stands for a command.", SaveRoutine, True, named=("name", "command"), undoable=True),
+    _t("list_routines", "List the owner's routines.", ListRoutines, False),
+    _t("delete_routine", "Forget a routine.", DeleteRoutine, True, verbs=("delete", "remove", "forget", "cancel"), undoable=True),
     _t("app_items", "List what an app holds: its notes, playlists, windows, tabs or menu commands.", AppItems, False, taints=True),
     _t("app_read", "Read one thing in an app by name, such as a note.", AppRead, False, taints=True),
     _t("ui_items", "The buttons or text fields in an app's front window.", UiItems, False, taints=True),
@@ -417,7 +456,8 @@ _SPECS = [
 REGISTRY: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
 # Started only by a rule on the owner's own sentence. The model never sees these and can't call them.
 RULE_ONLY = frozenset({"find_contact", "send_message", "send_email", "start_call", "find_mail", "reply_email",
-                       "repeat_reminder", "list_repeating", "stop_repeating", "app_items", "app_read", "app_object", "app_menu",
+                       "repeat_reminder", "list_repeating", "stop_repeating",
+                       "schedule_command", "list_scheduled", "cancel_scheduled", "save_routine", "list_routines", "delete_routine", "app_items", "app_read", "app_object", "app_menu",
                        "ui_items", "ui_scroll", "ui_click", "ui_type"})
 
 

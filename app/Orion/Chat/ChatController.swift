@@ -23,6 +23,8 @@ final class ChatController {
     @ObservationIgnored private var replyBeingSpoken: Int?
     /// Any new turn drops a waiting action card (a spoken yes or no never gets here).
     let confirm: ConfirmationCenter?
+    /// The command a routine's name stands for, in the owner's own words.
+    @ObservationIgnored var routine: (String) -> String? = { _ in nil }
 
     init(brain: any BrainRPC, store: ChatStore, now: @escaping () -> Date = Date.init,
          speaker: Speaker? = nil, speakSetting: @escaping () -> SpeakReplies = { .voiceTurns },
@@ -38,11 +40,20 @@ final class ChatController {
     func submit(origin: ChatStore.TurnOrigin = .typed) async {
         let text = store.input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        store.input = ""
+        await send(text, origin: origin)
+    }
+
+    /// Sends a command the owner scheduled earlier. What they are typing now stays where it is.
+    func runScheduled(_ command: String) async { await send(command, origin: .scheduled) }
+
+    private func send(_ said: String, origin: ChatStore.TurnOrigin) async {
+        // The transcript shows what will run, and both policy checks judge those words.
+        let text = routine(said) ?? said
         silence()
         confirm?.cancelAll()
         await cancelActive()
         store.beginUserTurn(text, at: now(), origin: origin)
-        store.input = ""
         do {
             let r = try await brain.call("chat.send", ChatSendParams(text: text, sessionId: store.sessionId, origin: origin), as: ChatSendResult.self)
             store.attachRequest(r.requestId)
@@ -97,7 +108,8 @@ final class ChatController {
     private func speak(_ n: BrainNotification) {
         if case .chatDelta(let rid, _, false) = n, rid == store.activeRequestId { cloudOK = false }
         guard let speaker, store.activeRequestId != mutedRequestId,
-              SpeechPolicy.shouldSpeak(origin: store.origin, setting: speakSetting()) else { return }
+              SpeechPolicy.shouldSpeak(origin: store.origin, setting: speakSetting(),
+                                       hour: Calendar.current.component(.hour, from: now())) else { return }
         switch n {
         case .chatDelta(let rid, let text, _) where rid == store.activeRequestId:
             sentences.add(text).forEach { speaker.enqueue($0, cloudOK: cloudOK) }

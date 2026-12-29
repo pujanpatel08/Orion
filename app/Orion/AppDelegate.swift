@@ -13,6 +13,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var confirmation: ConfirmationCenter?
     private var chatStore: ChatStore?
     private var speaker: Speaker?
+    private var chatController: ChatController?
+    private var voiceController: VoiceController?
     private var systemPauses: SystemPauses?
     #if DEBUG
     private var debugProbe: DebugProbe?
@@ -59,6 +61,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                    latency: latency, wake: wake, showPopup: { [weak self] in
                                        self?.popup?.showForWake()
                                    }, confirm: confirm)
+        chatController = chat
+        voiceController = voice
         speaker.onFinished = { voice.replySpoken() }
         wake.onWake = { await voice.handleWake($0, endedAt: $1) }
         controller.chatHandler = { chat.handle($0) }
@@ -116,10 +120,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let busy = { [weak store] in confirm.pending != nil || store?.activeRequestId != nil }
         let repeating = Repeating(file: paths.dataDir.appending(path: "repeating.json"), isBusy: busy) { tell($0.line, $0.aloud) }
         repeating.start()
+        let saved = SavedCommands(
+            file: paths.dataDir.appending(path: "saved.json"),
+            isBusy: { [weak self] in
+                guard let self else { return true }
+                return busy() || !controller.client.isConnected || speaker?.isSpeaking == true || voiceController?.isCapturing == true
+            },
+            tell: { tell($0, false) },
+            run: { [weak self] command in
+                guard let self, let chat = chatController else { return }
+                controller.wakeModel()
+                popup?.showForTimer()
+                Task { await chat.runScheduled(command) }
+            })
+        saved.start()
+        chatController?.routine = { [weak saved] in saved?.command(for: $0) }
         var runners: [any ActionRunner] = [
             MediaControl(scripter: scripter), RemindersActions(store: eventStore), CalendarActions(store: eventStore),
             AppActions(workspace: SystemWorkspace()), SpotlightFiles(search: SystemMetadataSearch()),
-            VolumeControl(audio: CoreAudioOutput()), timers, repeating, ClipboardActions(board: SystemPasteboard()),
+            VolumeControl(audio: CoreAudioOutput()), timers, repeating, saved, ClipboardActions(board: SystemPasteboard()),
             BrowserTabs(scripter: browser),
         ]
         // In Debug these answer "unavailable" unless the real hands are asked for.

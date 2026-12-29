@@ -8,6 +8,8 @@ enum VoiceState: Equatable { case idle, listening, transcribing, unavailable, wa
 final class VoiceController {
     private(set) var state: VoiceState = .idle
     private(set) var note: String?
+    /// The owner is speaking to Orion right now.
+    var isCapturing: Bool { state != .idle && state != .unavailable }
 
     @ObservationIgnored private let mic: any AudioInput
     @ObservationIgnored private let models: VoiceModels
