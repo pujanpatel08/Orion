@@ -398,6 +398,7 @@ async def _try_fast(ctx: TurnCtx) -> bool:
         d = decide(fast.tool, fast.args, owner, ctx.sessions.is_tainted(ctx.sid) and not exact, ctx.local)
         if d.tier >= Tier.NEVER or d.args is None:
             log.info("T0 command refused: %s", fast.tool)
+            fixed = False
             name = fast.args.get("name")
             reply = f"I won't quit {name}." if fast.tool == "quit_app" and name else "I can't do that."
             break
@@ -412,6 +413,7 @@ async def _try_fast(ctx: TurnCtx) -> bool:
                 fast = replace(fast, args={**fast.args, "list": real})
                 out = await _run_call(ctx, st, ToolCall(fast.tool, fast.args), announce=False, owner=owner, exact=exact)
         ok = bool(out.get("ok"))
+        fixed = fixed and ok  # "I couldn't open divorce papers": only a real app's name may go out
         hint = out.get("error") if out.get("error") in PERMISSION_HINTS else None
         gone = "no such app" in (out.get("error"), (out.get("untrusted_data") or {}).get("error"))
         closed = f"{fast.args['name']} isn't open." if fast.tool == "quit_app" and gone else None

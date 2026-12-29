@@ -43,6 +43,15 @@ async def test_replies_with_someones_words_stay(make, text, result):  # noqa: F8
     assert cloud(app) and not any(cloud(app))
 
 
+@pytest.mark.parametrize("text", ["open divorce papers", "quit divorce papers", "minimize divorce papers", "quit Finder", "set the volume to 40", "what's the weather in Oslo"])
+@pytest.mark.parametrize("error", ["no such app", "failed", "not allowed"])
+async def test_a_failed_command_stays(make, text, error):  # noqa: F811
+    """What the owner said may be no app at all, and the reply repeats it."""
+    svc, app, _ = make(FakeOllama(replies=[["Hm."]] * 3), FakeApp(results=[{"ok": False, "error": error}] * 3))
+    await run(svc, text)
+    assert cloud(app) and not any(cloud(app))
+
+
 async def test_nothing_the_model_writes_goes_out(make):  # noqa: F811
     svc, app, _ = make(FakeOllama(tool_replies=[[tc("set_volume", level=30)]], replies=[["Honey never spoils. ", "Volume 40."], ["Done and dusted."]]))
     await run(svc, "tell me something odd")
