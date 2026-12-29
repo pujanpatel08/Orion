@@ -10,6 +10,7 @@ from .privacy import _words, is_personal
 # Results of these hold nothing about the owner. Every other tool makes the turn, and the rest of that conversation, private.
 _PUBLIC_TOOLS = frozenset({"open_app", "quit_app", "open_url", "set_volume", "media", "set_timer", "window",
                            "web_search", "look_up", "mac_status", "mac_control", "ui_scroll", "weather"})
+_PUBLIC_SITES = frozenset({"google", "youtube", "wikipedia", "spotify"})
 
 
 def is_public(tool: str, args: dict) -> bool:
@@ -19,7 +20,7 @@ def is_public(tool: str, args: dict) -> bool:
     if tool == "weather":
         return bool(args.get("place"))
     if tool == "web_search":
-        return args.get("site") != "directions"
+        return args.get("site") in _PUBLIC_SITES  # maps and directions say where the owner is going
     return tool in _PUBLIC_TOOLS
 
 
@@ -51,42 +52,28 @@ _ROOT = 5  # "allergic" and "allergies" are one word here
 _SMALL = {w: n for n, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
                                      "sixteen seventeen eighteen nineteen".split())}
 _TENS = {w: n * 10 for n, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
-_BIG = {"hundred": 100, "thousand": 1000, "million": 1_000_000}
+_BIG = frozenset({"hundred", "hundreds", "thousand", "thousands", "million", "millions", "billion", "billions", "dozen", "grand"})
+_NUMBER = re.compile(rf"\d+|\b(?:{'|'.join([*_SMALL, *_TENS, *_BIG])})\b", re.I)
 
 
-def _numbers(text: str) -> set[str]:
-    """Every number, however it is written: 1450, $1,450, 1 450, "fourteen fifty", "one thousand four hundred and fifty"."""
-    plain = "".join(str(unicodedata.digit(c)) if c.isdigit() else c for c in unicodedata.normalize("NFKC", text))
-    out = set(re.findall(r"\d+", plain))
-    out |= set(re.findall(r"\d+", re.sub(r"(?<=\d)[^\w\n](?=\d)", "", plain)))  # grouped any way: 1,450 or 555-1234
-    run: list[str] = []
-    for w in [*re.findall(r"[^\W\d_]+", plain.lower()), ""]:
-        if w in _SMALL or w in _TENS or w in _BIG or (w == "and" and run):
-            run.append(w)
-            continue
-        run = run[:-1] if run and run[-1] == "and" else run
-        if run and run != ["one"]:  # "that one"
-            total = part = 0
-            said: list[int] = []  # "fourteen fifty" as two numbers side by side
-            for r in run:
-                if r in _BIG:
-                    part = max(part, 1) * _BIG[r]
-                    if _BIG[r] >= 1000:
-                        total, part = total + part, 0
-                elif r != "and":
-                    n = _SMALL.get(r, _TENS.get(r, 0))
-                    part += n
-                    if said and said[-1] % 10 == 0 and said[-1] >= 20 and 0 < n < 10:
-                        said[-1] += n
-                    else:
-                        said.append(n)
-            out |= {str(total + part), "".join(map(str, said)), *map(str, said)}
-        run = []
-    return {n.lstrip("0") or "0" for n in out}
+def _numbers(text: str) -> tuple[set[str], bool]:
+    """The small numbers in a text, and whether it holds a bigger one. There are too many ways to write 1450 ("$1,450.00",
+    "fourteen fifty", "14 hundred and fifty") to compare them, so a big one is only noticed: three digits, a word like
+    hundred, or two numbers side by side."""
+    plain = "".join(str(unicodedata.digit(c)) if c.isdigit() else c for c in unicodedata.normalize("NFKC", text)).lower()
+    small, big, end = set(), False, None
+    for m in _NUMBER.finditer(plain):
+        w = m.group()
+        beside = end is not None and re.fullmatch(r"[\W_]*(?:and|point|oh|o)?[\W_]*", plain[end:m.start()]) is not None
+        big = big or beside or w in _BIG or (w.isdigit() and len(w) > 2) or bool(re.match(r"\d+\s?[kmb]\b", plain[m.start():]))
+        if w != "one":  # "that one"
+            small.add(str(int(w)) if w.isdigit() else str(_SMALL.get(w, _TENS.get(w, w))))
+        end = m.end()
+    return small, big
 
 
 def _roots(text: str) -> set[str]:
-    return {w[:_ROOT] for _, w in _words(text) if len(w) > 2 and w not in _COMMON and w not in _SMALL and w not in _TENS and w not in _BIG} | _numbers(text)
+    return {w[:_ROOT] for _, w in _words(text) if len(w) > 2 and w not in _COMMON and w not in _SMALL and w not in _TENS and w not in _BIG}
 
 
 def owner_is_personal(text: str, terms: frozenset[str]) -> bool:
@@ -97,4 +84,7 @@ def owner_is_personal(text: str, terms: frozenset[str]) -> bool:
 
 def may_leave(sentence: str, card: str, terms: frozenset[str]) -> bool:
     """No name, number or telling word in the sentence is also in the owner's saved facts."""
-    return not is_personal(sentence, terms) and not _roots(sentence) & _roots(card)
+    if is_personal(sentence, terms) or _roots(sentence) & _roots(card):
+        return False
+    (small, big), (saved, saved_big) = _numbers(sentence), _numbers(card)
+    return not small & saved and not (big and saved_big)

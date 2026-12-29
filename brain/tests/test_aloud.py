@@ -14,7 +14,8 @@ def cloud(app):
 
 @pytest.mark.parametrize("text", ["Marisol called.", "With your allergies, skip it.", "That's 1450 a month.", "Botanists love it.",
                                   "Write to a@b.co.", "Call 555 123 4567.",
-                                  "That's $1,450.", "It comes to 1 450.", "Around fourteen fifty.", "One thousand four hundred and fifty.", "It's １４５０."])
+                                  "That's $1,450.", "It comes to 1 450.", "Around fourteen fifty.", "One thousand four hundred and fifty.", "It's １４５０.", "$1,450.00 a month.", "Fourteen fifty, twelve months a year.",
+                                  "14 hundred and fifty.", "14 fifty.", "1.45k a month.", "It's 1450-1500.", "Forty-five hundred.", "14\n50"])
 def test_saved_facts_stay(text):
     assert not may_leave(text, CARD, frozenset({"marisol"}))
 
@@ -35,13 +36,19 @@ def test_owner_asking_plainly(text):
     assert not owner_is_personal(text, frozenset({"marisol"}))
 
 
-def test_a_grouped_number_in_a_fact_is_the_same_number():
-    assert not may_leave("That's 1450.", "- Pays $1,450.", frozenset()) and may_leave("That's 1460.", "- Pays $1,450.", frozenset())
+@pytest.mark.parametrize("fact", ["- Pays $1,450.00.", "- Pays fourteen fifty.", "- Pays 14 hundred and fifty."])
+def test_a_big_number_in_the_facts_keeps_big_numbers_here(fact):
+    assert not may_leave("That's 1450.", fact, frozenset()) and may_leave("Volume's at 40.", fact, frozenset())
+
+
+def test_small_numbers_are_compared_and_big_ones_are_free_without_saved_ones():
+    assert not may_leave("She's seven.", "- Has a 7 year old.", frozenset())
+    assert may_leave("Everest is 8,849 metres tall.", "- Has a 7 year old.", frozenset())
 
 
 @pytest.mark.parametrize("tool, args, public", [
     ("media", {"action": "now_playing"}, False), ("media", {"action": "pause"}, True), ("cancel_timer", {}, False), ("list_timers", {}, False),
-    ("weather", {"place": ""}, False), ("weather", {"place": "Oslo"}, True), ("web_search", {"site": "directions"}, False),
+    ("weather", {"place": ""}, False), ("weather", {"place": "Oslo"}, True), ("web_search", {"site": "directions"}, False), ("web_search", {"site": "maps"}, False), ("web_search", {"site": "new"}, False),
     ("web_search", {"site": "youtube"}, True), ("find_mail", {}, False), ("made_up", {}, False)])
 def test_which_tools_are_public(tool, args, public):
     assert is_public(tool, args) is public
