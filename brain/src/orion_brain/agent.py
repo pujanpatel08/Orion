@@ -13,7 +13,7 @@ from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
 from . import apps, clicks, interval, mail, places, reports
-from .aloud import PUBLIC_TOOLS, may_leave, owner_is_personal
+from .aloud import is_public, may_leave, owner_is_personal
 from .dates import fix
 from .followup import follow_up, paths, same_list
 from .gate import ModelGate
@@ -215,7 +215,7 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
         log.info("tool call refused: %s", call.name if call.name in REGISTRY else "unknown")
         return {"ok": False, "error": "not allowed"}
     spec = REGISTRY[call.name]
-    if call.name not in PUBLIC_TOOLS or (call.name == "weather" and not call.arguments.get("place")):  # weather "here" says where here is
+    if not is_public(call.name, d.args.model_dump(mode="json")):
         _keep_here(ctx)
     summ = summary(call.name, d.args)
     if announce and st.calls == 0 and ctx.origin != "typed" and not ctx.emitted:

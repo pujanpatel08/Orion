@@ -2,7 +2,7 @@
 import pytest
 from fakes import FakeOllama
 from test_agent import FakeApp, make, run, tc  # noqa: F401
-from orion_brain.aloud import may_leave, owner_is_personal
+from orion_brain.aloud import is_public, may_leave, owner_is_personal
 
 pytestmark = pytest.mark.anyio
 CARD = "- Has a sister named Marisol.\n- Is allergic to peanuts.\n- Rents a flat for 1450 a month.\n- Studies botany."
@@ -13,7 +13,8 @@ def cloud(app):
 
 
 @pytest.mark.parametrize("text", ["Marisol called.", "With your allergies, skip it.", "That's 1450 a month.", "Botanists love it.",
-                                  "Write to a@b.co.", "Call 555 123 4567."])
+                                  "Write to a@b.co.", "Call 555 123 4567.",
+                                  "That's $1,450.", "It comes to 1 450.", "Around fourteen fifty.", "One thousand four hundred and fifty.", "It's １４５０."])
 def test_saved_facts_stay(text):
     assert not may_leave(text, CARD, frozenset({"marisol"}))
 
@@ -23,14 +24,34 @@ def test_plain_sentences_may_leave(text):
     assert may_leave(text, CARD, frozenset({"marisol"}))
 
 
-@pytest.mark.parametrize("text", ["I'm pregnant", "my rent went up", "should I tell Marisol", "we broke up", "I’ve been sick", "she hates me", "can I drink on antibiotics"])
+@pytest.mark.parametrize("text", ["I'm pregnant", "my rent went up", "should I tell Marisol", "we broke up", "I’ve been sick", "she hates me", "can I drink on antibiotics",
+                                  "how do I tell him it's over", "I want to quit drinking", "Dad is mad, talk to me", "is chemo right for me", "how do we split up"])
 def test_owner_talking_about_life(text):
     assert owner_is_personal(text, frozenset({"marisol"}))
 
 
-@pytest.mark.parametrize("text", ["tell me a joke", "turn down my music", "can you open Safari", "how do I boil an egg", "who won the cup"])
+@pytest.mark.parametrize("text", ["tell me a joke", "turn down my music", "can you open Safari", "hey, can you tell me about Mars", "who won the cup"])
 def test_owner_asking_plainly(text):
     assert not owner_is_personal(text, frozenset({"marisol"}))
+
+
+def test_a_grouped_number_in_a_fact_is_the_same_number():
+    assert not may_leave("That's 1450.", "- Pays $1,450.", frozenset()) and may_leave("That's 1460.", "- Pays $1,450.", frozenset())
+
+
+@pytest.mark.parametrize("tool, args, public", [
+    ("media", {"action": "now_playing"}, False), ("media", {"action": "pause"}, True), ("cancel_timer", {}, False), ("list_timers", {}, False),
+    ("weather", {"place": ""}, False), ("weather", {"place": "Oslo"}, True), ("web_search", {"site": "directions"}, False),
+    ("web_search", {"site": "youtube"}, True), ("find_mail", {}, False), ("made_up", {}, False)])
+def test_which_tools_are_public(tool, args, public):
+    assert is_public(tool, args) is public
+
+
+async def test_what_is_playing_stays_here(make):  # noqa: F811
+    app = FakeApp(results=[{"ok": True, "result": {"track": "Therapy Hour", "artist": "Some Show"}}])
+    svc, app, _ = make(FakeOllama(), app)
+    await run(svc, "what's playing")
+    assert cloud(app) == [False]
 
 
 async def test_plain_chat_and_commands_are_cleared(make):  # noqa: F811
