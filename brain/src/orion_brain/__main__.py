@@ -10,6 +10,7 @@ import sys
 import uvicorn
 
 from .brain import Brain
+from .dashboard import Dashboard
 from .handshake import HandshakeError, parse_handshake, ready_line
 from .parent_watch import wait_for_parent_exit
 from .server import create_app
@@ -55,7 +56,7 @@ def main() -> int:
     except HandshakeError as e:
         log.error("handshake rejected: %s", e)
         return 2
-    asyncio.run(_run(Brain(hs), os.getppid()))
+    asyncio.run(_run(Brain(hs, dashboard=Dashboard()), os.getppid()))
     return 0
 
 

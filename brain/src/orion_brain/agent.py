@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
-from . import apps, clicks, interval, mail, places, reports, saved
+from . import apps, clicks, dashboard, interval, mail, places, reports, saved
 from .aloud import is_fixed
 from .dates import every, fix, say
 from .followup import follow_up, paths, same_list
@@ -67,6 +67,16 @@ _SCREEN = re.compile(r"\b(?:screen|window|looking at|reading|(?:this|the|that) (
 NO_LOG = "the action log can't be written"  # Executor.noLog in the app: the action was refused before it ran
 NO_LOG_REPLY = "I can't write to my action log right now, so I didn't do that."
 NO_LOG_REST_REPLY = "I can't write to my action log right now, so I didn't do the rest."
+CHECKING = "Checking."
+OPEN_OBSIDIAN = "Open Obsidian first."
+ASK_WHAT = "Say the question too, like: ask my dashboard what's due this week."
+IN_OBSIDIAN = "That one's yours to press in Obsidian."
+STOPPED = "Okay."
+DASHBOARD_FAILED = {"busy": "Your dashboard is still on the last question. Try again in a minute.",
+                    "late": "Your dashboard didn't answer in time.", "failed": "Your dashboard couldn't answer that."}
+# What the chat history keeps in place of an answer. The answer itself may hold other people's words.
+READ_OUT = "I read that out from your dashboard."
+_STOP = re.compile(r"(?:(?:stop|cancel|never ?mind|forget)(?: (?:it|that|this|checking|asking))?|that's (?:enough|all)|quiet|be quiet|shut up)", re.I)
 FALLBACK_REPLY = "I lost my train of thought there. Try me again?"
 
 
@@ -95,6 +105,10 @@ class TurnCtx:
     look_up: Callable[[str, str], list[str]] | None = None  # saved facts that are not on the profile card
     no_log: bool = False  # an action was refused because it could not be recorded
     acted: bool = False  # something with a side effect ran in this turn
+    dashboard: dashboard.Dashboard | None = None
+    last: dashboard.Last | None = None  # the dashboard answered the message before this one
+    asked: dict[str, dashboard.Last] = field(default_factory=dict)  # by session, for the next message only
+    interrupted: bool = False  # this message cut off a question to the dashboard
 
 
 @dataclass
@@ -388,9 +402,9 @@ async def _brief(ctx: TurnCtx, now: datetime) -> list[str]:
 async def _try_fast(ctx: TurnCtx) -> bool:
     """T0: a rule-matched command skips the model. Same policy, same bridge, a fixed reply."""
     now = ctx.local.astimezone(ZoneInfo(ctx.tz))
-    if await _try_follow_up(ctx):
+    if await _try_follow_up(ctx) or await _try_dashboard(ctx, now, first=True):
         return True
-    if await _try_saved(ctx, now) or await _try_mail(ctx) or await _try_press(ctx) or await _try_person(ctx) or await _try_app(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
+    if await _try_saved(ctx, now) or await _try_mail(ctx) or await _try_dashboard(ctx, now) or await _try_press(ctx) or await _try_person(ctx) or await _try_app(ctx) or await _try_place(ctx) or await _try_interval(ctx) or await _try_brain_only(ctx, now):
         return True
     if wants_repeat(ctx.text, now):
         await _finish_fast(ctx, [CANT_REPEAT])
@@ -463,6 +477,60 @@ async def _try_follow_up(ctx: TurnCtx) -> bool:
     else:
         reply = f"I couldn't {'open' if opening else 'show'} {name}."
     await _finish_fast(ctx, [reply])
+    return True
+
+
+async def _try_dashboard(ctx: TurnCtx, now: datetime, *, first: bool = False) -> bool:
+    """"What's due today", "ask my dashboard ...", and "what about tomorrow?" after an answer. `first`: only what was
+    addressed to the dashboard, or is about its last answer. False hands the request to Orion's own rules."""
+    if ctx.dashboard is None:
+        return False
+    if first:
+        said = _clean(ctx.text).replace("’", "'")
+        if (ctx.last or ctx.interrupted) and _STOP.fullmatch(said):
+            await _finish_fast(ctx, [STOPPED], fixed=True)
+            return True
+        if ctx.last and ctx.last.waiting and _YES.fullmatch(said):  # nothing said out loud approves it
+            await _finish_fast(ctx, [IN_OBSIDIAN], fixed=True)
+            return True
+        q = dashboard.explicit(ctx.text)
+        if q == "":
+            await _finish_fast(ctx, [ASK_WHAT], fixed=True)
+            return True
+        a = dashboard.Ask(q, bool((known := dashboard.ask(q, now)) and known.own)) if q else dashboard.follow_up(ctx.text, ctx.last, now)
+    else:
+        a = dashboard.ask(ctx.text, now)
+    if a is None:
+        return False
+    if len(a.question) > dashboard.MAX_QUESTION:
+        await _finish_fast(ctx, ["That's too long for your dashboard. Keep it under 500 characters."], fixed=True)
+        return True
+    task = asyncio.ensure_future(ctx.dashboard.ask(a.question))
+    try:
+        await asyncio.wait({task}, timeout=ctx.dashboard.slow_after)
+        if not task.done():
+            # Not through _emit: it is no reply, so the history must not keep it as one.
+            await ctx.notify("chat.delta", {"request_id": ctx.rid, "text": f"{CHECKING} ", "cloud_ok": True})
+        got = await task
+    finally:
+        if not task.done():  # the owner moved on, so the question is dropped
+            task.cancel()
+            await asyncio.wait({task})
+    if got.state == "closed" and a.own:
+        ctx.dashboard = None  # asked once is enough
+        ctx.text = a.question  # Orion's calendar and email take it from here
+        return False
+    if got.state != "ok":
+        await _finish_fast(ctx, [DASHBOARD_FAILED.get(got.state, OPEN_OBSIDIAN)], fixed=True)
+        return True
+    # Straight to the owner, unmarked so only the Mac's voice says it, and never into `emitted`, which gets stored.
+    ctx.sessions.taint(ctx.sid)
+    ctx.sessions.add(ctx.sid, "assistant", READ_OUT, request_id=ctx.rid, source="clock")
+    ctx.asked[ctx.sid] = dashboard.Last(a.question, a.own, now, got.needs_click)
+    await ctx.notify("chat.delta", {"request_id": ctx.rid, "text": got.text})
+    if got.needs_click:
+        await _run_call(ctx, _State(), ToolCall("show_dashboard", {}), announce=False, exact=True)
+    await ctx.notify("chat.done", {"request_id": ctx.rid, "dropped_sentences": 0})
     return True
 
 
@@ -882,7 +950,7 @@ def _honest(ctx: TurnCtx, st: _State, sentences: list[str]) -> list[str]:
     """Drops sentences that claim the asked-for action when no tool did it."""
     if not ctx.tools:
         return sentences
-    keep = [s for s in sentences if not unbacked(s, ctx.text, st.actions_done)]
+    keep = [s for s in sentences if not unbacked(s, ctx.text, st.actions_done) and s.strip() != READ_OUT]  # or copies the note in the history
     st.false_claims += len(sentences) - len(keep)
     return keep
 

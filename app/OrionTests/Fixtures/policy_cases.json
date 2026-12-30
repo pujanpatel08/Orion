@@ -3082,5 +3082,23 @@
   "tainted": false,
   "expect_tier": "NEVER",
   "expect_reason": "invalid"
+ },
+ {
+  "tool": "show_dashboard",
+  "args": {},
+  "owner_text": "ask my dashboard to start an agent",
+  "tainted": true,
+  "expect_tier": "AUTO",
+  "expect_reason": "ok"
+ },
+ {
+  "tool": "show_dashboard",
+  "args": {
+   "name": "Terminal"
+  },
+  "owner_text": "ask my dashboard to start an agent",
+  "tainted": false,
+  "expect_tier": "NEVER",
+  "expect_reason": "invalid"
  }
 ]

@@ -45,10 +45,10 @@ nonisolated enum AppNameMatch {
     }
 }
 
-/// open_app, quit_app, open_url, open_file, reveal_file. Files are checked once and the checked,
+/// open_app, quit_app, open_url, open_file, reveal_file, show_dashboard. Files are checked once and the checked,
 /// symlink-resolved path is the one that gets opened.
 final class AppActions: ActionRunner {
-    let tools: Set<String> = ["open_app", "quit_app", "open_url", "open_file", "reveal_file"]
+    let tools: Set<String> = ["open_app", "quit_app", "open_url", "open_file", "reveal_file", "show_dashboard"]
 
     private let workspace: any Workspace
     private let fileInfo: (String) -> FileFacts
@@ -68,6 +68,7 @@ final class AppActions: ActionRunner {
         switch req.tool {
         case "open_app": return try await openApp(req.args["name"]?.string ?? "")
         case "quit_app": return try await quitApp(req.args["name"]?.string ?? "")
+        case "show_dashboard": return try await showDashboard()
         case "open_url": return try openURL(req.args["url"]?.string ?? "")
         case "open_file": return try openPath(req.args["path"]?.string ?? "", tool: "open_file")
         default: return try openPath(req.args["path"]?.string ?? "", tool: "reveal_file")
@@ -83,6 +84,15 @@ final class AppActions: ActionRunner {
         case .missing(let closest):
             throw ActionFailure(message: "no such app", details: .object(["closest": .array(closest.map { .string($0) })]))
         }
+    }
+
+    /// Brings the running Obsidian forward when its dashboard waits for a click. It takes no name, so it can open nothing else.
+    private func showDashboard() async throws -> RunOutcome {
+        guard let url = workspace.running().first(where: { $0.bundleID == "md.obsidian" })?.url else {
+            throw ActionFailure(message: "no such app")
+        }
+        try await workspace.openApp(url)
+        return RunOutcome(result: .object([:]), undo: nil)
     }
 
     private func quitApp(_ name: String) async throws -> RunOutcome {

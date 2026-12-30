@@ -14,6 +14,7 @@ nonisolated struct RunningAppInfo: Equatable, Sendable {
     let name: String
     let pid: Int32
     let bundleID: String?
+    var url: URL?
 }
 
 protocol Workspace: AnyObject {
@@ -64,7 +65,7 @@ final class SystemWorkspace: Workspace {
 
     func running() -> [RunningAppInfo] {
         NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.map {
-            RunningAppInfo(name: $0.localizedName ?? "", pid: $0.processIdentifier, bundleID: $0.bundleIdentifier)
+            RunningAppInfo(name: $0.localizedName ?? "", pid: $0.processIdentifier, bundleID: $0.bundleIdentifier, url: $0.bundleURL)
         }
     }
 

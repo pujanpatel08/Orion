@@ -220,6 +220,22 @@ struct VoiceControllerTests {
         #expect(cloud.said == ["One."])
     }
 
+    @Test func aDashboardAnswerAfterCheckingIsNeverSentToTheOnlineVoice() async {
+        final class Cloud: CloudSpeech {
+            var said: [String] = []
+            func samples(_ s: String) async -> [Float]? { said.append(s); return nil }
+        }
+        let r = await Rig(), cloud = Cloud()
+        r.speaker.cloud = cloud
+        r.store.input = "what's due today"; await r.chat.submit(origin: .wake)
+        r.chat.handle(.chatDelta(requestId: "r1", text: "Checking. ", cloudOK: true))
+        r.chat.handle(.chatDelta(requestId: "r1", text: "Essay at five. Quiz at six."))
+        r.chat.handle(.chatDone(requestId: "r1", droppedSentences: 0))
+        for _ in 0..<60 { if r.tts.sentences.count == 3 { break }; r.out.release(); try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(cloud.said == ["Checking."])
+        #expect(r.tts.sentences == ["Checking.", "Essay at five.", "Quiz at six."])
+    }
+
     @Test func eachSentenceIsSpokenAsItArrives() async {
         let r = await Rig()
         r.store.input = "hi"; await r.chat.submit(origin: .pushToTalk)

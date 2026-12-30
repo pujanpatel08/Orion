@@ -11,6 +11,7 @@ import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from .chat import GONE_MESSAGE, ChatService
+from .dashboard import Dashboard
 from .db import connect
 from .gate import ModelGate
 from .handshake import Handshake
@@ -55,7 +56,7 @@ def _now() -> datetime:
 
 
 class Brain:
-    def __init__(self, hs: Handshake, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(self, hs: Handshake, *, transport: httpx.AsyncBaseTransport | None = None, dashboard: Dashboard | None = None) -> None:
         self.hs = hs
         self.hub = Hub()
         self.conn = connect(hs.data_dir / "orion.sqlite")
@@ -73,7 +74,7 @@ class Brain:
                                 bridge=self.bridge, remember=self._remember,
                                 private_terms=lambda: private_terms(self.facts.active()),
                                 known_terms=lambda: private_terms(self.facts.active(), None),
-                                look_up=self._look_up)
+                                look_up=self._look_up, dashboard=dashboard)
         self.importer = ImportRunner(conn=self.conn, client=self.client, facts=self.facts, gate=self.gate,
                                      notify=self.hub.notify, imports_dir=imports, now=_now)
         self.dispatcher = Dispatcher({

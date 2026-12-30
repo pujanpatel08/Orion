@@ -133,6 +133,7 @@ def summary(tool: str, a: BaseModel) -> str:
         case "reply_email": return f"Reply to {g('to')}, at {g('handle')}: “{g('text')}”"
         case "list_mail": return "Check for new email"
         case "start_call": return f"{'FaceTime' if g('video') else 'Call'} {g('to')}"
+        case "show_dashboard": return "Bring Obsidian to the front"
         case "undo_last": return "Undo the last action"
     return tool
 
