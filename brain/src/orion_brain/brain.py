@@ -17,7 +17,7 @@ from .handshake import Handshake
 from .hub import Hub
 from .importer.job import ImportRunner
 from .memory.facts import FactError, FactStore
-from .memory.profile import build_profile_card
+from .memory.profile import build_profile_card, choose_facts
 from .ollama import OllamaClient, OllamaError
 from .privacy import private_terms
 from .prompt import PrefixHolder
@@ -147,7 +147,8 @@ class Brain:
         active = self.facts.active()
         card = build_profile_card(active)
         changed = self.prefix.set_card(card)
-        log.info("profile card rebuilt: %d facts, %d tokens", len(active), estimate_tokens(card))
+        left_out = len(active) - len(choose_facts(active))
+        log.info("profile card rebuilt: %d facts, %d left out, %d tokens", len(active), left_out, estimate_tokens(card))
         if changed and warm and not self.watchdog.asleep:
             self._spawn(self._warm())
 

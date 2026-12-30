@@ -1,11 +1,13 @@
 import asyncio
 import json
+import logging
 
 import pytest
 from fakes import FakeOllama
 
 from orion_brain.brain import Brain
 from orion_brain.handshake import Handshake
+from orion_brain.memory.facts import NewFact
 
 
 def make_brain(tmp_path, fake):
@@ -46,6 +48,24 @@ async def test_resolve_rebuilds_prefix_and_validates(tmp_path):
     assert '"code": -32602' in resp
     resp, _ = await h.handle('{"jsonrpc":"2.0","id":4,"method":"status.get"}')
     assert '"brain_version": "0.1.0"' in resp
+    await brain.shutdown()
+
+
+@pytest.mark.anyio
+async def test_a_remembered_fact_reaches_the_prefix_when_the_card_is_full(tmp_path, caplog):
+    brain = make_brain(tmp_path, FakeOllama())
+    brain.facts.add_pending([NewFact("interest", f"Interest number {i:03d} " + "x" * 40, "made up", 0.9, False, "import:claude_export",
+                                     None, None, None, None, None, None, None, True) for i in range(60)])
+    brain.facts.resolve([{"id": f["id"], "action": "keep"} for f in brain.facts.pending()])
+    brain.refresh_prefix(warm=False)
+    assert "Interest number" in brain.prefix.text
+    with caplog.at_level(logging.INFO):
+        assert brain._remember("Parks on level 3") is True
+    assert "- Parks on level 3" in brain.prefix.text
+    shown = brain.prefix.text.count("Interest number") + 1
+    line = next(r.getMessage() for r in caplog.records if "profile card rebuilt" in r.getMessage())
+    assert f"61 facts, {61 - shown} left out" in line and "Parks" not in caplog.text and "Interest" not in caplog.text
+    assert len(brain.facts.active()) == 61
     await brain.shutdown()
 
 
