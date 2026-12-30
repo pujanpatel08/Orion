@@ -17,6 +17,7 @@ from .handshake import Handshake
 from .hub import Hub
 from .importer.job import ImportRunner
 from .memory.facts import FactError, FactStore
+from .memory.lookup import find_facts
 from .memory.profile import build_profile_card, choose_facts
 from .ollama import OllamaClient, OllamaError
 from .privacy import private_terms
@@ -71,7 +72,8 @@ class Brain:
                                 notify=self.hub.notify, tz=hs.tz, now=_now, tools=ollama_tools(),
                                 bridge=self.bridge, remember=self._remember,
                                 private_terms=lambda: private_terms(self.facts.active()),
-                                known_terms=lambda: private_terms(self.facts.active(), None))
+                                known_terms=lambda: private_terms(self.facts.active(), None),
+                                look_up=self._look_up)
         self.importer = ImportRunner(conn=self.conn, client=self.client, facts=self.facts, gate=self.gate,
                                      notify=self.hub.notify, imports_dir=imports, now=_now)
         self.dispatcher = Dispatcher({
@@ -141,14 +143,20 @@ class Brain:
             self.refresh_prefix()
         return new
 
+    def _look_up(self, question: str, before: str) -> list[str]:
+        found = find_facts(question, self._off_card, before=before)
+        log.info("looked up %d of %d facts left off the card", len(found), len(self._off_card))
+        return found
+
     # --- prefix and warm-up ---------------------------------------------------------------------
 
     def refresh_prefix(self, *, warm: bool = True) -> None:
         active = self.facts.active()
         card = build_profile_card(active)
         changed = self.prefix.set_card(card)
-        left_out = len(active) - len(choose_facts(active))
-        log.info("profile card rebuilt: %d facts, %d left out, %d tokens", len(active), left_out, estimate_tokens(card))
+        on_card = {f["id"] for f in choose_facts(active)}
+        self._off_card = [f for f in active if f["id"] not in on_card]
+        log.info("profile card rebuilt: %d facts, %d left out, %d tokens", len(active), len(self._off_card), estimate_tokens(card))
         if changed and warm and not self.watchdog.asleep:
             self._spawn(self._warm())
 

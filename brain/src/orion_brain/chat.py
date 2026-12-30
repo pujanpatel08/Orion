@@ -48,7 +48,9 @@ class ChatService:
         remember: Callable[[str], bool] | None = None,
         private_terms: Callable[[], frozenset[str]] = frozenset,
         known_terms: Callable[[], frozenset[str]] = frozenset,
+        look_up: Callable[[str, str], list[str]] | None = None,
     ) -> None:
+        self._look_up = look_up
         self._remember = remember
         self._private_terms = private_terms
         self._known_terms = known_terms
@@ -143,7 +145,7 @@ class ChatService:
                 tz=self._tz, client=self._client, gate=self._gate, sessions=self._sessions, bridge=self._bridge,
                 notify=self._notify, tools=self._tools, first_token_timeout=self._first_token_timeout,
                 emitted=emitted, remember=self._remember, private_terms=self._private_terms(),
-                known_terms=self._known_terms(), found=self._found))
+                known_terms=self._known_terms(), found=self._found, look_up=self._look_up))
         except OllamaError:
             log.warning("model unavailable for request %s", rid)
             await self._notify("chat.error", {"request_id": rid, "message": MODEL_DOWN_MESSAGE})
