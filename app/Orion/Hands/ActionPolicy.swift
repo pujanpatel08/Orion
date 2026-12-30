@@ -28,10 +28,7 @@ nonisolated enum ActionPolicy {
         guard let spec = specs[tool] else { return (.never, "invalid") }
         guard Validator.validate(tool: tool, args: args, now: now) else { return (.never, "invalid") }
         if neverReason(tool, args, fileInfo: fileInfo) != nil { return (.never, "never") }
-        // The top headlines and the weather here send nothing the owner or the model wrote.
-        let asksNothing = (tool == "look_up" && (args["query"]?.string ?? "").isEmpty) || (tool == "weather" && (args["place"]?.string ?? "").isEmpty)
-        let sideEffect = spec.sideEffect && !asksNothing && !(tool == "media" && args["action"]?.string == "now_playing")
-        if !sideEffect { return (.auto, "ok") }
+        if !hasSideEffect(tool: tool, args: args) { return (.auto, "ok") }
         // A message or a call: always asks, whoever worded it.
         if spec.asks { return (.confirm, tool.hasPrefix("app_") || tool.hasPrefix("ui_") ? "changes_app" : "leaves_mac") }
         if tainted { return (.confirm, "tainted") }
@@ -49,6 +46,16 @@ nonisolated enum ActionPolicy {
         if named(spec, args, ownerText) { return (.auto, "named") }
         return (.confirm, "not_named")
     }
+
+    /// Whether this call changes something or sends something out. An unknown tool counts as if it did.
+    static func hasSideEffect(tool: String, args: JSONValue) -> Bool {
+        // The top headlines and the weather here send nothing the owner or the model wrote.
+        let asksNothing = (tool == "look_up" && (args["query"]?.string ?? "").isEmpty) || (tool == "weather" && (args["place"]?.string ?? "").isEmpty)
+        return (specs[tool]?.sideEffect ?? true) && !asksNothing && !(tool == "media" && args["action"]?.string == "now_playing")
+    }
+
+    /// Whether the request must be in the audit log before it runs. Scrolling needs no card, but it still works another app.
+    static func needsRecord(tool: String, args: JSONValue) -> Bool { tool == "ui_scroll" || hasSideEffect(tool: tool, args: args) }
 
     /// "Open my garden project" has to search first, and a search counts as outside text. Showing a folder in
     /// Finder runs nothing, so one whose whole name the owner said needs no card after that search. Files still do.

@@ -23,13 +23,16 @@ final class AuditLog {
     let fileURL: URL
     private let head: any ChainHeadStore
     private let now: () -> Date
+    private let write: (Int32, UnsafeRawPointer?, Int) -> Int
     private(set) var chainWarning: String?
     private(set) var count = 0
     private var lastHash = AuditLog.genesis
 
-    init(dir: URL, head: any ChainHeadStore, now: @escaping () -> Date = Date.init) throws {
+    init(dir: URL, head: any ChainHeadStore, now: @escaping () -> Date = Date.init,
+         write: @escaping (Int32, UnsafeRawPointer?, Int) -> Int = { Darwin.write($0, $1, $2) }) throws {
         self.head = head
         self.now = now
+        self.write = write
         let fm = FileManager.default
         try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
@@ -113,11 +116,16 @@ final class AuditLog {
         guard fd >= 0 else { throw CocoaError(.fileWriteUnknown) }
         defer { close(fd) }
         fchmod(fd, 0o600)
+        let end = lseek(fd, 0, SEEK_END)
         let bytes = Array((line + "\n").utf8)
         var written = 0
         while written < bytes.count {
             let n = bytes[written...].withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
-            guard n > 0 else { throw CocoaError(.fileWriteUnknown) }
+            guard n > 0 else {
+                // Take back a half-written line (a full disk), or the next one would be glued onto it.
+                if written > 0, end >= 0 { ftruncate(fd, end) }
+                throw CocoaError(.fileWriteUnknown)
+            }
             written += n
         }
         lastHash = Self.hash(line)

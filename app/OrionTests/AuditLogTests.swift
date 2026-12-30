@@ -150,6 +150,30 @@ import CryptoKit
         #expect(!log.verify())
     }
 
+    @Test func halfWrittenLineIsTakenBack() throws {
+        let dir = Self.tmp()
+        let head = MemoryChainHead()
+        var full = false
+        var calls = 0
+        // A disk that fills up in the middle of a line: ten bytes go in, then nothing.
+        let log = try AuditLog(dir: dir, head: head, write: { fd, p, n in
+            guard full else { return Darwin.write(fd, p, n) }
+            calls += 1
+            return calls == 1 ? Darwin.write(fd, p, 10) : -1
+        })
+        try log.append(Self.event(0))
+        let before = try Data(contentsOf: log.fileURL)
+        full = true
+        #expect(throws: (any Error).self) { try log.append(Self.event(1)) }
+        #expect(calls == 2)
+        #expect(try Data(contentsOf: log.fileURL) == before)
+        #expect(log.count == 1)
+        full = false
+        try log.append(Self.event(2))
+        #expect(log.verify())
+        #expect(try AuditLog(dir: dir, head: head).chainWarning == nil)
+    }
+
     @Test func cutShortLineIsSealedNotGlued() throws {
         let dir = Self.tmp()
         let head = MemoryChainHead()

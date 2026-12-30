@@ -8,17 +8,19 @@ final class FakeRunner: ActionRunner {
     var outcome: RunOutcome
     var failure: Error?
     var inverted: [UndoRecord] = []
+    var onRun: () -> Void = {}
     init(tools: Set<String>, outcome: RunOutcome = RunOutcome(result: .object(["done": .bool(true)]), undo: nil)) {
         self.tools = tools
         self.outcome = outcome
     }
     func run(_ req: ActionRequest) async throws -> RunOutcome {
         ran.append(req)
+        onRun()
         if let failure { throw failure }
         return outcome
     }
     var undoKinds: Set<UndoRecord.Kind> { [.restoreVolume, .cancelTimer] }
-    func invert(_ record: UndoRecord) async throws { inverted.append(record) }
+    func invert(_ record: UndoRecord) async throws { inverted.append(record); onRun() }
 }
 
 @MainActor
@@ -33,8 +35,10 @@ final class ExecRig {
     var paused = false
     var executor: Executor!
     var current = true
+    var warnings: [String] = []
+    var aloud: [Bool] = []
 
-    init(runner: FakeRunner = FakeRunner(tools: ["quit_app", "open_url", "set_volume", "open_app", "set_timer", "find_files", "list_reminders"])) throws {
+    init(runner: FakeRunner = FakeRunner(tools: ["quit_app", "open_url", "set_volume", "open_app", "set_timer", "find_files", "list_reminders", "ui_scroll"])) throws {
         dir = FileManager.default.temporaryDirectory.appending(path: "orion-exec-\(UUID().uuidString)", directoryHint: .isDirectory)
         self.runner = runner
         audit = try AuditLog(dir: dir.appending(path: "audit"), head: MemoryChainHead())
@@ -42,7 +46,8 @@ final class ExecRig {
         brain.replies["action.result"] = .success(#"{"ok":true}"#)
         executor = Executor(brain: brain, runners: [runner], confirm: confirm, audit: audit, undo: undo,
                             activeTurn: { [unowned self] in self.turn }, paused: { [unowned self] in self.paused },
-                            isCurrent: { [unowned self] _ in self.current })
+                            isCurrent: { [unowned self] _ in self.current },
+                            warn: { [unowned self] in self.warnings.append($0); self.aloud.append($1) })
     }
 
     func req(_ tool: String, _ args: [String: JSONValue], tier: ActionTier = .auto, tainted: Bool = false, id: String = "c1") -> ActionRequest {
@@ -60,6 +65,12 @@ final class ExecRig {
         return text.split(separator: "\n").compactMap {
             (try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any])?["event"] as? String
         }
+    }
+
+    /// Makes every later audit write fail, or work again.
+    func blockLog(_ blocked: Bool = true) {
+        if !FileManager.default.fileExists(atPath: audit.fileURL.path) { FileManager.default.createFile(atPath: audit.fileURL.path, contents: nil) }
+        try? FileManager.default.setAttributes([.posixPermissions: blocked ? 0o400 : 0o600], ofItemAtPath: audit.fileURL.path)
     }
 
     func waitForPending() async {
@@ -228,5 +239,145 @@ final class ExecRig {
         await task.value
         #expect(rig.runner.ran.isEmpty)
         #expect(rig.results.first?["error"] as? String == "cancelled")
+    }
+
+    // MARK: - An audit log that can't be written
+
+    @Test func unrecordedActionNeverRuns() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("volume 40", .typed)
+        rig.blockLog()
+        await rig.executor.handle(rig.req("set_volume", ["level": .number(40)]))
+        #expect(rig.runner.ran.isEmpty)
+        #expect(rig.results.count == 1)
+        #expect(rig.results.first?["ok"] as? Bool == false)
+        #expect(rig.results.first?["error"] as? String == "the action log can't be written")
+        #expect(rig.warnings.isEmpty)   // the reply says it
+        // It works again as soon as the log does.
+        rig.blockLog(false)
+        await rig.executor.handle(rig.req("set_volume", ["level": .number(40)], id: "c2"))
+        #expect(rig.runner.ran.map(\.callId) == ["c2"])
+        #expect(rig.audit.verify())
+    }
+
+    @Test func unrecordedActionShowsNoCard() async throws {
+        let rig = try ExecRig()
+        rig.blockLog()
+        await rig.executor.handle(rig.req("quit_app", ["name": .string("Xcode")]))
+        #expect(rig.confirm.pending == nil && rig.runner.ran.isEmpty)
+        #expect(rig.results.first?["error"] as? String == Executor.noLog)
+    }
+
+    @Test func unrecordedScrollNeverRuns() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("scroll down", .typed)
+        let scroll: [String: JSONValue] = ["app": .string(""), "direction": .string("down")]
+        await rig.executor.handle(rig.req("ui_scroll", scroll))
+        #expect(rig.runner.ran.count == 1 && rig.confirm.pending == nil)   // free while the log works
+        rig.blockLog()
+        await rig.executor.handle(rig.req("ui_scroll", scroll, id: "c2"))
+        #expect(rig.runner.ran.count == 1)
+        #expect(rig.results.last?["error"] as? String == Executor.noLog)
+    }
+
+    @Test func theWarningFollowsTheTurnThatAsked() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("volume 40", .pushToTalk)
+        rig.runner.onRun = { rig.blockLog(); rig.turn = ("hello", .typed) }   // the owner starts typing meanwhile
+        await rig.executor.handle(rig.req("set_volume", ["level": .number(40)]))
+        #expect(rig.aloud == [true])
+    }
+
+    @Test func aLaterCardDoesNotSwallowTheWarning() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("volume 40 and then the other thing", .typed)
+        rig.runner.onRun = { rig.blockLog() }
+        await rig.executor.handle(rig.req("set_volume", ["level": .number(40)]))
+        rig.runner.onRun = {}
+        rig.blockLog(false)
+        let task = Task { await rig.executor.handle(rig.req("quit_app", ["name": .string("Xcode")], id: "c2")) }
+        await rig.waitForPending()
+        #expect(rig.warnings.count == 1)
+        rig.confirm.click(.no)
+        await task.value
+        #expect(rig.warnings == [Executor.unlogged, Executor.unlogged])
+    }
+
+    @Test func unrecordedUndoNeverRuns() async throws {
+        let rig = try ExecRig()
+        rig.undo.push(UndoRecord(id: "a", summary: "old", kind: .cancelTimer, payload: .null))
+        rig.turn = ("undo that", .typed)
+        rig.blockLog()
+        await rig.executor.handle(rig.req("undo_last", [:]))
+        #expect(rig.runner.inverted.isEmpty && rig.undo.records.count == 1)
+        #expect(rig.results.first?["error"] as? String == Executor.noLog)
+    }
+
+    @Test func readingStillWorksWithoutTheLogAndWarnsOncePerTurn() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("what are my reminders", .typed)
+        rig.blockLog()
+        await rig.executor.handle(rig.req("list_reminders", [:]))
+        await rig.executor.handle(rig.req("list_reminders", [:], id: "c2"))
+        #expect(rig.runner.ran.count == 2)
+        #expect(rig.results.allSatisfy { $0["ok"] as? Bool == true })
+        #expect(rig.warnings == [Executor.unlogged])
+    }
+
+    @Test func logFailingAfterTheActionWarnsAndStaysASuccess() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("volume 40", .typed)
+        rig.runner.onRun = { rig.blockLog() }
+        await rig.executor.handle(rig.req("set_volume", ["level": .number(40)]))
+        #expect(rig.runner.ran.count == 1)
+        #expect(rig.results.first?["ok"] as? Bool == true)
+        #expect(rig.results.first?["error"] == nil)
+        #expect(rig.executor.lastAction?.outcome == "ran")
+        #expect(rig.warnings == [Executor.unlogged])
+        #expect(rig.aloud == [false])
+        #expect(rig.auditEvents() == ["requested"])
+    }
+
+    @Test func theWarningIsSpokenForASpokenRequestEvenWhenTheBrainIsGone() async throws {
+        for origin in [ChatStore.TurnOrigin.pushToTalk, .wake] {
+            let rig = try ExecRig()
+            rig.brain.replies["action.result"] = nil
+            rig.turn = ("volume 40", origin)
+            rig.runner.onRun = { rig.blockLog() }
+            await rig.executor.handle(rig.req("set_volume", ["level": .number(40)]))
+            #expect(rig.warnings == [Executor.unlogged] && rig.aloud == [true])
+        }
+    }
+
+    @Test func logFailingAfterAFailedActionKeepsItsOwnError() async throws {
+        let rig = try ExecRig()
+        rig.turn = ("open Fooo", .typed)
+        rig.runner.failure = ActionFailure(message: "no such app")
+        rig.runner.onRun = { rig.blockLog() }
+        await rig.executor.handle(rig.req("open_app", ["name": .string("Fooo")]))
+        #expect(rig.results.first?["error"] as? String == "no such app")
+        #expect(rig.warnings == [Executor.unlogged])
+    }
+
+    @Test func logFailingAfterAnUndoWarnsAndStaysASuccess() async throws {
+        let rig = try ExecRig()
+        rig.undo.push(UndoRecord(id: "b", summary: "Set volume back to 20", kind: .restoreVolume, payload: .null))
+        rig.turn = ("undo that", .typed)
+        rig.runner.onRun = { rig.blockLog() }
+        await rig.executor.handle(rig.req("undo_last", [:]))
+        #expect(rig.runner.inverted.count == 1)
+        #expect(rig.results.first?["ok"] as? Bool == true)
+        #expect(rig.warnings == [Executor.unlogged])
+    }
+
+    @Test func declinedCardWithABrokenLogDoesNotWarn() async throws {
+        let rig = try ExecRig()
+        let task = Task { await rig.executor.handle(rig.req("quit_app", ["name": .string("Xcode")])) }
+        await rig.waitForPending()
+        rig.blockLog()
+        rig.confirm.click(.no)
+        await task.value
+        #expect(rig.runner.ran.isEmpty && rig.warnings.isEmpty)
+        #expect(rig.results.first?["error"] as? String == "declined")
     }
 }

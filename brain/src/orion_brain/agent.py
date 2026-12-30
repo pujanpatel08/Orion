@@ -64,6 +64,9 @@ READER_NUM_PREDICT = 700
 _EMAIL = re.compile(r"\b(?:e-?mails?|inbox|mail|unread)\b", re.I)
 # The window in front can be private: the model may read it only when the owner points at it.
 _SCREEN = re.compile(r"\b(?:screen|window|looking at|reading|(?:this|the|that) (?:(?:web ?)?page|article|e-?mail|message|document|doc|pdf|website|site|error|code|thread|post|tab|selection|text))\b", re.I)
+NO_LOG = "the action log can't be written"  # Executor.noLog in the app: the action was refused before it ran
+NO_LOG_REPLY = "I can't write to my action log right now, so I didn't do that."
+NO_LOG_REST_REPLY = "I can't write to my action log right now, so I didn't do the rest."
 FALLBACK_REPLY = "I lost my train of thought there. Try me again?"
 
 
@@ -89,6 +92,8 @@ class TurnCtx:
     private_terms: frozenset[str] = frozenset()
     known_terms: frozenset[str] = frozenset()
     found: dict[str, list[str]] = field(default_factory=dict)
+    no_log: bool = False  # an action was refused because it could not be recorded
+    acted: bool = False  # something with a side effect ran in this turn
 
 
 @dataclass
@@ -98,6 +103,7 @@ class _State:
     calls: int = 0
     rounds: int = 0
     result_text: list[str] = field(default_factory=list)
+    reads: bool = False  # a read brought something the model has yet to tell
     limit_hit: bool = False
     false_claims: int = 0
     looked_up: bool = False
@@ -138,6 +144,12 @@ async def _emit(ctx: TurnCtx, sentences: list[str], *, fixed: bool = False) -> N
         await _say(ctx, s if not ctx.emitted else " " + s, fixed=fixed)
 
 
+async def _say_no_log(ctx: TurnCtx) -> None:
+    """Called at the end of a reply, so the owner hears why nothing ran whatever the rest of it said."""
+    if ctx.no_log:
+        await _emit(ctx, [NO_LOG_REST_REPLY if ctx.acted else NO_LOG_REPLY], fixed=True)
+
+
 def _nonempty(value: object) -> bool:
     if isinstance(value, dict):
         return any(_nonempty(v) for v in value.values())
@@ -159,7 +171,7 @@ PERMISSION_HINTS = {
     "Orion needs permission to take screenshots. Allow it in Privacy & Security → Screen & System Audio Recording.",
     "Orion isn't allowed to use your location. Allow it in Privacy & Security → Location Services, or name a city.",
 }
-FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "paused", "unavailable",
+FIXED_ERRORS = {None, "", "not allowed", "declined", "no answer", "cancelled", "paused", "unavailable", NO_LOG,
                 "no such shortcut", "no such place", "no internet", "no window to move", "no window to read", "not that contact", "this screen's brightness can't be changed",
                 "failed", "nothing to undo", "no such app", "no such file", "no such timer", "no such item", "more than one has that name", "that one is locked", "that reply would go somewhere else", "that email is gone", "that command is greyed out", "automation is off for that app", "that app isn't open", "that app can't be asked that", "no such tab", "no browser is open", "the browser didn't answer", "too many timers",
                 "Spotify isn't available", "Music isn't available", "the player didn't answer",
@@ -216,7 +228,9 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
     ok = bool(res.get("ok"))
     if ok:
         st.actions_done.append(summ)
+        ctx.acted = ctx.acted or spec.side_effect
     err = res.get("error")
+    ctx.no_log = ctx.no_log or (not ok and err == NO_LOG)
     ctx.sessions.add(ctx.sid, "action", f"[action] {summ}: " + ("ok" if ok else f"failed ({err or 'error'})"),
                      request_id=ctx.rid)
     out: dict = {"ok": ok}
@@ -235,6 +249,7 @@ async def _run_call(ctx: TurnCtx, st: _State, call: ToolCall, *, announce: bool 
     if result is not None:
         # A menu is only searched by a rule; the model sees it when a name from it is said, and _try_app taints then.
         taints = (spec.taints and call.arguments.get("kind") != "menu item") or (call.name == "media" and d.args.action == "now_playing")  # type: ignore[attr-defined]
+        st.reads = st.reads or taints or not spec.side_effect
         if taints and _nonempty(result):
             ctx.sessions.taint(ctx.sid)
             out["untrusted_data"] = result
@@ -839,6 +854,7 @@ async def _answer_from(ctx: TurnCtx, what: str, text: str) -> None:
 
 async def _finish_fast(ctx: TurnCtx, replies: list[str], *, fixed: bool = False) -> None:
     await _emit(ctx, replies, fixed=fixed)
+    await _say_no_log(ctx)
     await ctx.notify("chat.done", {"request_id": ctx.rid, "dropped_sentences": 0})
     ctx.sessions.add(ctx.sid, "assistant", "".join(ctx.emitted), request_id=ctx.rid, source="clock")
 
@@ -874,6 +890,7 @@ async def run_turn(ctx: TurnCtx) -> None:
     rid, sid = ctx.rid, ctx.sid
     if await _try_fast(ctx):
         return
+    ctx.no_log = False  # a rule only looked something up and let go of the request: nothing the owner asked for was refused
     st = _State()
     if ctx.tools and about_screen(_clean(ctx.text)):
         await _read_screen(ctx)
@@ -894,7 +911,7 @@ async def run_turn(ctx: TurnCtx) -> None:
                         calls = item.calls
                 await _emit(ctx, _honest(ctx, st, flt.finish()))
                 dropped += flt.dropped
-                if not calls or not ctx.tools:
+                if not calls or not ctx.tools or ctx.no_log:
                     break
                 if st.rounds >= MAX_ROUNDS or st.calls >= MAX_CALLS:
                     # the budget is spent and the model still wants to act; the last round's
@@ -911,6 +928,11 @@ async def run_turn(ctx: TurnCtx) -> None:
                 results = []
                 for c in calls:
                     results.append(await _run_call(ctx, st, c))
+                    if ctx.no_log:
+                        break
+                calls = calls[:len(results)]
+                if ctx.no_log and not st.reads:  # nothing for the model to tell, and it must not word the refusal its own way
+                    break
                 st.tool_msgs.append(_tool_call_message(calls))
                 st.tool_msgs += [{"role": "tool", "tool_name": c.name, "content": json.dumps(r, default=str)}
                                  for c, r in zip(calls, results, strict=True)]
@@ -923,7 +945,11 @@ async def run_turn(ctx: TurnCtx) -> None:
             if ctx.emitted or st.limit_hit or st.calls or st.false_claims:
                 break
     source = "llm"
-    if st.limit_hit:
+    if ctx.no_log:
+        source = "fallback"
+        if st.actions_done and not st.reads:
+            await _emit(ctx, [f"I only got this far: {'; '.join(a[0].lower() + a[1:] for a in st.actions_done)}."])
+    elif st.limit_hit:
         await _emit(ctx, [LIMIT_REPLY])
     elif st.false_claims and ctx.emitted in ([], [ON_IT]):
         source = "fallback"
@@ -932,5 +958,6 @@ async def run_turn(ctx: TurnCtx) -> None:
     elif not ctx.emitted:
         source = "fallback"
         await _emit(ctx, ["Done." if st.actions_done else FALLBACK_REPLY])
+    await _say_no_log(ctx)
     await ctx.notify("chat.done", {"request_id": rid, "dropped_sentences": dropped})
     ctx.sessions.add(sid, "assistant", "".join(ctx.emitted), request_id=rid, source=source, dropped=dropped)

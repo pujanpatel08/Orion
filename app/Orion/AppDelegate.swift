@@ -89,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let audit = try? AuditLog(dir: paths.auditDir, head: KeychainChainHead()) else {
             controller.actionHandler = { n in
                 guard case .actionRun(let r) = n else { return }
-                Task { _ = try? await client.call("action.result", ActionResultParams(callId: r.callId, ok: false, error: "unavailable"), as: OkResult.self) }
+                Task { _ = try? await client.call("action.result", ActionResultParams(callId: r.callId, ok: false, error: Executor.noLog), as: OkResult.self) }
             }
             return
         }
@@ -163,7 +163,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return (text, store.origin)
             },
             paused: { UserDefaults.standard.bool(forKey: Hands.pausedKey) },
-            isCurrent: { [weak store] req in store?.activeRequestId == req.requestId })
+            isCurrent: { [weak store] req in store?.activeRequestId == req.requestId },
+            warn: tell)
         hands = Hands(executor: executor, confirm: confirm, audit: audit, undo: undo, fakeEvents: fakeEvents, fakeMedia: fakeMedia)
         controller.actionHandler = { n in
             switch n {
