@@ -92,6 +92,7 @@ class TurnCtx:
     private_terms: frozenset[str] = frozenset()
     known_terms: frozenset[str] = frozenset()
     found: dict[str, list[str]] = field(default_factory=dict)
+    look_up: Callable[[str, str], list[str]] | None = None  # saved facts that are not on the profile card
     no_log: bool = False  # an action was refused because it could not be recorded
     acted: bool = False  # something with a side effect ran in this turn
 
@@ -895,14 +896,16 @@ async def run_turn(ctx: TurnCtx) -> None:
     if ctx.tools and about_screen(_clean(ctx.text)):
         await _read_screen(ctx)
         return
-    base = "\n".join([ctx.prefix.card, *(m.content for m in ctx.history), ctx.text])
+    before = next((m.content for m in reversed(ctx.history) if m.role == "user"), "")
+    facts = ctx.look_up(ctx.text, before) if ctx.look_up else []
+    base = "\n".join([ctx.prefix.card, *facts, *(m.content for m in ctx.history), ctx.text])
     dropped = 0
     async with ctx.gate.chat():
         for note in (None, CORRECTIVE_NOTE):
             while True:
                 flt = SentenceFilter("\n".join([base, *st.result_text]), st.actions_done)
                 messages = build_messages(ctx.prefix.text, ctx.history, ctx.text, ctx.local, ctx.tz,
-                                          corrective_note=note, tool_messages=st.tool_msgs, tools=bool(ctx.tools))
+                                          corrective_note=note, tool_messages=st.tool_msgs, tools=bool(ctx.tools), facts=facts)
                 calls: tuple[ToolCall, ...] = ()
                 async for item in _stream(ctx, messages):
                     if isinstance(item, Delta):
