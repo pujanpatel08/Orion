@@ -14,3 +14,10 @@ Rules that are easy to break:
 - **Ollama:** pass `num_ctx` on every request (32768 for the chat model, 2048 for embeddings) and never trust the server default. Keep the prompt prefix static so Ollama's prefix cache hits (a miss cost 1.76 s in M0).
 - **App build/test:** `xcodebuild -project app/Orion.xcodeproj -scheme Orion -destination 'platform=macOS' -derivedDataPath build/dd.noindex -allowProvisioningUpdates [build|test]`.
 - **Brain tests:** `cd brain && uv run pytest` (offline; no network, no real Ollama).
+
+## Project links
+
+- Linear project: Orion (team PUJ)
+- GitHub: https://github.com/pujanpatel08/Orion
+
+Reviewer: me
