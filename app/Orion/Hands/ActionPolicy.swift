@@ -164,6 +164,7 @@ nonisolated enum ActionPolicy {
         "reply_email": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
         "list_mail": Spec(sideEffect: false, taints: true, named: [], verbs: []),
         "start_call": Spec(sideEffect: true, taints: false, named: [], verbs: [], asks: true),
+        "show_dashboard": Spec(sideEffect: false, taints: false, named: [], verbs: []),
         "undo_last": Spec(sideEffect: true, taints: false, named: [], verbs: ["undo"]),
     ]
 
@@ -578,6 +579,7 @@ nonisolated enum Validator {
         "reply_email": (["to": .str(1, 120), "handle": .str(3, 120), "id": .str(1, 20), "subject": .str(0, 200), "text": .str(1, 4000)], [:]),
         "list_mail": ([:], [:]),
         "start_call": (["to": .str(1, 120), "handle": .str(3, 120)], ["video": .bool]),
+        "show_dashboard": ([:], [:]),
         "undo_last": ([:], [:]),
     ]
 

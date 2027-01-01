@@ -42,6 +42,16 @@ final class FakeWorkspace: Workspace {
         #expect(ws.openedApps == [URL(filePath: "/Applications/Spotify.app")])
     }
 
+    @Test func showDashboardOnlyBringsTheRunningObsidianForward() async throws {
+        let ws = FakeWorkspace()
+        await #expect(throws: ActionFailure.self) { _ = try await make(ws).run(req("show_dashboard", [:])) }
+        #expect(ws.openedApps.isEmpty)
+        let url = URL(filePath: "/Applications/Obsidian.app")
+        ws.runningApps.append(RunningAppInfo(name: "Obsidian", pid: 14, bundleID: "md.obsidian", url: url))
+        _ = try await make(ws).run(req("show_dashboard", [:]))
+        #expect(ws.openedApps == [url])
+    }
+
     @Test func openAppPrefixAndExact() async throws {
         let ws = FakeWorkspace()
         let a = make(ws)

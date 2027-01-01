@@ -299,6 +299,10 @@ class ListMail(_Args):
     pass
 
 
+class ShowDashboard(_Args):
+    pass
+
+
 class StartCall(_Args):
     to: str = Field(min_length=1, max_length=120)
     handle: str = Field(min_length=3, max_length=120)
@@ -449,6 +453,7 @@ _SPECS = [
     _t("reply_email", "Reply to an email with Mail.", ReplyEmail, True, tier=Tier.CONFIRM),
     _t("list_mail", "Who the unread emails in Mail are from and their subjects.", ListMail, False, taints=True),
     _t("start_call", "Call someone.", StartCall, True, tier=Tier.CONFIRM),
+    _t("show_dashboard", "Bring Obsidian to the front.", ShowDashboard, False),
     _t("undo_last", "Undo the newest undoable action of this session.", UndoLast, True,
        verbs=("undo",)),
 ]
@@ -458,7 +463,7 @@ REGISTRY: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
 RULE_ONLY = frozenset({"find_contact", "send_message", "send_email", "start_call", "find_mail", "reply_email",
                        "repeat_reminder", "list_repeating", "stop_repeating",
                        "schedule_command", "list_scheduled", "cancel_scheduled", "save_routine", "list_routines", "delete_routine", "app_items", "app_read", "app_object", "app_menu",
-                       "ui_items", "ui_scroll", "ui_click", "ui_type"})
+                       "ui_items", "ui_scroll", "ui_click", "ui_type", "show_dashboard"})
 
 
 @functools.cache

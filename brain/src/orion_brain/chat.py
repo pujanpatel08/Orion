@@ -9,6 +9,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from .clock import answer_clock
+from .dashboard import Dashboard, Last
 from .gate import ModelGate
 from .agent import CHAT_NUM_PREDICT as CHAT_NUM_PREDICT
 from .agent import CHAT_TEMPERATURE as CHAT_TEMPERATURE
@@ -49,7 +50,11 @@ class ChatService:
         private_terms: Callable[[], frozenset[str]] = frozenset,
         known_terms: Callable[[], frozenset[str]] = frozenset,
         look_up: Callable[[str, str], list[str]] | None = None,
+        dashboard: Dashboard | None = None,
     ) -> None:
+        self._dashboard = dashboard
+        self._asked: dict[str, Last] = {}  # the dashboard's last question, by session, for the next message only
+        self._interrupted = False  # the last message was a question to the dashboard, and it was cut off
         self._look_up = look_up
         self._remember = remember
         self._private_terms = private_terms
@@ -100,8 +105,7 @@ class ChatService:
         if task is None or task.done() or rid != self._rid:
             return {"ok": False}
         await self._bridge.cancel_all(rid)
-        task.cancel()
-        await self._wait(task)
+        await self._stop(task)
         return {"ok": True}
 
     async def shutdown(self) -> None:
@@ -121,17 +125,23 @@ class ChatService:
         task = self._task
         if task is not None and not task.done():
             await self._bridge.cancel_all()
-            task.cancel()
-            await self._wait(task)
+            await self._stop(task)
+
+    async def _stop(self, task: asyncio.Task) -> None:
+        self._interrupted = self._dashboard is not None and self._dashboard.asking
+        task.cancel()
+        await self._wait(task)
 
     async def _run(self, rid: str, text: str, session_id: str | None = None, origin: str = "typed") -> None:
         emitted: list[str] = []
         sid: str | None = None
+        interrupted, self._interrupted = self._interrupted, False
         try:
             local = self._now().astimezone(ZoneInfo(self._tz))
             sid = session_id or self._sessions.current()
             if session_id:
                 self._sessions.touch(sid)
+            last = self._asked.pop(sid, None)
             history = self._sessions.history(sid)
             self._sessions.add(sid, "user", text, request_id=rid)
             clock = answer_clock(text, local)
@@ -145,7 +155,8 @@ class ChatService:
                 tz=self._tz, client=self._client, gate=self._gate, sessions=self._sessions, bridge=self._bridge,
                 notify=self._notify, tools=self._tools, first_token_timeout=self._first_token_timeout,
                 emitted=emitted, remember=self._remember, private_terms=self._private_terms(),
-                known_terms=self._known_terms(), found=self._found, look_up=self._look_up))
+                known_terms=self._known_terms(), found=self._found, look_up=self._look_up,
+                dashboard=self._dashboard, last=last, asked=self._asked, interrupted=interrupted))
         except OllamaError:
             log.warning("model unavailable for request %s", rid)
             await self._notify("chat.error", {"request_id": rid, "message": MODEL_DOWN_MESSAGE})
